@@ -184,7 +184,7 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 | FX01 | Hiệu ứng bắn dùng chung · xong | Chớp nòng theo hướng súng, tự dọn khi kết thúc. Không thay sát thương |
 | C02 | Quái bò · xong | Tuần tra, báo đòn, lao và nghỉ trong giới hạn phòng |
 | C03 | Máu quái · xong | Nhận sát thương và bị loại đúng một lần |
-| C04 | Máu người chơi | Mất máu có thời gian miễn thương, hết máu chơi lại từ đầu phòng |
+| C04 | Máu người chơi · xong | Mất máu có thời gian miễn thương, hết máu chơi lại từ đầu phòng |
 | FX02 | Phản hồi trúng đòn | Người và quái cùng dùng hiệu ứng, không còn hiệu ứng cũ sau reset |
 | C05 | Công tắc và cửa | Bắn trúng mở cửa một lần. Bắn lại không đóng |
 | HUD01 | HUD và camera chừa chỗ cho tay | Bố trí nút U04, HP. Trượt ngang Bắn → Nhảy đúng, chân và mắt không bị nút che ở hai biên. Dùng hình khối, chưa cần sprite |
@@ -224,6 +224,16 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 - Build Debug, iPhone 17 Pro Simulator, đo trên video 60 fps. Giữ Bắn hạ quái ở khung 0, 12 và 24. Trúng khi tuần tra, báo đòn, lao và nghỉ đều trừ 1 HP, cú lao vẫn chạy tiếp. Hạ lúc báo đòn thì hình và cảnh báo mất cùng khung. Tạm dừng ở 2 HP và ra màn hình chính ở 1 HP đều giữ đúng HP. Quái đã loại không hiện lại sau pause, đạn đi tiếp tới bục. Quay lưng, bắn từ trên bục và bắn khi đang rơi không trúng. Bia 2 và nhịp bắn như cũ.
 - Tầm đúng 11 ô, đứng chồng lên quái và HP không âm: kiểm bằng đoạn thử chạy riêng mã `Combat.swift` và `Crawler.swift`.
 - Chưa thử bắn bia 1, iPad, iOS 18, 30 fps, máy thật. Giữ Bắn sớm có thể hạ quái trước khi nó lao (24 bước so với 27 bước báo đòn), đánh giá ở T02.
+
+### Kết quả xác nhận C04
+
+- `PlayerHealth.swift` giữ 5 HP và 48 bước miễn thương. `GameScene.step()` xét hộp quái chồng hộp người sau khi bắn, nên hạ quái cùng bước thì không mất máu.
+- Chủ dự án duyệt: chạm lúc báo đòn và lao thì mất 1 HP, lúc nghỉ an toàn. Hết máu chơi lại ngay, màn chờ chọn thuộc UI01. Reset toàn bộ phòng như lúc mở app, gồm quái, súng, camera, số đếm và ngón đang giữ.
+- HP trên nhãn là tạm, chưa có phản hồi trúng đòn (FX02).
+- Build Debug, iPhone 17 Pro Simulator, đo trên video 60 fps. Miễn thương đúng 48 khung, đứng yên mất 1 HP mỗi lần quái tấn công. Lần trúng thứ năm đưa phòng về ban đầu trong cùng khung, không còn tia hay chớp cũ. Hết máu khi đang giữ ◀ và Bắn thì đứng yên tới khi nhấc tay. Tạm dừng khi đang miễn thương giữ đúng phần còn lại. Ra màn hình chính giữ đúng HP. Quái đã loại không hiện lại sau pause.
+- Quái nghỉ chồng lên người không gây hại. Đứng chồng tới khi quái hết nghỉ thì mất 1 HP ngay. Nhảy tại chỗ né được, nhưng nhảy khoảng 12 bước sau khi báo đòn thì rơi trúng đuôi quái. Đánh giá ở T02.
+- Hạ quái cùng bước va chạm không mất máu, HP không âm và cửa sổ nhảy né: kiểm bằng đoạn thử chạy riêng mã trong `Game`.
+- Chưa thử ra màn hình chính đúng lúc đang miễn thương, tự đi vào quái đang báo đòn, reset sau khi trúng bia, iPad, iOS 18, 30 fps, máy thật.
 
 ## Hệ thống dùng chung cho MVP
 

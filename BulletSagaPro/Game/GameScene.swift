@@ -51,18 +51,16 @@ final class GameScene: SKScene {
     /// Độ cao nòng trên chân, chỉ dùng cho hình.
     private static let muzzleHeight: CGFloat = 13
     private static let tracerDuration: TimeInterval = 0.05
+    private static let spawnPoint = CGPoint(x: 3 * tileSize, y: groundHeight)
 
     private let world = SKNode()
     private let roomCamera = SKCameraNode()
     private let playerNode = SKNode()
-    private var playerBody = PlayerBody(position: CGPoint(x: 3 * tileSize, y: groundHeight))
+    private var playerBody = PlayerBody(position: GameScene.spawnPoint)
+    private var playerHealth = PlayerHealth()
     private lazy var cameraFollow = CameraFollow(position: playerBody.position)
     /// `nil` khi đã bị loại.
-    private var crawler: Crawler? = Crawler(
-        patrolMinX: 19 * tileSize,
-        patrolMaxX: 25 * tileSize,
-        floorY: groundHeight
-    )
+    private var crawler: Crawler? = GameScene.makeCrawler()
     private let crawlerNode = CrawlerNode()
     private var gun = BasicGun()
     private var shotCount = 0
@@ -100,12 +98,9 @@ final class GameScene: SKScene {
             lastUpdateTime = nil
             frameDelta = 0
             accumulatedTime = 0
-            input.reset()
             playerBody.clearBufferedJump()
             gun.clearBufferedPress()
-            hideTracer()
-            muzzleFlash.stop()
-            lastCommand = GameInput.Command()
+            clearInputAndEffects()
             updateInputDisplay()
             isPaused = !isRunning
         }
@@ -183,10 +178,19 @@ final class GameScene: SKScene {
         accumulatedTime += isNearStep ? Self.fixedStep : delta
 
         var stepsThisFrame = 0
-        while accumulatedTime >= Self.fixedStep, stepsThisFrame < Self.maxStepsPerFrame {
+        while accumulatedTime >= Self.fixedStep,
+              stepsThisFrame < Self.maxStepsPerFrame,
+              !playerHealth.isDepleted {
             step()
             accumulatedTime -= Self.fixedStep
             stepsThisFrame += 1
+        }
+
+        // Bỏ các bước còn lại của frame để phòng mới bắt đầu từ đúng trạng thái đầu.
+        if playerHealth.isDepleted {
+            resetRoom()
+            accumulatedTime = 0
+            return
         }
 
         // Giật dài: bỏ các bước quá hạn, chỉ giữ phần lẻ chưa đủ một bước.
@@ -195,8 +199,37 @@ final class GameScene: SKScene {
         }
     }
 
+    /// Đưa phòng về trạng thái lúc mở app. Ngón đang giữ phải chạm lại.
+    private func resetRoom() {
+        playerBody = PlayerBody(position: Self.spawnPoint)
+        playerHealth = PlayerHealth()
+        crawler = Self.makeCrawler()
+        gun = BasicGun()
+        cameraFollow = CameraFollow(position: Self.spawnPoint)
+        shotCount = 0
+        jumpCount = 0
+        targetHits = Array(repeating: 0, count: Self.targets.count)
+        clearInputAndEffects()
+    }
+
+    private func clearInputAndEffects() {
+        input.reset()
+        lastCommand = GameInput.Command()
+        hideTracer()
+        muzzleFlash.stop()
+    }
+
+    private static func makeCrawler() -> Crawler {
+        Crawler(
+            patrolMinX: 19 * tileSize,
+            patrolMaxX: 25 * tileSize,
+            floorY: groundHeight
+        )
+    }
+
     private func step() {
         stepCount += 1
+        playerHealth.step()
         lastCommand = input.consumeStep()
         if lastCommand.jumpPressed {
             jumpCount += 1
@@ -218,11 +251,21 @@ final class GameScene: SKScene {
         if gun.step(isFiring: lastCommand.isFiring, firePressed: lastCommand.firePressed) {
             fire()
         }
+        // Sau khi bắn để quái bị hạ ở bước này không kịp gây hại.
+        if let crawler, crawler.isHarmful, Self.overlaps(crawler.frame, playerBody.frame) {
+            playerHealth.takeHit()
+        }
         cameraFollow.step(
             position: playerBody.position,
             isGrounded: playerBody.isGrounded,
             deltaTime: CGFloat(Self.fixedStep)
         )
+    }
+
+    /// Chỉ chạm mép không tính là chồng nhau.
+    private static func overlaps(_ first: CGRect, _ second: CGRect) -> Bool {
+        first.minX < second.maxX && first.maxX > second.minX
+            && first.minY < second.maxY && first.maxY > second.minY
     }
 
     private func fire() {
@@ -366,7 +409,8 @@ final class GameScene: SKScene {
         let fire = lastCommand.isFiring ? "Bắn" : "Không bắn"
         let hits = targetHits.map(String.init).joined(separator: "/")
         let crawlerHealth = crawler?.health ?? 0
-        let text = "\(direction) · \(fire) · Nhảy \(jumpCount) · Phát \(shotCount) · Trúng \(hits) · Quái \(crawlerHealth)"
+        let health = "HP \(playerHealth.current)" + (playerHealth.isInvulnerable ? " miễn" : "")
+        let text = "\(health) · \(direction) · \(fire) · Nhảy \(jumpCount) · Phát \(shotCount) · Trúng \(hits) · Quái \(crawlerHealth)"
         if inputLabel.attributedText?.string != text {
             inputLabel.attributedText = Self.makeTitle(text)
         }

@@ -55,6 +55,16 @@ struct Crawler {
         )
     }
 
+    /// Chạm vào người chơi có gây mất máu không. Lúc nghỉ là khoảng an toàn để đi qua.
+    var isHarmful: Bool {
+        switch state {
+        case .patrolling, .telegraphing, .lunging:
+            return true
+        case .resting:
+            return false
+        }
+    }
+
     /// Gọi đúng một lần mỗi bước, sau khi người chơi di chuyển.
     mutating func step(playerFrame: CGRect, solids: [CGRect], deltaTime: CGFloat) {
         switch state {
