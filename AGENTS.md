@@ -1,0 +1,31 @@
+# Làm việc với BulletSagaPro
+
+Trả lời và viết tài liệu bằng tiếng Việt. Dùng tiếng Anh cho tên Swift. Giữ iOS 18+, chơi đơn offline, nội dung nguyên bản. Chủ dự án quyết định sản phẩm, review, thử máy và quản lý Git.
+
+## Đầu phiên
+
+1. Đọc `HANDOFF.md` ở root trước khi làm việc. Nếu thiếu trên clone hoặc worktree mới, tạo bản local ngắn theo mẫu cuối file từ trạng thái thực và roadmap. Không đoán quyết định đã duyệt.
+2. Kiểm tra branch, `git status --short` và diff liên quan. Đối chiếu mã và cấu hình nếu ghi chú đã cũ. Ưu tiên yêu cầu mới nhất của chủ dự án.
+3. Chỉ mở phần cần thiết của [roadmap](docs/ROADMAP.md), [thiết kế](docs/GAME_DESIGN.md) hoặc [kiến trúc](docs/ARCHITECTURE.md). Kế hoạch không tự cấp quyền triển khai mốc tiếp theo.
+4. Với công việc theo roadmap, mỗi luồng chat xử lý một mã. Tìm đúng dòng theo mã và đọc phần được dẫn chiếu. Nếu chủ dự án chỉ yêu cầu tiếp tục, lấy mã đang dở hoặc mã kế trong HANDOFF và đối chiếu roadmap. Không tự chuyển từ plan sang code.
+
+## Trong phiên
+
+- Mỗi việc có một kết quả quan sát được, phạm vi file và tiêu chí xong. Với thay đổi phức tạp, xác minh luồng, chủ sở hữu trạng thái, callback và vòng đời trước khi đề xuất kế hoạch.
+- Nếu có skill tương ứng, dùng `ios-complex-logic-change` cho điều tra/lập kế hoạch, `implement-code-change` cho triển khai, thêm `app-resizability` khi đụng layout UIKit thích ứng. Chỉ dùng `ios-regression-case-review` khi được yêu cầu hoặc kế hoạch đã duyệt có bước đó.
+- Ưu tiên thay đổi nhỏ, tận dụng mẫu sẵn có. Không sửa ngoài phạm vi, định dạng lại cả file, thêm dependency hoặc tầng kiến trúc dự phòng. Không thay đổi dữ liệu người chơi âm thầm.
+- Mặc định một agent viết tại một thời điểm. Nếu chủ dự án chia việc song song, phân file và giao kèo dữ liệu trước. Một người tích hợp giữ quyền sửa project, roadmap và tổng hợp bàn giao. Agent khác gửi kết quả và khoảng trống kiểm chứng cho người tích hợp. Không ghi đè diff của nhau.
+- Không build, chạy test, compiler, parser hoặc type-check nếu chưa được yêu cầu rõ. Không tự commit, push, stage, reset hoặc xóa thay đổi của người khác.
+
+## Cuối phiên hoặc khi đổi agent
+
+- Kiểm tra diff đúng phạm vi và `git diff --check` cho file được theo dõi. Kiểm tra riêng file mới. Phân biệt điều đã đọc, đã chạy và cần thử máy.
+- Cập nhật tài liệu gốc khi quyết định hoặc mốc thực sự thay đổi. Cập nhật `HANDOFF.md` bằng cách thay trạng thái cũ, giữ việc dở còn liên quan. Mục tiêu dưới 250 từ, không chép hội thoại hoặc lịch sử commit.
+- Mẫu gồm **bối cảnh/nhánh**, **đã xong**, **đang làm**, **còn vướng và chưa kiểm chứng**, **mã kế tiếp, điểm dừng và file cần đọc**. Ghi rõ nếu chưa được phép code.
+- `/HANDOFF.md` được ignore. Không thêm cưỡng bức, không chứa bí mật. Git không đồng bộ file này giữa các máy hoặc worktree. Chuyển nội dung riêng nếu đổi môi trường.
+
+## Gợi ý mở chat tiếp theo
+
+- Khi hoàn thành hoặc bàn giao công việc, kết thúc câu trả lời bằng mục **Chat tiếp theo — [mã] · [tên việc]**. Nêu ngắn gọn vì sao nên làm việc này và kết quả cần có.
+- Nếu việc hiện tại còn dở, chờ duyệt hoặc chờ thử máy, giữ nguyên mã và nêu rõ cần quyết định hay bổ sung kết quả gì. Khi đã xong, chọn một mã chưa xong có đủ điều kiện theo roadmap. Không tự coi đề xuất là đã duyệt.
+- Đưa đúng một prompt trong khối `text` để người dùng sao chép. Ghi tên dự án, mã, mục tiêu, tài liệu cần đọc và điểm dừng. Lưu cùng prompt ở cuối `HANDOFF.md`, thay prompt cũ. Không tự chạy prompt.

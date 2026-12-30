@@ -1,0 +1,77 @@
+# Kiến trúc đề xuất
+
+**Công nghệ đã duyệt** — Swift, SwiftUI cho giao diện ứng dụng và SpriteKit cho màn chơi. Đề xuất giữ một app target. Chưa thêm package. Đây là lựa chọn cho iOS 18+ offline, chưa có benchmark hay gameplay trong repo.
+
+## So sánh theo chi phí làm xong chương đầu
+
+| Phương án | Lợi thế trong dự án này | Chi phí và điều kiện xem lại |
+|---|---|---|
+| SwiftUI + SpriteKit | [SpriteKit](https://developer.apple.com/documentation/spritekit) vẽ 2D qua Metal, [SpriteView](https://developer.apple.com/documentation/spritekit/spriteview) nhúng scene trực tiếp từ iOS 14. Dùng lại Swift, Xcode và quy trình debug hiện có | Cần tự làm điều khiển, quy ước map và kiểm tra dữ liệu. Phù hợp khi số khu ít |
+| Godot | [TileMapLayer và TileSet](https://docs.godotengine.org/en/stable/tutorials/2d/using_tilemaps.html) hỗ trợ vẽ nhiều lớp và tái dùng địa hình | Học editor, scene và GDScript, thêm bước [xuất sang Xcode](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_ios.html). Ưu tiên nếu dựng nhiều màn bằng editor hoặc Android trở thành yêu cầu sớm |
+| Unity | [Bộ công cụ 2D](https://docs.unity3d.com/6000.0/Documentation/Manual/Unity2D.html) có sprite, tilemap và physics | Thêm C#, editor và quy trình quản lý asset. Đáng cân nhắc nếu nhóm đã dùng Unity hoặc cần hệ sinh thái của nó |
+| SwiftUI Canvas hoặc Metal trực tiếp | Giữ Swift và toàn quyền vẽ | Phải tự ghép thêm camera, quản lý sprite và nhiều công cụ. Chưa có yêu cầu render đặc biệt để bù công sức |
+
+Đây là đánh giá cho một người làm, không xếp hạng tốc độ engine. Sau khi làm ải 1-2, đo thời gian dựng và sửa một phòng. Nếu phần lớn thời gian dành cho công cụ, thử dựng đúng phòng đó trong Godot trước khi đầu tư thêm vào importer.
+
+## Ranh giới và thư mục
+
+Tạo dần dưới [BulletSagaPro/](../BulletSagaPro/) khi có tính năng. Giữ entry point hiện tại. Không cần ECS, event bus, singleton toàn game, package nội bộ hay protocol cho từng lớp.
+
+| Vị trí dự kiến | Trách nhiệm |
+|---|---|
+| `ContentView.swift` | Giữ một `GameScene` ổn định bằng SwiftUI State cho mỗi lượt. Hiển thị SpriteView và lớp menu/pause. Chuyển trạng thái ứng dụng cho scene |
+| `Game/GameScene.swift` | Điều phối frame, world node, camera, nút chơi và ánh xạ touch. Dựng node một lần. Không tạo lại scene khi SwiftUI vẽ lại |
+| `Game/Player.swift`, sau đó `Game/Combat.swift` | Giá trị Swift cho vị trí, vận tốc, HP, thời gian chờ và quy tắc va chạm. Node chỉ thể hiện kết quả |
+| `World/` | Ban đầu một phòng khai báo trong Swift. Trước khi làm ải thứ hai, tách dữ liệu ải, kiểm tra liên kết và dựng node |
+| `Resources/`, `Assets.xcassets/` | Map, âm thanh và atlas đã xuất. Xác minh tài nguyên có trong bundle và tên không trùng |
+| `Save/SaveStore.swift` | Thêm khi cần lưu tiến trình vượt ải. Đọc, kiểm tra phiên bản và tuần tự hóa ghi file |
+
+Trạng thái hiện tại nằm ở [App](../BulletSagaPro/BulletSagaProApp.swift), [ContentView](../BulletSagaPro/ContentView.swift) và [Persistence](../BulletSagaPro/Persistence.swift). Core Data đang lưu `Item.timestamp`. Không có tiến trình game để migrate. Đề nghị bỏ khởi tạo và injection mẫu khi thay màn hình, dọn file và model trong thay đổi riêng được duyệt. Không xóa store trên máy.
+
+## Vòng đời và hiển thị
+
+- Dùng [scenePhase](https://developer.apple.com/documentation/swiftui/scenephase) tại view chứa game. Trạng thái phiên gồm đang chơi, tạm dừng, chuyển ải và kết thúc. Giữ lý do ứng dụng không hoạt động riêng để khi active lại không tự bỏ pause của người chơi.
+- Khi inactive, xóa input, dừng mô phỏng, âm thanh và hiệu ứng. Khi active lại, hiện Tiếp tục nếu đang chơi dở. Khi tiếp tục, đặt lại mốc thời gian và phần dư. Nút tiếp tục thuộc SwiftUI để vẫn nhận được chạm khi SpriteView dừng.
+- Bật [đa chạm](https://developer.apple.com/documentation/uikit/uiview/ismultipletouchenabled) trên SKView lúc scene gắn vào view. Theo dõi từng touch, xử lý cả ended và cancelled. Nút chơi thuộc cùng scene, không để lớp SwiftUI trong suốt chặn input. Giữ HUD tần suất cao trong SpriteKit.
+- Thử `.resizeFill`, cập nhật camera và vùng chạm khi kích thước hoặc safe area thay đổi. SwiftUI truyền vùng an toàn theo hệ tọa độ của view, chuyển sang hệ HUD một lần. World dùng 16 đơn vị/ô. Camera thấy khoảng 12 ô dọc ở landscape, mở rộng chiều ngang theo tỉ lệ thật. HUD gắn camera, bù scale để giữ kích thước theo pt.
+- Camera có vùng chết ngang ±1,5 ô, nhìn trước 2 ô theo hướng chạy, ít bám theo cú nhảy ngắn. Giới hạn theo nửa khung nhìn. Căn giữa khi map nhỏ hơn viewport. Thử lọc nearest và căn pixel tại bước vẽ, không làm tròn tọa độ mô phỏng.
+
+## Một frame
+
+Theo [chu trình SpriteKit](https://developer.apple.com/documentation/spritekit/responding-to-frame-cycle-events), đặt gameplay ở `update(_:)`. Chọn va chạm hình chữ nhật tự xử lý vì chỉ có sàn và bục tĩnh, cần kiểm soát nhảy chính xác. Tránh đồng thời cho SKPhysicsBody hay SKAction di chuyển cùng nhân vật.
+
+1. Nhận trạng thái giữ và hàng đợi ngắn cho lần nhấn. Frame đầu chỉ đặt mốc. Tích lũy chênh lệch thời gian, chạy bước 1/60 s, tối đa 4 bước/frame. Bỏ thời gian quá hạn khi giật dài. Không làm mất lần chạm ở frame có 0 bước hoặc dùng lặp khi có nhiều bước.
+2. Mỗi bước xử lý hướng, nhảy, trọng lực và chuyển động theo từng trục. Kiểm tra các mặt vật cản đi qua từ vị trí cũ đến mới. Chặn ở mặt gần nhất, xóa vận tốc theo pháp tuyến. Chỉ nhận đứng đất khi đáp xuống hoặc có mặt đỡ. Hoãn dốc, bục động và sàn xuyên một chiều.
+3. Cập nhật quái theo tuần tra → báo đòn → tấn công → hồi. Bắn bằng đoạn thẳng tới giao điểm gần nhất trong tầm. Tường chặn trước mục tiêu, kiểm tra đường nhìn cả khi có trợ ngắm. Đạn chậm của địch kiểm tra đoạn di chuyển mỗi bước. Tính cooldown theo giây mô phỏng.
+4. Áp sát thương, loại quái chết, xử lý nhặt đồ và tương tác. Ưu tiên hồi sinh nếu chết cùng bước với chạm cổng. Một ID chỉ nhận thưởng một lần. Dừng các bước còn lại khi rời trạng thái chơi.
+5. Đồng bộ node, camera, HUD, phát hiệu ứng một lần theo sự kiện. Chỉ báo SwiftUI khi menu hoặc trạng thái phiên đổi. Tách hàm khi có hành vi thực, tránh biến scene thành nơi chứa mọi luật.
+
+## Khu vực và ải
+
+- Một danh mục nội dung chỉ gồm các khu đã phát hành, thứ tự ải, ID ải boss cuối khu và điều kiện mở. Tách mỗi ải thành dữ liệu riêng gồm map, mục tiêu, vị trí xuất hiện, checkpoint nếu có và thưởng. Dùng chung GameScene. Chỉ tải map được chọn.
+- Dùng chung quy tắc kiểm tra quyền vào ải cho bản đồ, cổng và khôi phục save. Bản đồ hiển thị khu bị khóa, từ chối chuyển nếu chưa đủ điều kiện. Khi hoàn thành, ghi nhận ID ải, mở khóa và thưởng một lần trong cùng thay đổi tiến trình. Cổng chỉ điều hướng sau đó.
+- Phân biệt cuối bản phát hành với cuối khu. Hoàn thành 1-5 trong MVP chưa thắng boss khu. Khi có bản bổ sung 1-6, suy ra quyền vào từ 1-5 đã hoàn thành. Giữ các quyền đã cấp khi mở rộng danh mục. Không đánh số lại ID cũ.
+- Checkpoint thuộc một lượt của một ải. Bỏ checkpoint khi chọn chơi lại hoặc sang ải khác. Đề xuất lưu mốc hồi sinh cùng ID ải đang chơi để tiếp tục sau khi đóng app. Khi chết, áp dụng [quy tắc hồi sinh](GAME_DESIGN.md#tiến-trình-đã-chốt).
+
+## Từ phòng thử tới bản đồ
+
+Dùng [Tiled JSON](https://doc.mapeditor.org/en/stable/reference/json-map-format/) khi phòng thứ hai cần chỉnh trực quan. Thử một map orthogonal hữu hạn, ô 16 × 16, chỉ đọc object layer trước. Vẽ nền riêng. Không viết trình đọc toàn bộ Tiled.
+
+- Mỗi khu và mỗi ải có ID bền vững. Lớp `solid` dùng rect, `spawn` dùng point có tên, `enemy` có loại và tuyến tuần tra, `gate` tham chiếu lối ra và spawn đích, `trigger` có ID cờ tiến trình. ID lưu game do tác giả đặt, không phụ thuộc thứ tự object.
+- Quy đổi tại loader. Map cao H pixel, rect góc trên trái (x,y) kích thước (w,h) có tâm SpriteKit (x+w/2, H-y-h/2). Point dùng (x,H-y). Từ chối layer offset, xoay và kiểu chưa hỗ trợ. Kiểm tra ID trùng, đích thiếu, spawn trong tường và điều kiện khóa đường về.
+- Khi tương tác hợp lệ, khóa input, kiểm tra dữ liệu đích trước khi bỏ world cũ. Trong cùng scene, thay world node, xóa đạn và callback cũ, đặt spawn ngoài cổng, đặt camera rồi mở input nếu ứng dụng active. Nếu thất bại, giữ ải cũ và cho thử lại. Không phụ thuộc callback của animation đã pause.
+
+## Lưu offline
+
+Một slot `Codable` JSON trong [Application Support](https://developer.apple.com/documentation/foundation/url/applicationsupportdirectory). Snapshot gồm phiên bản schema, số thứ tự, ID ải đang chơi và checkpoint tùy chọn, ID ải hoàn thành và quyền đã mở, vũ khí đã mở và đang chọn, tập ID nâng cấp, công tắc và mục tiêu. Tính HP tối đa từ nâng cấp. Khi mở lại, xuất hiện đầy máu tại checkpoint hợp lệ hoặc đầu ải với tiến trình đã lưu. Không lưu node, đạn, quái hay vị trí giữa cú nhảy.
+
+- Ghi sau khi hoàn thành ải, đổi ải, kích hoạt checkpoint, nhận thưởng bền vững, đổi súng hoặc mở đường. Gom thay đổi cùng bước thành một snapshot. Khi vào nền cố ghi phần còn bẩn, không chờ sự kiện thoát app.
+- Chụp dữ liệu giá trị trên main actor. Một luồng ghi tuần tự giữ thứ tự snapshot, không chuyển SKNode sang nền. Giữ bản hợp lệ trước đó và [ghi nguyên tử](https://developer.apple.com/documentation/foundation/nsdata/writingoptions/atomic). Chỉ xác nhận đã lưu khi đúng phiên bản ghi thành công. Lỗi ghi giữ trạng thái bẩn và báo thử lại.
+- Đọc và kiểm tra schema cùng ID trước khi áp dụng. File hỏng thử bản dự phòng, giữ file lỗi để phục hồi. Schema mới hơn thì ngừng ghi và báo không tương thích. Không tự reset. Chỉ khởi tạo mới khi chưa có save hoặc người chơi xác nhận.
+- Core Data chỉ đáng xem lại khi thật sự có nhu cầu truy vấn nhiều quan hệ. Dùng UserDefaults cho tùy chọn âm thanh, không làm nguồn thứ hai cho tiến trình.
+
+## Hiệu năng và âm thanh
+
+Mục tiêu 60 fps, khoảng 16,7 ms/frame trên iPhone yếu nhất có thể thử. Đo trên máy thật với Instruments, xem frame chậm, CPU, cấp phát và bộ nhớ sau 20 lần qua cổng. Kiểm tra số node và draw call bằng [SKView](https://developer.apple.com/documentation/spritekit/skview). Dùng lại texture cùng khu qua [SKTextureAtlas](https://developer.apple.com/documentation/spritekit/sktextureatlas), chỉ thêm pool khi số đo cho thấy cần.
+
+Bắt đầu bằng SFX ngắn trong SpriteKit, [AVAudioPlayer](https://developer.apple.com/documentation/avfaudio/avaudioplayer) cho nền lặp khi cần. Tôn trọng chế độ im lặng, dừng khi bị gián đoạn, chỉ phát lại khi game tiếp tục. Đo độ trễ và số tiếng đồng thời trước khi cân nhắc AVAudioEngine.

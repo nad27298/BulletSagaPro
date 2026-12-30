@@ -1,0 +1,22 @@
+# Local session notes
+/HANDOFF.md
+
+# macOS and Xcode
+.DS_Store
+xcuserdata/
+*.xcuserstate
+/DerivedData/
+/build/
+*.xcarchive
+*.xcresult
+*.dSYM
+*.dSYM.zip
+
+# Swift Package Manager (keep Package.resolved)
+.build/
+.swiftpm/xcode/xcuserdata/
+
+# Local signing and agent settings
+*.p12
+*.mobileprovision
+.claude/settings.local.json
