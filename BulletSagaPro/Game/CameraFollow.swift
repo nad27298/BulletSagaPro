@@ -1,3 +1,10 @@
+//
+//  CameraFollow.swift
+//  BulletSagaPro
+//
+//  Created by DaoNA3 on 30/12/2026.
+//
+
 import CoreGraphics
 
 /// Điểm camera muốn nhìn, theo tọa độ phòng và chưa giới hạn theo khung nhìn.

@@ -1,3 +1,10 @@
+//
+//  GameInput.swift
+//  BulletSagaPro
+//
+//  Created by DaoNA3 on 30/12/2026.
+//
+
 import CoreGraphics
 
 /// Trạng thái chạm của màn chơi. Tọa độ dùng chung hệ với `Layout`.
@@ -16,6 +23,8 @@ struct GameInput {
         var direction = 0
         var jumpPressed = false
         var isFiring = false
+        /// Có lần chạm Bắn mới, khác với đang giữ.
+        var firePressed = false
     }
 
     private enum Role {
@@ -109,7 +118,8 @@ struct GameInput {
         let command = Command(
             direction: direction,
             jumpPressed: !pendingJumps.isEmpty,
-            isFiring: isFireHeld || !pendingShots.isEmpty
+            isFiring: isFireHeld || !pendingShots.isEmpty,
+            firePressed: !pendingShots.isEmpty
         )
         if command.jumpPressed {
             pendingJumps.removeFirst()

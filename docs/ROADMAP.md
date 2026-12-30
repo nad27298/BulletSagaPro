@@ -180,7 +180,7 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 
 | Mã | Việc duy nhất | Điểm dừng |
 |---|---|---|
-| C01 | Súng cơ bản | Giữ bắn đúng nhịp, trúng bia gần nhất, tường chắn đạn, kể cả khi đứng sát tường |
+| C01 | Súng cơ bản · xong | Giữ bắn đúng nhịp, trúng bia gần nhất, tường chắn đạn, kể cả khi đứng sát tường |
 | FX01 | Hiệu ứng bắn dùng chung | Chớp nòng theo hướng súng, tự dọn khi kết thúc. Không thay sát thương |
 | C02 | Quái bò | Tuần tra, báo đòn, lao và nghỉ trong giới hạn phòng |
 | C03 | Máu quái | Nhận sát thương và bị loại đúng một lần |
@@ -191,6 +191,14 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 | T01 | Ghép phòng thử | Chơi hết [phòng mẫu](GAME_DESIGN.md#phòng-thử-đầu-tiên) rồi reset. Chưa save hoặc chuyển ải |
 | T02 | Đánh giá prototype | Ghi kết quả thử hai ngón, nhảy khoảng 3 ô, hiểu công tắc và lỗi cần sửa. Thiếu dữ liệu máy thì ghi chờ thử |
 | ART01 | Bộ hình mẫu khu 01 | Một đoạn sàn và nhân vật đứng đủ rõ, đủ nhanh ở lưới 32 px/ô trên máy thật. Xác minh quyền dùng hình trước khi đưa vào app |
+
+### Kết quả xác nhận C01
+
+- `BasicGun` trong `Combat.swift` đếm nhịp 12 bước và tìm vật gần nhất trong 11 ô. `GameScene.step()` bắn sau khi nhân vật di chuyển. Chạm khi đang chờ nhịp được nhớ một lần. Pause xóa lần nhớ và tia, giữ thời gian chờ.
+- Chủ dự án duyệt chưa làm trợ ngắm 0,35 ô, xem lại sau C02 khi có quái thật. Điểm trúng không xa hơn nòng thì bỏ tia, chỉ vẽ dấu trúng. Tia, dấu trúng, bốn bia và số đếm trên nhãn là tạm.
+- Build Debug, iPhone 17 Pro Simulator. Giữ 5 giây ra 26 phát cách đều 0,2 giây. Chỉ bia gần trong hai bia thẳng hàng bị trúng, từ cả hai phía. Bục chắn bia 3, bia 4 ngoài 11 ô không trúng. Sát tường hai hướng chỉ có dấu trúng. Đứng chồng lên bia vẫn trúng. Trượt Bắn → Nhảy nhảy một lần và vẫn bắn. Chuyển app khi đang giữ rồi tiếp tục thì không tự bắn.
+- Nhớ lần chạm, thả không sinh phát thừa, hủy chạm và tường thắng khi bằng khoảng cách: kiểm bằng đoạn thử chạy riêng mã `Combat.swift` và `GameInput.swift`, chưa thao tác trong app.
+- Chưa thử nút Tạm dừng và xoay máy khi đang giữ Bắn, iPad, iOS 18, máy thật và cảm giác bấm bằng tay.
 
 ## Hệ thống dùng chung cho MVP
 

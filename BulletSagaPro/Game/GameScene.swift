@@ -1,3 +1,10 @@
+//
+//  GameScene.swift
+//  BulletSagaPro
+//
+//  Created by DaoNA3 on 30/12/2026.
+//
+
 import SpriteKit
 
 final class GameScene: SKScene {
@@ -23,6 +30,13 @@ final class GameScene: SKScene {
         block(x: 48, y: 2, width: 5, height: 2),
         block(x: 55, y: 2, width: 5, height: 4)
     ]
+    // Bia thử súng, không cản đường.
+    private static let targets = [
+        block(x: 21, y: 2, width: 1, height: 1.5),
+        block(x: 23, y: 2, width: 1, height: 1.5),
+        block(x: 34, y: 2, width: 1, height: 1.5),
+        block(x: 41, y: 4, width: 1, height: 1.5)
+    ]
 
     /// Hình chữ nhật tính theo ô.
     private static func block(x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) -> CGRect {
@@ -35,12 +49,22 @@ final class GameScene: SKScene {
     private static let buttonSize: CGFloat = 60
     private static let buttonSpacing: CGFloat = 16
     private static let touchPadding: CGFloat = 4
+    /// Khoảng cách ngang từ tâm thân tới nòng, dùng tạm khi chưa có hình súng.
+    private static let muzzleDistance: CGFloat = 13
+    private static let tracerDuration: TimeInterval = 0.05
 
     private let world = SKNode()
     private let roomCamera = SKCameraNode()
     private let playerNode = SKNode()
     private var playerBody = PlayerBody(position: CGPoint(x: 3 * tileSize, y: groundHeight))
     private lazy var cameraFollow = CameraFollow(position: playerBody.position)
+    private var gun = BasicGun()
+    private var shotCount = 0
+    private var targetHits = Array(repeating: 0, count: targets.count)
+    // Tia và dấu trúng tạm, dựng một lần rồi dùng lại.
+    private let tracerNode = SKSpriteNode(color: .white, size: CGSize(width: 1, height: 1))
+    private let hitNode = SKSpriteNode(color: .orange, size: CGSize(width: 4, height: 4))
+    private var tracerRemaining: TimeInterval = 0
     private var lastUpdateTime: TimeInterval?
     private(set) var frameDelta: TimeInterval = 0
     private var accumulatedTime: TimeInterval = 0
@@ -71,6 +95,8 @@ final class GameScene: SKScene {
             accumulatedTime = 0
             input.reset()
             playerBody.clearBufferedJump()
+            gun.clearBufferedPress()
+            hideTracer()
             lastCommand = GameInput.Command()
             updateInputDisplay()
             isPaused = !isRunning
@@ -133,6 +159,8 @@ final class GameScene: SKScene {
         // Frame đầu sau khi bắt đầu hoặc tiếp tục chỉ đặt mốc.
         frameDelta = lastUpdateTime.map { currentTime - $0 } ?? 0
         lastUpdateTime = currentTime
+        // Trừ trước khi mô phỏng để tia của phát mới luôn hiện ít nhất một frame.
+        updateTracer(by: frameDelta)
         advanceSimulation(by: frameDelta)
         updatePlayerNode()
         updateCamera()
@@ -169,11 +197,59 @@ final class GameScene: SKScene {
             solids: Self.solids,
             deltaTime: CGFloat(Self.fixedStep)
         )
+        if gun.step(isFiring: lastCommand.isFiring, firePressed: lastCommand.firePressed) {
+            fire()
+        }
         cameraFollow.step(
             position: playerBody.position,
             isGrounded: playerBody.isGrounded,
             deltaTime: CGFloat(Self.fixedStep)
         )
+    }
+
+    private func fire() {
+        let shot = BasicGun.shoot(
+            from: playerBody.position,
+            facing: playerBody.facing,
+            solids: Self.solids,
+            targets: Self.targets
+        )
+        shotCount += 1
+        if case .target(let index) = shot.hit {
+            targetHits[index] += 1
+        }
+        showTracer(for: shot)
+    }
+
+    private func showTracer(for shot: Shot) {
+        // Điểm trúng không xa hơn nòng thì bỏ tia để không vẽ ngược, chỉ còn dấu trúng.
+        let length = shot.distance - Self.muzzleDistance
+        tracerNode.isHidden = length <= 0
+        if length > 0 {
+            tracerNode.size.width = length
+            tracerNode.position = shot.point(at: Self.muzzleDistance + length / 2)
+        }
+
+        hitNode.isHidden = shot.hit == .nothing
+        hitNode.position = shot.end
+        tracerRemaining = Self.tracerDuration
+    }
+
+    private func updateTracer(by delta: TimeInterval) {
+        guard tracerRemaining > 0 else {
+            return
+        }
+
+        tracerRemaining -= delta
+        if tracerRemaining <= 0 {
+            hideTracer()
+        }
+    }
+
+    private func hideTracer() {
+        tracerRemaining = 0
+        tracerNode.isHidden = true
+        hitNode.isHidden = true
     }
 
     private func updatePlayerNode() {
@@ -256,7 +332,8 @@ final class GameScene: SKScene {
 
         let direction = ["Trái", "Đứng", "Phải"][lastCommand.direction + 1]
         let fire = lastCommand.isFiring ? "Bắn" : "Không bắn"
-        let text = "\(direction) · \(fire) · Nhảy \(jumpCount)"
+        let hits = targetHits.map(String.init).joined(separator: "/")
+        let text = "\(direction) · \(fire) · Nhảy \(jumpCount) · Phát \(shotCount) · Trúng \(hits)"
         if inputLabel.attributedText?.string != text {
             inputLabel.attributedText = Self.makeTitle(text)
         }
@@ -306,7 +383,33 @@ final class GameScene: SKScene {
             world.addChild(Self.makeBlock(rect))
         }
 
+        for (index, rect) in Self.targets.enumerated() {
+            world.addChild(Self.makeTarget(rect, number: index + 1))
+        }
+
         buildPlayer()
+
+        for node in [tracerNode, hitNode] {
+            node.zPosition = 2
+            world.addChild(node)
+        }
+        hideTracer()
+    }
+
+    private static func makeTarget(_ rect: CGRect, number: Int) -> SKNode {
+        let target = SKShapeNode(rect: rect)
+        target.fillColor = SKColor(red: 0.62, green: 0.25, blue: 0.22, alpha: 1)
+        target.strokeColor = .white
+        target.lineWidth = 1
+        target.zPosition = 0.25
+
+        let label = SKLabelNode(attributedText: makeTitle("\(number)"))
+        label.verticalAlignmentMode = .center
+        label.position = CGPoint(x: rect.midX, y: rect.midY)
+        label.zPosition = 0.25
+        label.setScale(0.6)
+        target.addChild(label)
+        return target
     }
 
     private static func makeBlock(_ rect: CGRect) -> SKNode {

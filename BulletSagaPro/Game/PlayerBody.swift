@@ -1,3 +1,10 @@
+//
+//  PlayerBody.swift
+//  BulletSagaPro
+//
+//  Created by DaoNA3 on 30/12/2026.
+//
+
 import CoreGraphics
 
 /// Vị trí và va chạm của người chơi trong tọa độ phòng, gốc dưới trái, trục y hướng lên.
