@@ -1,7 +1,18 @@
 import SpriteKit
 
 final class GameScene: SKScene {
-    static let roomSize = CGSize(width: 320, height: 12 * 16)
+    private static let tileSize: CGFloat = 16
+    static let roomSize = CGSize(width: 16 * tileSize, height: 12 * tileSize)
+    private static let groundHeight = 2 * tileSize
+    private static let walls = [
+        CGRect(x: 0, y: groundHeight, width: tileSize, height: roomSize.height - groundHeight),
+        CGRect(
+            x: roomSize.width - tileSize,
+            y: groundHeight,
+            width: tileSize,
+            height: roomSize.height - groundHeight
+        )
+    ]
     static let fixedStep: TimeInterval = 1.0 / 60
     private static let maxStepsPerFrame = 4
     private static let snapTolerance: TimeInterval = 0.001
@@ -11,6 +22,8 @@ final class GameScene: SKScene {
 
     private let world = SKNode()
     private let roomCamera = SKCameraNode()
+    private let playerNode = SKNode()
+    private var playerBody = PlayerBody(position: CGPoint(x: 3 * tileSize, y: groundHeight))
     private var lastUpdateTime: TimeInterval?
     private(set) var frameDelta: TimeInterval = 0
     private var accumulatedTime: TimeInterval = 0
@@ -23,7 +36,7 @@ final class GameScene: SKScene {
     private let rightButton = GameScene.makeButton(title: "▶")
     private let jumpButton = GameScene.makeButton(title: "Nhảy")
     private let fireButton = GameScene.makeButton(title: "Bắn")
-    // Dòng trạng thái tạm để kiểm tra input khi nhân vật chưa di chuyển.
+    // Dòng trạng thái tạm để kiểm tra input.
     private let inputLabel = SKLabelNode()
 
     /// Vùng an toàn của khung chơi, tính theo pt.
@@ -103,6 +116,7 @@ final class GameScene: SKScene {
         frameDelta = lastUpdateTime.map { currentTime - $0 } ?? 0
         lastUpdateTime = currentTime
         advanceSimulation(by: frameDelta)
+        updatePlayerNode()
         updateInputDisplay()
     }
 
@@ -130,6 +144,16 @@ final class GameScene: SKScene {
         if lastCommand.jumpPressed {
             jumpCount += 1
         }
+        playerBody.step(
+            direction: lastCommand.direction,
+            walls: Self.walls,
+            deltaTime: CGFloat(Self.fixedStep)
+        )
+    }
+
+    private func updatePlayerNode() {
+        playerNode.position = playerBody.position
+        playerNode.xScale = CGFloat(playerBody.facing)
     }
 
     private func updateCamera() {
@@ -137,7 +161,7 @@ final class GameScene: SKScene {
             return
         }
 
-        roomCamera.position = world.position
+        roomCamera.position = CGPoint(x: Self.roomSize.width / 2, y: Self.roomSize.height / 2)
         roomCamera.setScale(Self.roomSize.height / size.height)
     }
 
@@ -229,26 +253,50 @@ final class GameScene: SKScene {
 
     private func buildRoom() {
         backgroundColor = SKColor(red: 0.08, green: 0.11, blue: 0.15, alpha: 1)
-        world.position = CGPoint(x: Self.roomSize.width / 2, y: Self.roomSize.height / 2)
         addChild(world)
 
-        let floor = SKShapeNode(rectOf: CGSize(width: 288, height: 160), cornerRadius: 8)
-        floor.fillColor = SKColor(red: 0.17, green: 0.23, blue: 0.29, alpha: 1)
-        floor.strokeColor = SKColor(red: 0.36, green: 0.46, blue: 0.54, alpha: 1)
-        floor.lineWidth = 2
-        world.addChild(floor)
+        let ground = CGRect(x: 0, y: 0, width: Self.roomSize.width, height: Self.groundHeight)
+        for rect in [ground] + Self.walls {
+            world.addChild(Self.makeBlock(rect))
+        }
 
-        let player = SKShapeNode(rectOf: CGSize(width: 16, height: 18), cornerRadius: 4)
-        player.fillColor = SKColor(red: 0.29, green: 0.76, blue: 0.68, alpha: 1)
-        player.strokeColor = .clear
-        player.zPosition = 1
-        world.addChild(player)
+        buildPlayer()
+    }
+
+    private static func makeBlock(_ rect: CGRect) -> SKNode {
+        let block = SKShapeNode(rect: rect)
+        block.fillColor = SKColor(red: 0.17, green: 0.23, blue: 0.29, alpha: 1)
+        block.strokeColor = SKColor(red: 0.36, green: 0.46, blue: 0.54, alpha: 1)
+        block.lineWidth = 1
+        return block
+    }
+
+    // Gốc của playerNode ở giữa hai bàn chân, hình khớp với PlayerBody.size.
+    private func buildPlayer() {
+        playerNode.zPosition = 1
+        world.addChild(playerNode)
+
+        let torso = SKShapeNode(rectOf: CGSize(width: PlayerBody.size.width, height: 18), cornerRadius: 4)
+        torso.fillColor = SKColor(red: 0.29, green: 0.76, blue: 0.68, alpha: 1)
+        torso.strokeColor = .clear
+        torso.position = CGPoint(x: 0, y: 9)
+        playerNode.addChild(torso)
 
         let head = SKShapeNode(circleOfRadius: 5)
         head.fillColor = SKColor(red: 1, green: 0.84, blue: 0.65, alpha: 1)
         head.strokeColor = .clear
-        head.position = CGPoint(x: 0, y: 12)
+        head.position = CGPoint(x: 0, y: 21)
         head.zPosition = 1
-        player.addChild(head)
+        playerNode.addChild(head)
+
+        // Mắt lệch về trước, lật theo xScale của playerNode.
+        let eye = SKShapeNode(circleOfRadius: 1.2)
+        eye.fillColor = SKColor(red: 0.08, green: 0.11, blue: 0.15, alpha: 1)
+        eye.strokeColor = .clear
+        eye.position = CGPoint(x: 2.5, y: 22)
+        eye.zPosition = 2
+        playerNode.addChild(eye)
+
+        updatePlayerNode()
     }
 }

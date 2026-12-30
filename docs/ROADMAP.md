@@ -18,7 +18,7 @@
 | F03 | Pause và tiếp tục · xong | Mất active thì dừng, trở lại cần bấm tiếp tục. Không tự bỏ pause hoặc nhảy thời gian |
 | F04 | Bước mô phỏng · xong | Thời gian tiến theo bước cố định, giới hạn khi giật và reset mốc khi resume |
 | F05 | Nhận đa chạm · xong | Hiển thị trạng thái trái/phải, nhảy và bắn. Hủy chạm hoặc pause không giữ lệnh cũ |
-| F06 | Chạy và va chạm ngang | Đổi hướng, nhả để dừng, không xuyên tường |
+| F06 | Chạy và va chạm ngang · xong | Đổi hướng, nhả để dừng, không xuyên tường |
 | F07 | Nhảy và tiếp đất | Nhảy lên bục, rơi khỏi mép, chạm trần. Giữ nút không nhảy kép |
 | F08 | Camera bám | Bám người chơi, dừng ở biên, HUD đứng yên |
 
@@ -121,6 +121,14 @@ Chủ dự án đã chốt F01. Theo dõi nền xám trong Preview và khi ép g
 - iPad: hai ngón, thu cửa sổ còn ngang rồi nhảy, thu tới dọc, mở rộng, tiếp tục rồi nhảy đều đúng.
 - Khi iPad ở dạng cửa sổ, dòng trạng thái tạm bị nút điều khiển cửa sổ che một phần. Nút bắn nằm sát tay nắm đổi kích thước, xem lại ở U04.
 - Chưa thử hai ngón thật nhấc lệch thời điểm, bấm Tạm dừng khi ngón khác đang giữ, thu cửa sổ iPad khi đang giữ nút, máy thật và iOS 18.
+
+### Kết quả xác nhận F06
+
+- `PlayerBody` giữ vị trí, hướng nhìn và hộp va chạm 16 × 26 đơn vị. Chạy 7 ô/s, nhả thì dừng ngay, mỗi bước xét mặt tường giữa vị trí cũ và mới. Gốc world là góc dưới trái phòng.
+- Phòng thử tạm rộng 16 ô, sàn đất cao tới y = 2 ô, hai tường dày 1 ô. Camera cố định. Chủ dự án duyệt bề rộng này.
+- Build Debug trên Xcode 27.1, chạy bản gốc trên iPhone 17 Pro và iPad Pro 13-inch (M5) Simulator 26.4. Giữ nút vào hai tường thì nhân vật dừng sát mặt tường, mắt quay đúng hướng và giữ hướng khi dừng. Trên iPhone, trượt một ngón từ phải sang trái đổi hướng, pause rồi tiếp tục giữ nguyên vị trí.
+- Trên iPhone, sát tường trái nhân vật bị nút phải (bán trong suốt) che một phần.
+- Chưa thử cửa sổ iPad hẹp với bản này (khung hẹp hơn 4:3 sẽ cắt hai tường cho tới F08), máy thật và iOS 18.
 
 ### Điểm dừng
 
