@@ -190,7 +190,7 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 | HUD01 | HUD và camera chừa chỗ cho tay | Bố trí nút U04, HP. Trượt ngang Bắn → Nhảy đúng, chân và mắt không bị nút che ở hai biên. Dùng hình khối, chưa cần sprite |
 | T01 | Ghép phòng thử | Chơi hết [phòng mẫu](GAME_DESIGN.md#phòng-thử-đầu-tiên) rồi reset. Chưa save hoặc chuyển ải |
 | T02 | Đánh giá prototype | Ghi kết quả thử hai ngón, nhảy khoảng 3 ô, hiểu công tắc và lỗi cần sửa. Thiếu dữ liệu máy thì ghi chờ thử |
-| ART01 | Bộ hình mẫu khu 01 | Một đoạn sàn và nhân vật đứng đủ rõ, đủ nhanh ở lưới 32 px/ô trên máy thật. Xác minh quyền dùng hình trước khi đưa vào app |
+| ART01 | Bộ hình mẫu khu 01 | Một đoạn sàn và nhân vật đứng đủ rõ, đủ nhanh ở lưới 32 px/ô trên máy thật. Trước khi bắt đầu, chốt nguồn hình: tự vẽ lại hoặc xác minh quyền dùng hình A3 |
 
 ### Kết quả xác nhận C01
 
@@ -225,14 +225,17 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 | A01 | Thiết kế khu 01 | Chốt chủ đề, bộ tile, quái, nhịp chơi và phần thưởng cho [5 ải](GAME_DESIGN.md#phạm-vi-nội-dung). Chỉ lên ý tưởng cho phần sau |
 | ART02 | Animation di chuyển | Đứng, chạy, nhảy và rơi không trượt chân khi chuyển trạng thái |
 | A01-S01 | Dựng 1-1 | Tái dùng phòng thử, bắn mở cổng và ghi hoàn thành |
+| ART03 | Tile, cổng và nền khu 01 | 1-1 dùng hình thật đúng lưới 32 px/ô, mép bục rõ, giữ 60 FPS trên máy mốc |
 | A01-S02 | Dựng 1-2 | Qua nhóm quái mới mở cửa, quay lại từ bản đồ được |
 | C06 | Mô-đun xung | Nhặt một lần, đổi súng, phá giáp rơ-le. Giữ khi chơi lại |
 | A01-S03 | Dựng 1-3 | Tìm mô-đun trên đường nhánh rồi mở lối ra |
 | A01-S04 | Dựng 1-4 | Vượt chướng ngại dưới áp lực chiến đấu, chết hồi sinh đúng checkpoint |
+| ART04 | Quái và vật phẩm khu 01 | Quái đủ dáng tuần tra, báo đòn, tấn công và hồi. Cảnh báo vẫn rõ khi tắt tiếng. Không đổi hành vi |
 | B01 | Thiết kế mini boss | Chốt nhịp đánh, tín hiệu né, vùng sát thương và thưởng |
 | B02 | Hành vi mini boss | Một vòng báo đòn, đánh và hồi có thể né, reset được khi thua |
+| ART05 | Bộ hình mini boss | Hình khớp nhịp đánh đã chốt, vùng sát thương không lệch hình |
 | A01-S05 | Dựng 1-5 | Thắng mini boss, nhận thưởng một lần, về bản đồ, khu 02 chưa mở |
-| T03 | Đánh giá MVP | Ghi kết quả chơi offline 1-1 đến 1-5, chơi lại, mở lại app, lặp cổng và đo FPS trên máy mốc. Tách từng lỗi thành việc riêng |
+| T03 | Đánh giá MVP | Ghi kết quả chơi offline 1-1 đến 1-5, chơi lại, mở lại app, lặp cổng và đo FPS trên máy mốc. Tách từng lỗi thành việc riêng. Đối chiếu app với U04–U09 trên iPhone và iPad, ghi rõ chỗ lệch thiết kế |
 
 Ở T03, ghi thêm các quan sát sau trong cùng lượt đánh giá.
 
