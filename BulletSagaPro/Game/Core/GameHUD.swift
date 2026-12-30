@@ -23,6 +23,9 @@ final class GameHUD: SKNode {
     /// Khoảng hở giữa vùng chạm của Nhảy và Bắn, tâm hai nút cách nhau 76 pt.
     private static let touchGap: CGFloat = 8
     private static let moveWidth: CGFloat = 144
+    private static let interactSize: CGFloat = 48
+    /// Khoảng hở giữa vùng chạm của Tương tác và Nhảy.
+    private static let interactGap: CGFloat = 14
 
     private static let cellSize = CGSize(width: 14, height: 20)
     private static let cellStep: CGFloat = 18
@@ -36,6 +39,7 @@ final class GameHUD: SKNode {
     private static let largeHealthScale: CGFloat = 1.35
     /// Nửa nhịp nhấp nháy khi còn 1 HP, tính theo bước mô phỏng.
     private static let lowHealthBlinkSteps = 24
+    private static let travelErrorHeight: CGFloat = 32
 
     private let movePlate = SKShapeNode(
         rectOf: CGSize(width: GameHUD.moveWidth, height: GameHUD.faceSize),
@@ -66,6 +70,16 @@ final class GameHUD: SKNode {
         idleStroke: GameHUD.amber.withAlphaComponent(0.7)
     )
 
+    // Chỉ hiện khi đứng trong vùng cổng, không làm dịch Nhảy và Bắn.
+    private let interactButton = HUDButton(
+        icon: GameHUD.interactPath(),
+        cornerRadius: 12,
+        heldColor: GameHUD.amber,
+        idleStroke: GameHUD.amber,
+        faceSize: GameHUD.interactSize
+    )
+    private let travelErrorNode = GameHUD.makeTravelError()
+
     // Gốc ở góc trên trái để phóng to mà không lệch lề.
     private let healthNode = SKNode()
     private let healthCells = (0..<PlayerHealth.maximum).map { _ in
@@ -89,11 +103,14 @@ final class GameHUD: SKNode {
         movePlate.addChild(divider)
         addChild(movePlate)
 
-        for button in [leftButton, rightButton, jumpButton, fireButton] {
+        for button in [leftButton, rightButton, jumpButton, fireButton, interactButton] {
             button.zPosition = 0.1
             addChild(button)
         }
 
+        interactButton.isHidden = true
+        travelErrorNode.isHidden = true
+        addChild(travelErrorNode)
         buildHealth()
     }
 
@@ -125,25 +142,45 @@ final class GameHUD: SKNode {
         let moveZone = CGRect(x: left, y: bottom, width: Self.moveWidth, height: Self.touchSize)
         let fireZone = CGRect(origin: CGPoint(x: right - Self.touchSize, y: bottom), size: touchSize)
         let jumpZone = fireZone.offsetBy(dx: -(Self.touchSize + Self.touchGap), dy: 0)
+        let interactZone = CGRect(
+            x: jumpZone.minX - Self.interactGap - Self.interactSize,
+            y: jumpZone.midY - Self.interactSize / 2,
+            width: Self.interactSize,
+            height: Self.interactSize
+        )
 
         movePlate.position = CGPoint(x: moveZone.midX, y: moveZone.midY)
         leftButton.position = CGPoint(x: moveZone.midX - Self.moveWidth / 4, y: moveZone.midY)
         rightButton.position = CGPoint(x: moveZone.midX + Self.moveWidth / 4, y: moveZone.midY)
         jumpButton.position = CGPoint(x: jumpZone.midX, y: jumpZone.midY)
         fireButton.position = CGPoint(x: fireZone.midX, y: fireZone.midY)
+        interactButton.position = CGPoint(x: interactZone.midX, y: interactZone.midY)
 
         let healthScale = size.height >= Self.largeHeight ? Self.largeHealthScale : 1
         healthNode.setScale(healthScale)
         healthNode.position = CGPoint(x: left, y: top)
+        // Dưới hàng HP và Tạm dừng để không chạm nhau ở cửa sổ hẹp.
+        travelErrorNode.position = CGPoint(
+            x: 0,
+            y: top - Self.healthPanelSize.height * healthScale - Self.travelErrorHeight
+        )
 
-        return GameInput.Layout(moveZone: moveZone, jumpZone: jumpZone, fireZone: fireZone)
+        return GameInput.Layout(
+            moveZone: moveZone,
+            jumpZone: jumpZone,
+            fireZone: fireZone,
+            interactZone: interactZone
+        )
     }
 
-    func render(input: GameInput, health: Int, stepCount: Int) {
+    func render(input: GameInput, health: Int, stepCount: Int, showsTravelError: Bool) {
         leftButton.isHeld = input.direction < 0
         rightButton.isHeld = input.direction > 0
         jumpButton.isHeld = input.isJumpHeld
         fireButton.isHeld = input.isFireHeld
+        interactButton.isHeld = input.isInteractHeld
+        interactButton.isHidden = !input.isInteractEnabled
+        travelErrorNode.isHidden = !showsTravelError
         renderHealth(health, stepCount: stepCount)
     }
 
@@ -239,7 +276,52 @@ final class GameHUD: SKNode {
         return path
     }
 
-    /// Mặt nút 60 pt. Khi nhấn, mặt sáng lên và quầng lan ra ngoài đầu ngón.
+    /// Mũi tên đi vào khung cửa bên phải.
+    private static func interactPath() -> CGPath {
+        let path = CGMutablePath()
+        path.addLines(between: [
+            CGPoint(x: -12, y: 1.5),
+            CGPoint(x: -3, y: 1.5),
+            CGPoint(x: -3, y: 6),
+            CGPoint(x: 5, y: 0),
+            CGPoint(x: -3, y: -6),
+            CGPoint(x: -3, y: -1.5),
+            CGPoint(x: -12, y: -1.5)
+        ])
+        path.closeSubpath()
+        path.addRect(CGRect(x: 8.5, y: -12, width: 2.5, height: 24))
+        path.addRect(CGRect(x: 0, y: 9.5, width: 8.5, height: 2.5))
+        path.addRect(CGRect(x: 0, y: -12, width: 8.5, height: 2.5))
+        return path
+    }
+
+    /// Thông báo khi ải kế không mở được, gốc ở giữa khung.
+    private static func makeTravelError() -> SKNode {
+        let label = SKLabelNode()
+        label.attributedText = NSAttributedString(
+            string: "Chưa mở được ải kế. Chạm lại để thử.",
+            attributes: [
+                .font: UIFont.systemFont(ofSize: 15, weight: .semibold),
+                .foregroundColor: ivory
+            ]
+        )
+        label.horizontalAlignmentMode = .center
+        label.verticalAlignmentMode = .center
+        label.zPosition = 0.1
+
+        let panel = SKShapeNode(
+            rectOf: CGSize(width: label.frame.width + 2 * healthPadding, height: travelErrorHeight),
+            cornerRadius: 8
+        )
+        // Đậm hơn nền nút để dây sáng phía sau không lẫn vào chữ.
+        panel.fillColor = ink.withAlphaComponent(0.9)
+        panel.strokeColor = amber
+        panel.lineWidth = 1.5
+        panel.addChild(label)
+        return panel
+    }
+
+    /// Mặt nút mặc định 60 pt. Khi nhấn, mặt sáng lên và quầng lan ra ngoài đầu ngón.
     private final class HUDButton: SKNode {
         private static let haloSpread: CGFloat = 8
 
@@ -257,11 +339,17 @@ final class GameHUD: SKNode {
         }
 
         /// `idleStroke` là `nil` khi nút nằm trên một tấm nền chung.
-        init(icon: CGPath, cornerRadius: CGFloat, heldColor: SKColor, idleStroke: SKColor?) {
+        init(
+            icon: CGPath,
+            cornerRadius: CGFloat,
+            heldColor: SKColor,
+            idleStroke: SKColor?,
+            faceSize side: CGFloat = GameHUD.faceSize
+        ) {
             iconNode = SKShapeNode(path: icon)
             super.init()
 
-            let faceSize = CGSize(width: GameHUD.faceSize, height: GameHUD.faceSize)
+            let faceSize = CGSize(width: side, height: side)
             if let idleStroke {
                 let idleFace = SKShapeNode(rectOf: faceSize, cornerRadius: cornerRadius)
                 idleFace.fillColor = GameHUD.panelFill
@@ -270,7 +358,7 @@ final class GameHUD: SKNode {
                 addChild(idleFace)
             }
 
-            let haloSide = GameHUD.faceSize + 2 * Self.haloSpread
+            let haloSide = side + 2 * Self.haloSpread
             let halo = SKShapeNode(
                 rectOf: CGSize(width: haloSide, height: haloSide),
                 cornerRadius: cornerRadius + Self.haloSpread

@@ -5,6 +5,7 @@
 //  Created by DaoNA3 on 30/12/2026.
 //
 
+import OSLog
 import SpriteKit
 import SwiftUI
 
@@ -162,10 +163,14 @@ struct ContentView: View {
         if gameScene == nil {
             scene.safeAreaInsets = uiEdgeInsets(safeAreaInsets)
             // Chỉ giữ binding của trạng thái, không giữ State chứa scene để tránh vòng tham chiếu.
-            scene.onFinish = { [sessionState = $sessionState, progress = $progress] levelID, steps in
-                // Ghi tiến trình trước khi đổi màn.
+            scene.onComplete = { [progress = $progress] levelID in
                 progress.wrappedValue.complete(levelID, in: LevelCatalog.regions)
+            }
+            scene.onFinish = { [sessionState = $sessionState] steps in
                 sessionState.wrappedValue = .finished(steps: steps)
+            }
+            scene.onTravel = { [progress = $progress] levelID in
+                Self.loadDestination(levelID, progress: progress.wrappedValue)
             }
             gameScene = scene
         }
@@ -195,6 +200,21 @@ struct ContentView: View {
             return scene
         } catch {
             loadErrorMessage = error.message
+            return nil
+        }
+    }
+
+    /// Map của ải kế, `nil` khi chưa được vào hoặc map sai.
+    private static func loadDestination(_ levelID: String, progress: PlayerProgress) -> LevelMap? {
+        guard progress.canEnter(levelID, in: LevelCatalog.regions) else {
+            Logger().error("Chưa được vào ải \(levelID, privacy: .public).")
+            return nil
+        }
+
+        do {
+            return try LevelCatalog.loadMap(id: levelID)
+        } catch {
+            Logger().error("\(error.message, privacy: .public)")
             return nil
         }
     }

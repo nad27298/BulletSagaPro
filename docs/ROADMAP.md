@@ -337,7 +337,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 | D03 | Plan dữ liệu ải · xong | Chốt một ví dụ 1-1, ID, điều kiện mở, checkpoint, thưởng và cách đọc map. Không viết importer tổng quát |
 | W01 | Đọc một map · xong | Dựng lại phòng từ dữ liệu. Báo được lỗi spawn hoặc ID sai |
 | W02 | Tiến trình · xong | Qua ải mở ải kế. Nhận nâng cấp theo ID một lần, chơi lại không cộng dồn. Chỉ boss cuối khu mở khu kế |
-| W03 | Cổng chuyển ải | Hai phòng mẫu nối được, chạm liên tiếp chỉ chuyển một lần. Đích lỗi giữ phòng cũ. Tách node của ải khỏi `GameScene` theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
+| W03 | Cổng chuyển ải · xong | Hai phòng mẫu nối được, chạm liên tiếp chỉ chuyển một lần. Đích lỗi giữ phòng cũ. Tách node của ải khỏi `GameScene` theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
 | UI01 | Cột menu dùng chung | Áp dụng cho Trang chính, Tạm dừng, Hết HP, Rời lượt và Âm thanh. Đi đủ đường quay lại của U05 bằng dữ liệu mẫu |
 | W04 | Bản đồ | Chọn lại ải đã mở, khu bị khóa vẫn hiện, khu chưa phát hành ẩn. Dùng dữ liệu mẫu để kiểm tra đủ ba trạng thái |
 | W05 | Checkpoint | Chết ở ải dài hồi sinh đúng mốc. Chơi lại hoặc đổi ải xóa mốc của lượt cũ. Gom trạng thái một lượt vào một struct theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
@@ -360,6 +360,14 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Tách dần `GameScene`: dữ liệu phòng ở W01, node của ải ở W03, `PlayerNode` ở ART01 hoặc ART02, trạng thái một lượt vào một struct ở W05. Giữ vòng lặp frame, thứ tự mô phỏng và input trong scene. Tiến trình và save nằm ngoài scene.
 - Ở W03, xem lại vùng cổng 1-1 vì hiện gồm cả hố bên phải khối cuối.
 
+### Quyết định đã duyệt cho W03
+
+- Còn ải kế trong khu: chạm đất trong vùng cổng thì ghi hoàn thành, phòng vẫn chạy và hiện Tương tác. Hết ải thì dừng và hiện kết quả như T01.
+- Kiểm tra quyền và map đích trước, đạt mới thay phòng trong cùng frame. Đích lỗi giữ nguyên phòng, vị trí, HP và báo trên HUD.
+- Sang ải là lượt mới: đầy HP, ngón đang giữ phải chạm lại. Điểm xuất hiện không được nằm trong vùng cổng.
+- 1-1: khối cuối kéo tới x=63 để bỏ hố. Vùng cổng x=59…63, y=6…14.
+- Phòng mẫu trong `SampleLevels.swift`, chỉ có ở bản Debug, bật bằng tham số chạy `-sampleLevels`. Phòng 3 cố ý lỗi.
+
 ### Kết quả xác nhận W01
 
 - `LevelMap.swift` giữ dữ liệu và kiểm tra, `LevelCatalog.swift` chứa `a01-s01`. `GameScene(map:)` dựng phòng từ map. Map lỗi thì `ContentView` hiện thông báo, không tạo scene.
@@ -377,6 +385,18 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Bản thử tạm với danh mục mẫu hai khu: 14 kiểm tra đều đạt, gồm mở ải kế, nhận nâng cấp một lần, chỉ boss cuối khu mở khu sau, thêm và chèn ải sau khi phát hành, ID lạ không đổi tiến trình.
 - iPad Pro 13-inch (M5) Simulator, bản sao tạm có ghi log: tới đích, Thử lại, hết HP về đầu ải, rồi tới đích lần nữa. Mỗi lần tới đích ghi đúng một lần, tiến trình vẫn chỉ có `a01-s01`.
 - Chưa thử hai cửa sổ iPad cùng lúc, iOS 18 và máy thật.
+
+### Kết quả xác nhận W03
+
+- `LevelNode.swift` giữ hình của một ải, đổi ải thì thay cả node. `GameScene` báo tới cổng, hết ải và xin sang ải kế. `ContentView` ghi tiến trình, kiểm tra quyền và map đích.
+- Build Debug và Release cho Simulator đạt, không có cảnh báo từ mã. Bản Release bỏ qua `-sampleLevels`.
+- Phòng mẫu trên iPad Pro 13-inch (M5) Simulator 26.4: hai ngón chạm cùng lúc rồi chạm thêm chỉ sang phòng 2 một lần, đầy HP, camera và địa hình đúng. Giữ Phải lúc chuyển thì phòng mới đứng yên. Trượt Bắn → Nhảy → Tương tác không chuyển. Rời cổng thì ẩn nút, quay lại thì hiện. Chạm lúc tạm dừng không chuyển.
+- Đích lỗi ở phòng 2 giữ nguyên phòng, vị trí và HP, thông báo mất khi rời cổng. Bản sao tạm lỗi đúng một lần: chạm lại thì sang được. Hết HP tại cổng thì về đầu phòng, đầy HP.
+- Cửa sổ iPad khoảng 570 × 485 pt và đổi cỡ khi đang ở cổng: nút, thông báo và vùng chạm đúng chỗ. iPhone 17 Pro Simulator: sang phòng 2 và đích lỗi đúng.
+- 1-1 trên iPad, bản Release: chơi từ đầu tới cổng, hiện kết quả, không có nút Tương tác, không còn hố, Thử lại đúng.
+- Sửa sau khi xem trên máy ảo: nền thông báo đậm hơn vì dây sáng phía sau lẫn vào chữ.
+- Màn hình đen trên iPad Simulator 26.4 khi tắt cưỡng bức rồi mở lại app ngay lúc cửa sổ vừa phóng to: không do mã game. Một app chỉ có nền đỏ cũng bị khi làm cùng chuỗi. Lúc đó game vẫn chạy đủ khung hình nhưng hệ thống không hiện cửa sổ. Chờ 5 giây rồi mở lại thì bình thường. Không sửa mã, để ý khi thử iPad thật.
+- Chưa thử hai cửa sổ iPad cùng lúc, chuyển app đúng lúc sang phòng, iOS 18 và máy thật.
 
 ## Khu 01 · MVP năm ải
 

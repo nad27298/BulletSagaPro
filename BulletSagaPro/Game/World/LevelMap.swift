@@ -101,6 +101,9 @@ struct LevelMap {
         guard !isBlocked(frame) else {
             throw makeError("điểm xuất hiện nằm trong vật cản")
         }
+        guard !gate.rect.overlaps(frame) else {
+            throw makeError("điểm xuất hiện nằm trong vùng cổng")
+        }
 
         let hasSupport = solids.contains {
             $0.maxY == frame.minY && $0.minX < frame.maxX && $0.maxX > frame.minX

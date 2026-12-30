@@ -15,6 +15,8 @@ struct GameInput {
         var moveZone = CGRect.zero
         var jumpZone = CGRect.zero
         var fireZone = CGRect.zero
+        /// Chỉ nhận chạm khi `isInteractEnabled`.
+        var interactZone = CGRect.zero
     }
 
     /// Lệnh dành cho đúng một bước mô phỏng.
@@ -25,12 +27,15 @@ struct GameInput {
         var isFiring = false
         /// Có lần chạm Bắn mới, khác với đang giữ.
         var firePressed = false
+        /// Có lần chạm Tương tác mới, nhiều lần đang chờ gộp thành một.
+        var interactPressed = false
     }
 
     private enum Role {
         case move
         case jump
         case fire
+        case interact
     }
 
     private struct ActiveTouch {
@@ -47,6 +52,19 @@ struct GameInput {
     // Lần nhấn chưa có bước nào xử lý, giữ ID để bỏ đúng lần nhấn khi ngón bị hủy.
     private var pendingJumps: [TouchID] = []
     private var pendingShots: [TouchID] = []
+    private var pendingInteracts: [TouchID] = []
+
+    /// Bật khi đứng trong vùng cổng. Không nằm trong `Layout` để đổi giá trị không xóa ngón đang giữ.
+    var isInteractEnabled = false {
+        didSet {
+            guard !isInteractEnabled else {
+                return
+            }
+
+            touches.removeAll { $0.role == .interact }
+            pendingInteracts.removeAll()
+        }
+    }
 
     var direction: Int {
         touches.last { $0.role == .move }?.direction ?? 0
@@ -58,6 +76,10 @@ struct GameInput {
 
     var isFireHeld: Bool {
         touches.contains { $0.role == .fire }
+    }
+
+    var isInteractHeld: Bool {
+        touches.contains { $0.role == .interact }
     }
 
     mutating func setLayout(_ newLayout: Layout) {
@@ -76,6 +98,9 @@ struct GameInput {
         } else if layout.fireZone.contains(point) {
             touches.append(ActiveTouch(id: id, role: .fire))
             pendingShots.append(id)
+        } else if isInteractEnabled, layout.interactZone.contains(point) {
+            touches.append(ActiveTouch(id: id, role: .interact))
+            pendingInteracts.append(id)
         } else if layout.moveZone.contains(point) {
             touches.append(ActiveTouch(id: id, role: .move, direction: moveDirection(at: point)))
         }
@@ -89,7 +114,7 @@ struct GameInput {
         switch touches[index].role {
         case .move:
             touches[index].direction = moveDirection(at: point)
-        case .jump:
+        case .jump, .interact:
             break
         case .fire:
             slideFireTouch(at: index, to: point)
@@ -105,12 +130,14 @@ struct GameInput {
         touches.removeAll { $0.id == id }
         pendingJumps.removeAll { $0 == id }
         pendingShots.removeAll { $0 == id }
+        pendingInteracts.removeAll { $0 == id }
     }
 
     mutating func reset() {
         touches.removeAll()
         pendingJumps.removeAll()
         pendingShots.removeAll()
+        pendingInteracts.removeAll()
     }
 
     /// Mỗi bước dùng tối đa một lần nhấn nhảy.
@@ -119,12 +146,14 @@ struct GameInput {
             direction: direction,
             jumpPressed: !pendingJumps.isEmpty,
             isFiring: isFireHeld || !pendingShots.isEmpty,
-            firePressed: !pendingShots.isEmpty
+            firePressed: !pendingShots.isEmpty,
+            interactPressed: !pendingInteracts.isEmpty
         )
         if command.jumpPressed {
             pendingJumps.removeFirst()
         }
         pendingShots.removeAll()
+        pendingInteracts.removeAll()
         return command
     }
 

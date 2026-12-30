@@ -14,9 +14,6 @@ final class GameScene: SKScene {
     /// Khoảng từ chân tới đáy khung để nút và ngón tay không che chân: ít nhất 2 ô và 124 pt.
     private static let minFeetClearance = 2 * tileSize
     private static let minFeetClearancePoints: CGFloat = 124
-    /// Phần sàn và tường vẽ thêm ngoài phòng, chỉ để nhìn khi camera lùi qua mép.
-    private static let outerExtension = 12 * tileSize
-    private static let goalLampHeight: CGFloat = 24
 
     static let fixedStep: TimeInterval = 1.0 / 60
     private static let maxStepsPerFrame = 4
@@ -27,7 +24,17 @@ final class GameScene: SKScene {
     private static let muzzleHeight: CGFloat = 13
     private static let tracerDuration: TimeInterval = 0.05
 
-    private let map: LevelMap
+    /// Việc ở cổng xử lý sau khi mô phỏng xong frame.
+    private enum GateEvent {
+        case reached
+        case travel
+    }
+
+    private var map: LevelMap
+    /// Đích của cổng, `nil` khi đây là ải cuối hiện có.
+    private var nextLevelID: String?
+    /// Hình của ải hiện tại, thay cả node khi đổi ải.
+    private var levelNode: LevelNode
     private let world = SKNode()
     private let roomCamera = SKCameraNode()
     private let playerNode = SKNode()
@@ -39,14 +46,13 @@ final class GameScene: SKScene {
     private lazy var cameraFollow = CameraFollow(position: playerBody.position)
     /// `nil` khi đã bị loại.
     private var crawler: Crawler?
-    private let crawlerNode = CrawlerNode()
-    private let defeatBurst = DefeatBurst()
     private var gun = BasicGun()
     private var switchDoor = SwitchDoor()
-    private let switchDoorNode: SwitchDoorNode
-    private var isFinished = false
-    // Vòng rỗng khi chưa tới, đĩa đặc khi tới.
-    private let goalLamp = SKShapeNode(circleOfRadius: 5)
+    /// Đã chạm đất trong vùng cổng ở lượt này, giữ nguyên khi rời cổng.
+    private var hasReachedGate = false
+    private var gateEvent: GateEvent?
+    /// Lần sang ải gần nhất bị lỗi, bỏ khi rời vùng cổng.
+    private var hasTravelFailed = false
     // Tia và dấu trúng tạm, dựng một lần rồi dùng lại.
     private let tracerNode = SKSpriteNode(color: .white, size: CGSize(width: 1, height: 1))
     private let hitNode = SKSpriteNode(color: .orange, size: CGSize(width: 4, height: 4))
@@ -61,8 +67,12 @@ final class GameScene: SKScene {
     private var input = GameInput()
     private let hud = GameHUD()
 
-    /// Gọi đúng một lần khi tới đích, sau khi scene đã tự dừng. Tham số là ID ải và số bước của lượt.
-    var onFinish: ((String, Int) -> Void)?
+    /// Gọi một lần mỗi lượt khi tới cổng, trước `onFinish` và `onTravel`. Tham số là ID ải.
+    var onComplete: ((String) -> Void)?
+    /// Gọi khi tới cổng của ải cuối hiện có, sau khi scene đã tự dừng. Tham số là số bước của lượt.
+    var onFinish: ((Int) -> Void)?
+    /// Gọi khi chạm Tương tác ở cổng. Trả về map đã kiểm tra của ải có ID này, `nil` thì ở lại ải cũ.
+    var onTravel: ((String) -> LevelMap?)?
 
     /// Vùng an toàn của khung chơi, tính theo pt.
     var safeAreaInsets = UIEdgeInsets.zero {
@@ -89,14 +99,10 @@ final class GameScene: SKScene {
     /// `map` phải là map đã kiểm tra từ `LevelCatalog`.
     init(map: LevelMap) {
         self.map = map
+        nextLevelID = LevelCatalog.nextLevelID(after: map.id)
+        levelNode = LevelNode(map: map)
         playerBody = PlayerBody(position: map.spawnPoint)
         crawler = Self.makeCrawler(in: map)
-        switchDoorNode = SwitchDoorNode(
-            switchRect: map.exitSwitch.rect,
-            doorRect: map.door.rect,
-            floorY: map.groundY,
-            signPoint: map.door.signPoint
-        )
         super.init(size: map.size)
     }
 
@@ -166,10 +172,7 @@ final class GameScene: SKScene {
         renderRoom()
         updateInputDisplay()
 
-        if isFinished {
-            isRunning = false
-            onFinish?(map.id, stepCount)
-        }
+        handleGateEvent()
     }
 
     /// Chơi lại từ đầu sau khi tới đích. Phòng vẫn dừng tới khi `isRunning` được bật.
@@ -179,16 +182,61 @@ final class GameScene: SKScene {
         renderRoom()
     }
 
+    private func handleGateEvent() {
+        guard let event = gateEvent else {
+            return
+        }
+
+        gateEvent = nil
+        switch event {
+        case .reached:
+            onComplete?(map.id)
+            if nextLevelID == nil {
+                isRunning = false
+                onFinish?(stepCount)
+            }
+        case .travel:
+            travel()
+        }
+    }
+
+    /// Sang ải kế ngay trong frame này. Đích lỗi thì giữ nguyên ải cũ và lượt đang chơi.
+    private func travel() {
+        guard let nextLevelID, let nextMap = onTravel?(nextLevelID) else {
+            hasTravelFailed = true
+            updateInputDisplay()
+            return
+        }
+
+        enter(nextMap)
+    }
+
+    /// Thay ải trong cùng scene và bắt đầu lượt mới. `map` phải là map đã kiểm tra.
+    private func enter(_ newMap: LevelMap) {
+        levelNode.removeFromParent()
+        map = newMap
+        nextLevelID = LevelCatalog.nextLevelID(after: newMap.id)
+        levelNode = LevelNode(map: newMap)
+        addLevelNode()
+
+        resetRoom()
+        // Frame kế chỉ đặt mốc để thời gian dựng ải không tính vào lượt mới.
+        lastUpdateTime = nil
+        accumulatedTime = 0
+        renderRoom()
+        updateInputDisplay()
+    }
+
     private func renderRoom() {
         updatePlayerNode()
-        updateCrawlerNode()
-        switchDoorNode.render(switchDoor)
-        updateGoalLamp()
+        renderLevel()
         muzzleFlash.render()
         playerHitFlash.render()
-        crawlerNode.hitFlash.render()
-        defeatBurst.render()
         updateCamera()
+    }
+
+    private func renderLevel() {
+        levelNode.render(switchDoor: switchDoor, crawler: crawler, isGoalLit: hasReachedGate)
     }
 
     private func advanceSimulation(by delta: TimeInterval) {
@@ -200,7 +248,7 @@ final class GameScene: SKScene {
         while accumulatedTime >= Self.fixedStep,
               stepsThisFrame < Self.maxStepsPerFrame,
               !playerHealth.isDepleted,
-              !isFinished {
+              gateEvent == nil {
             step()
             accumulatedTime -= Self.fixedStep
             stepsThisFrame += 1
@@ -227,13 +275,14 @@ final class GameScene: SKScene {
         gun = BasicGun()
         cameraFollow = CameraFollow(position: map.spawnPoint)
         stepCount = 0
-        isFinished = false
+        hasReachedGate = false
+        gateEvent = nil
+        hasTravelFailed = false
         switchDoor = SwitchDoor()
         clearInputAndEffects()
         // Chỉ reset mới xóa, pause giữ nguyên hiệu ứng trúng đòn.
         playerHitFlash.stop()
-        crawlerNode.hitFlash.stop()
-        defeatBurst.stop()
+        levelNode.stopEffects()
     }
 
     private func clearInputAndEffects() {
@@ -255,6 +304,11 @@ final class GameScene: SKScene {
         switchDoor.isOpen ? map.solids : map.solids + [map.door.rect]
     }
 
+    /// Đã tới cổng, còn ải kế và đang đứng trong vùng cổng.
+    private var canTravel: Bool {
+        hasReachedGate && nextLevelID != nil && playerBody.frame.overlaps(map.gate.rect)
+    }
+
     private func step() {
         stepCount += 1
         playerHealth.step()
@@ -274,8 +328,7 @@ final class GameScene: SKScene {
         // Tăng tuổi trước khi bắn để phát mới bắt đầu ở tuổi 0.
         muzzleFlash.step()
         playerHitFlash.step()
-        crawlerNode.hitFlash.step()
-        defeatBurst.step()
+        levelNode.stepEffects()
         switchDoor.step()
         if gun.step(isFiring: command.isFiring, firePressed: command.firePressed) {
             fire()
@@ -292,8 +345,11 @@ final class GameScene: SKScene {
             deltaTime: CGFloat(Self.fixedStep)
         )
         // Chờ chạm đất để lượt không kết thúc khi người đang lơ lửng.
-        if playerBody.isGrounded, playerBody.frame.overlaps(map.gate.rect) {
-            isFinished = true
+        if !hasReachedGate, playerBody.isGrounded, playerBody.frame.overlaps(map.gate.rect) {
+            hasReachedGate = true
+            gateEvent = .reached
+        } else if command.interactPressed, canTravel {
+            gateEvent = .travel
         }
     }
 
@@ -318,13 +374,13 @@ final class GameScene: SKScene {
     }
 
     private func hitCrawler() {
-        crawlerNode.hitFlash.play()
+        levelNode.playCrawlerHit()
         guard let frame = crawler?.frame, crawler?.takeDamage(BasicGun.damage) == true else {
             return
         }
 
         crawler = nil
-        defeatBurst.play(at: CGPoint(x: frame.midX, y: frame.midY))
+        levelNode.playCrawlerDefeat(at: CGPoint(x: frame.midX, y: frame.midY))
     }
 
     private func showTracer(for shot: Shot) {
@@ -362,17 +418,6 @@ final class GameScene: SKScene {
         playerNode.position = playerBody.position
         playerNode.xScale = CGFloat(playerBody.facing)
         playerBodyNode.alpha = playerHealth.isBlinkDimmed ? 0.35 : 1
-    }
-
-    private func updateCrawlerNode() {
-        crawlerNode.isHidden = crawler == nil
-        if let crawler {
-            crawlerNode.render(crawler)
-        }
-    }
-
-    private func updateGoalLamp() {
-        goalLamp.fillColor = isFinished ? goalLamp.strokeColor : backgroundColor
     }
 
     private func updateCamera() {
@@ -429,7 +474,16 @@ final class GameScene: SKScene {
     }
 
     private func updateInputDisplay() {
-        hud.render(input: input, health: playerHealth.current, stepCount: stepCount)
+        input.isInteractEnabled = canTravel
+        if !canTravel {
+            hasTravelFailed = false
+        }
+        hud.render(
+            input: input,
+            health: playerHealth.current,
+            stepCount: stepCount,
+            showsTravelError: hasTravelFailed
+        )
     }
 
     private func buildControls() {
@@ -442,25 +496,8 @@ final class GameScene: SKScene {
         backgroundColor = SKColor(red: 0.08, green: 0.11, blue: 0.15, alpha: 1)
         addChild(world)
 
-        for rect in map.solids {
-            world.addChild(Self.makeBlock(drawnRect(for: rect)))
-        }
-
-        // Trên địa hình vì cửa đứng trên khối, dưới người chơi.
-        switchDoorNode.zPosition = 0.25
-        switchDoorNode.render(switchDoor)
-        world.addChild(switchDoorNode)
-
-        buildGoalLamp()
-
-        // Dưới tường để dáng lùi lấy đà và lao không vẽ đè lên bục.
-        crawlerNode.zPosition = -0.5
-        updateCrawlerNode()
-        world.addChild(crawlerNode)
-
-        defeatBurst.zPosition = 2
-        world.addChild(defeatBurst)
-
+        addLevelNode()
+        renderLevel()
         buildPlayer()
 
         for node in [tracerNode, hitNode] {
@@ -470,43 +507,9 @@ final class GameScene: SKScene {
         hideTracer()
     }
 
-    /// Đèn đích bằng hình khối tạm, không cản đường.
-    private func buildGoalLamp() {
-        let post = SKSpriteNode(
-            color: SKColor(red: 0.36, green: 0.46, blue: 0.54, alpha: 1),
-            size: CGSize(width: 3, height: Self.goalLampHeight)
-        )
-        post.position = CGPoint(x: map.gate.lampBase.x, y: map.gate.lampBase.y + Self.goalLampHeight / 2)
-        post.zPosition = 0.25
-        world.addChild(post)
-
-        goalLamp.position = CGPoint(x: map.gate.lampBase.x, y: map.gate.lampBase.y + Self.goalLampHeight)
-        goalLamp.strokeColor = SKColor(red: 1, green: 0.72, blue: 0.25, alpha: 1)
-        goalLamp.lineWidth = 1.5
-        goalLamp.zPosition = 0.35
-        world.addChild(goalLamp)
-        updateGoalLamp()
-    }
-
-    /// Kéo dài khối chạm mép trái, phải hoặc đáy phòng ra ngoài. Va chạm vẫn dùng khối gốc.
-    private func drawnRect(for rect: CGRect) -> CGRect {
-        let left = rect.minX <= 0 ? Self.outerExtension : 0
-        let right = rect.maxX >= map.size.width ? Self.outerExtension : 0
-        let bottom = rect.minY <= 0 ? Self.outerExtension : 0
-        return CGRect(
-            x: rect.minX - left,
-            y: rect.minY - bottom,
-            width: rect.width + left + right,
-            height: rect.height + bottom
-        )
-    }
-
-    private static func makeBlock(_ rect: CGRect) -> SKNode {
-        let block = SKShapeNode(rect: rect)
-        block.fillColor = SKColor(red: 0.17, green: 0.23, blue: 0.29, alpha: 1)
-        block.strokeColor = SKColor(red: 0.36, green: 0.46, blue: 0.54, alpha: 1)
-        block.lineWidth = 1
-        return block
+    /// Luôn là con đầu tiên để người và tia bắn cùng lớp vẽ đè lên.
+    private func addLevelNode() {
+        world.insertChild(levelNode, at: 0)
     }
 
     // Gốc của playerNode ở giữa hai bàn chân, hình khớp với PlayerBody.size.

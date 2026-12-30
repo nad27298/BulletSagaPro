@@ -9,18 +9,45 @@ import CoreGraphics
 
 /// Các ải đã có trong bản này.
 enum LevelCatalog {
-    static let firstLevelID = "a01-s01"
+    static let firstLevelID = regions[0].levels[0].id
 
-    /// Các khu theo thứ tự chơi. Khu 01 chưa có boss cuối khu.
-    static let regions = [
+    /// Các khu theo thứ tự chơi.
+    static let regions: [LevelRegion] = {
+        #if DEBUG
+        if SampleLevels.isEnabled {
+            return SampleLevels.regions
+        }
+        #endif
+        return releasedRegions
+    }()
+
+    /// Khu 01 chưa có boss cuối khu.
+    private static let releasedRegions = [
         LevelRegion(
             id: "a01",
-            levels: [LevelRegion.Level(id: firstLevelID, completionUpgradeID: nil)],
+            levels: [LevelRegion.Level(id: a01s01.id, completionUpgradeID: nil)],
             bossLevelID: nil
         )
     ]
 
-    private static let maps = [a01s01]
+    private static let maps: [LevelMap] = {
+        #if DEBUG
+        if SampleLevels.isEnabled {
+            return SampleLevels.maps
+        }
+        #endif
+        return [a01s01]
+    }()
+
+    /// Đích của cổng: ải liền sau trong cùng khu, `nil` khi đã hết ải của khu.
+    static func nextLevelID(after levelID: String) -> String? {
+        for region in regions {
+            if let index = region.levels.firstIndex(where: { $0.id == levelID }) {
+                return index + 1 < region.levels.count ? region.levels[index + 1].id : nil
+            }
+        }
+        return nil
+    }
 
     /// Chỉ trả về map đã qua kiểm tra.
     static func loadMap(id: String) throws(LevelMapError) -> LevelMap {
@@ -52,7 +79,8 @@ enum LevelCatalog {
             LevelMap.tileRect(x: 28, y: 2, width: 5, height: 2),
             LevelMap.tileRect(x: 36, y: 2, width: 6, height: 2),
             LevelMap.tileRect(x: 48, y: 2, width: 5, height: 2),
-            LevelMap.tileRect(x: 55, y: 2, width: 5, height: 4)
+            // Khối cuối kéo tới tường để không có hố phía sau cổng.
+            LevelMap.tileRect(x: 55, y: 2, width: 8, height: 4)
         ],
         // Ngang đường đạn khi đứng trên bục x = 36…42, đứng dưới đất bắn không tới. Không cản đường.
         exitSwitch: LevelMap.ExitSwitch(
@@ -72,11 +100,10 @@ enum LevelCatalog {
             patrolMinX: 19 * LevelMap.tileSize,
             patrolMaxX: 25 * LevelMap.tileSize
         ),
-        // Gồm cả hố bên phải khối cuối vì rơi xuống đó không nhảy lên lại được.
-        // Đèn đứng trên khối x = 55…60.
+        // Từ đèn tới tường phải, trên khối x = 55…63.
         gate: LevelMap.Gate(
             id: "gate-exit",
-            rect: LevelMap.tileRect(x: 59, y: 2, width: 4, height: 12),
+            rect: LevelMap.tileRect(x: 59, y: 6, width: 4, height: 8),
             lampBase: LevelMap.tilePoint(x: 59.5, y: 6)
         )
     )
