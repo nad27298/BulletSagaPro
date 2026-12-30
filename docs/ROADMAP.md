@@ -12,7 +12,7 @@
 | Mã | Việc duy nhất | Điểm dừng |
 |---|---|---|
 | D01 | Thiết kế và roadmap · xong | Quy tắc vượt ải, công nghệ và phạm vi MVP đã ghi nhận |
-| D02 | Lập plan khung chơi | Đối chiếu App, ContentView, Persistence và project.pbxproj. Ghi phạm vi F01–F03, quyết định còn mở và ca thử vào mục dưới. Chưa sửa app |
+| D02 | Lập plan khung chơi · xong | Đối chiếu App, ContentView, Persistence và project.pbxproj. Ghi phạm vi F01–F03, quyết định đã duyệt và ca thử vào mục dưới. Chưa sửa app |
 | F01 | Nhúng SpriteView | Mở app thấy một phòng tĩnh có sàn và nhân vật mẫu. SwiftUI vẽ lại không tạo scene mới. Giữ store và model cũ |
 | F02 | Khung nhìn và hướng | Khung ngang hợp lệ hiển thị đúng phòng khi đổi kích thước theo phương án đã duyệt. Chưa làm camera bám |
 | F03 | Pause và tiếp tục | Mất active thì dừng, trở lại cần bấm tiếp tục. Không tự bỏ pause hoặc nhảy thời gian |
@@ -22,9 +22,62 @@
 | F07 | Nhảy và tiếp đất | Nhảy lên bục, rơi khỏi mép, chạm trần. Giữ nút không nhảy kép |
 | F08 | Camera bám | Bám người chơi, dừng ở biên, HUD đứng yên |
 
-### Đầu vào D02
+## D02 · Kế hoạch triển khai khung chơi
 
-Đề xuất iPhone ngang hai chiều, giữ iPad và tạm dừng khi khung dọc. Xác nhận phạm vi gỡ kết nối Core Data mẫu khi thay màn đầu. Giữ iOS 18.0 ở app target. Chưa duyệt xóa model hay dữ liệu. Tham chiếu [vòng đời](ARCHITECTURE.md#vòng-đời-và-hiển-thị). D02 kết thúc ở kế hoạch, F01 cần yêu cầu triển khai riêng.
+Mục tiêu là giữ nguyên phòng qua các lần SwiftUI vẽ lại, đổi kích thước và gián đoạn trong cùng lượt. Các bước dưới đây theo [thiết kế vòng đời và hiển thị](ARCHITECTURE.md#vòng-đời-và-hiển-thị), chưa được phép triển khai.
+
+### Quyết định đã duyệt
+
+- **F01** — Thay toàn bộ màn danh sách mẫu và ngắt Core Data ở cả app lẫn preview. Dữ liệu cũ vẫn trên máy nhưng không còn giao diện xem hoặc sửa.
+- **F02** — Chỉ hỗ trợ ngang trái/phải trên iPhone. Giữ cả bốn hướng iPad, cho chơi khi chiều rộng cửa sổ lớn hơn chiều cao. Khung vuông hoặc dọc chặn chơi và hiện hướng dẫn xoay máy hoặc mở rộng cửa sổ.
+- **F03** — Lượt mới tự bắt đầu đúng một lần khi app active và khung hợp lệ. Đang chơi mà bấm **Tạm dừng**, mất active hoặc mất khung hợp lệ do xoay hay đổi kích thước thì dừng. Chỉ chạy lại khi app active, khung hợp lệ và người chơi bấm **Tiếp tục**. Bỏ qua thời gian nghỉ.
+
+### 1. F01 · Hiển thị một phòng tĩnh
+
+**File** — [BulletSagaProApp.swift](../BulletSagaPro/BulletSagaProApp.swift), [ContentView.swift](../BulletSagaPro/ContentView.swift), thêm `BulletSagaPro/Game/GameScene.swift` trong nhóm đồng bộ của app target.
+
+- Hiện `BulletSagaProApp` lấy `PersistenceController.shared`, khiến [Persistence.swift](../BulletSagaPro/Persistence.swift) gọi `loadPersistentStores`. Giữ `WindowGroup → ContentView`, bỏ khởi tạo controller, truyền context và import Core Data ở hai file giao diện.
+- Thay `NavigationView`, fetch, thêm/xóa và định dạng `Item.timestamp` bằng `SpriteView`. Preview mở trực tiếp `ContentView`, bỏ `PersistenceController.preview`.
+- Giữ một `GameScene` trong `@State` của từng `ContentView`, tạo khi bắt đầu lượt nếu chưa có. Trong `didMove(to:)`, chỉ dựng world, sàn và nhân vật mẫu nếu chưa dựng. Gắn lại view không thêm node hoặc đặt lại vị trí.
+
+### 2. F02 · Hiển thị phòng theo cửa sổ
+
+**File** — [project.pbxproj](../BulletSagaPro.xcodeproj/project.pbxproj#L245), `ContentView.swift`, `Game/GameScene.swift`.
+
+- Info.plist được sinh tự động. Trong Debug và Release của app target, bỏ riêng `UIInterfaceOrientationPortrait` khỏi `INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone` theo phương án duyệt. Giữ cấu hình iPad và họ thiết bị `1,2`.
+- SwiftUI đo khung chứa game và safe area ngay từ đầu và khi thay đổi. Bỏ qua kích thước bằng 0 khi tính tỉ lệ, chặn chơi cho tới khi có khung hợp lệ. Giữ `SpriteView` trong cùng cây view, phủ hướng dẫn khi cần. F02 chỉ xác định điều kiện hiển thị cho phòng tĩnh.
+- Dùng `.resizeFill` và camera cố định. Khi gắn scene hoặc `didChangeSize(_:)`, căn camera vào giữa phòng, scale đều hai trục để thấy khoảng 12 ô dọc, 16 đơn vị/ô, chiều ngang theo tỉ lệ thực. Không đổi tọa độ world. Dùng safe area cho lớp SwiftUI kể cả khi chỉ đổi bên phần khuyết màn hình.
+
+### 3. F03 · Dừng và tiếp tục đúng lượt
+
+**File** — `ContentView.swift` quản lý trạng thái từng cửa sổ và nút SwiftUI. `Game/GameScene.swift` quản lý thời gian frame.
+
+1. Đọc `scenePhase` tại view chứa game. Khi khởi tạo và mỗi lần phase hoặc điều kiện khung đổi, xét cả hai. Chỉ bắt đầu lượt mới khi active và khung hợp lệ.
+2. Đang chơi mà bấm **Tạm dừng**, mất active hoặc mất khung hợp lệ thì ghi nhận cần tiếp tục. Dùng cùng điều kiện dừng cho `SpriteView(isPaused:)` và chặn tương tác với phòng. Các lần inactive → background liên tiếp giữ nguyên trạng thái.
+3. Khi active, ưu tiên hướng dẫn nếu khung chưa hợp lệ. Khi khung hợp lệ và đang dừng, hiện **Tiếp tục** ngoài SpriteView. Việc trở lại active hay xoay máy không tự xóa trạng thái dừng.
+4. Khi bấm, kiểm tra lại active, khung và trạng thái dừng. Xóa mốc frame cũ trước khi cho chạy, lấy frame đầu làm mốc với thời gian trôi bằng 0. Bỏ qua lần bấm lặp. F04 sẽ xóa thêm phần dư mô phỏng, F05 sẽ xóa input khi dừng.
+
+### Ca kiểm tra sau khi được phép triển khai
+
+| Mã | Thao tác | Kết quả cần thấy |
+|---|---|---|
+| F01 | Mở mới, mở trên bản có Item cũ và mở preview | Thấy sàn và nhân vật. Breakpoint ở init controller không chạy, store cũ còn nguyên |
+| F01 | Buộc SwiftUI vẽ lại, gắn lại cùng scene | Cùng định danh scene, số node không tăng |
+| F02 | Mở iPhone từ tư thế dọc, xoay qua hai chiều ngang | Chỉ chơi ngang, hình không méo, hướng dẫn và nút không bị che |
+| F02 | Trên iPad giữ máy ngang, thu cửa sổ qua vuông tới dọc rồi mở rộng | Hướng dẫn hiện rồi ẩn đúng ngưỡng, phòng giữ vị trí và tỉ lệ |
+| F03 | Mở lần đầu khi inactive hoặc khung dọc rồi đủ điều kiện | Tự bắt đầu đúng một lần, không cần bấm Tiếp tục |
+| F03 | Đang chơi, mở rồi đóng Trung tâm điều khiển hoặc khóa máy lâu rồi quay lại cùng lượt | Frame dừng, chờ bấm tiếp tục, frame đầu không cộng thời gian nghỉ |
+| F03 | Đang chơi trên iPad, chỉ thu cửa sổ tới vuông rồi mở rộng khi vẫn active | Dừng ngay khi khung vuông, chờ bấm Tiếp tục khi khung ngang trở lại, không cộng thời gian nghỉ |
+| F03 | Pause thủ công, thu cửa sổ, về nền, trở lại và mở rộng theo cả hai thứ tự | Chỉ cho tiếp tục khi đủ hai điều kiện, bấm nhanh hai lần chỉ chạy lại một lần |
+
+### Rủi ro và phạm vi giữ nguyên
+
+- Phòng tĩnh không chứng minh được pause. Khi thử F03, quan sát `update(_:)` và thời gian giữa các frame bằng debugger. Khởi động lại sau khi tiến trình bị hủy là lượt mới.
+- Giữ `Persistence.swift`, model và store. Không migrate, xóa dữ liệu hay đổi deployment target (app 18.0, project 27.0). Chưa làm camera bám, mô phỏng bước cố định, đa chạm, âm thanh hoặc lưu lượt.
+
+### Điểm dừng
+
+D02 đã chốt kế hoạch và các lựa chọn trên. F01 cần yêu cầu triển khai riêng. Khi làm từng mã, kiểm tra diff đúng phạm vi, `git diff --check` và file mới, ghi kết quả thử tương ứng trên iPhone/iPad iOS/iPadOS 18+ trước khi đánh dấu xong.
 
 ## Prototype · một phòng
 
@@ -46,16 +99,18 @@
 |---|---|---|
 | D03 | Plan dữ liệu ải | Chốt một ví dụ 1-1, ID, điều kiện mở, checkpoint, thưởng và cách đọc map. Không viết importer tổng quát |
 | W01 | Đọc một map | Dựng lại phòng từ dữ liệu. Báo được lỗi spawn hoặc ID sai |
-| W02 | Tiến trình | Qua ải mở ải kế, chơi lại không nhân thưởng. Chỉ boss cuối khu mở khu kế |
+| W02 | Tiến trình | Qua ải mở ải kế. Nhận nâng cấp theo ID một lần, chơi lại không cộng dồn. Chỉ boss cuối khu mở khu kế |
 | W03 | Cổng chuyển ải | Hai phòng mẫu nối được, chạm liên tiếp chỉ chuyển một lần. Đích lỗi giữ phòng cũ |
 | W04 | Bản đồ | Chọn lại ải đã mở, khu bị khóa vẫn hiện, khu chưa phát hành ẩn. Dùng dữ liệu mẫu để kiểm tra đủ ba trạng thái |
 | W05 | Checkpoint | Chết ở ải dài hồi sinh đúng mốc. Chơi lại hoặc đổi ải xóa mốc của lượt cũ |
-| W06 | Lưu và tiếp tục | Đóng mở app giữ tiến trình và quyền đã mở. Không lưu node |
+| W06 | Lưu và tiếp tục | Dùng dữ liệu mẫu kiểm tra mở lại app giữ cả vũ khí nhặt giữa ải và nâng cấp, tính đúng HP tối đa. Không lưu node |
 | W07 | Phục hồi save | File hỏng có đường phục hồi, schema mới hơn không bị ghi đè |
 | FX03 | Hiệu ứng chuyển ải | Mờ vào/ra dùng chung, pause giữa chừng không kẹt cổng |
 | S01 | Âm thanh thao tác | Bắn, trúng đòn và mở cổng có âm thanh phân biệt, tắt được |
 
 ## Khu 01 · MVP năm ải
+
+[Hướng phát triển nhân vật](GAME_DESIGN.md#hướng-phát-triển-nhân-vật) đã duyệt. Tại A01, cụ thể hóa cuộc chạm trán cho phép dùng cả hai cách đánh ở 1-4 và cách hiển thị thưởng lõi +1 HP tối đa khi thắng 1-5 lần đầu.
 
 | Mã | Việc duy nhất | Điểm dừng |
 |---|---|---|
@@ -72,7 +127,14 @@
 | A01-S05 | Dựng 1-5 | Thắng mini boss, nhận thưởng một lần, về bản đồ, khu 02 chưa mở |
 | T03 | Đánh giá MVP | Ghi kết quả chơi offline 1-1 đến 1-5, chơi lại, mở lại app, lặp cổng và đo FPS trên máy mốc. Tách từng lỗi thành việc riêng |
 
+Ở T03, ghi thêm các quan sát sau trong cùng lượt đánh giá.
+
+- Nhặt xung, chờ lưu rồi mở lại trước khi xong 1-3. Vẫn phá được rơ-le. Ở 1-4, người chơi chọn súng nào khi được tự do chọn, vì sao?
+- Qua 1-5 lần đầu với 5 HP tối đa. Sau khi lưu và mở lại, người chơi có nhận ra mức 6 HP và tự chọn quay lại ải nào không? Thử lại 1-2 với xung, sau đó thắng lại 1-5. HP tối đa vẫn là 6. Ghi nhận nếu có thể đứng yên chịu đòn để thắng.
+
 ## Mở rộng sau MVP
+
+Dùng kết quả T03 để chọn tối đa một thử nghiệm về [tiến trình nhân vật](GAME_DESIGN.md#sau-mvp-mở-rộng-theo-kết-quả-chơi) cho đợt kế nếu có vấn đề cụ thể. Chưa cam kết XP, trang bị hoặc đồ rơi theo lịch phát hành.
 
 Bản 1.0 hướng tới 20 ải trong khu 01. Khi bắt đầu đợt tiếp, tạo một nhóm nhỏ cho 1-6 đến 1-10. Kiểm tra save đã qua 1-5 mở được 1-6. Chỉ mở khu 02 sau boss 1-20 khi khu 02 phát hành.
 

@@ -23,6 +23,28 @@ Prototype dùng một phòng thử. MVP có 5 ải đầu của khu 01. Bản 1.
 
 Mỗi ải thường nhắm tới 2–5 phút. Sau MVP, xen kẽ nhiệm vụ, địa hình và thử thách, tăng dần độ khó đến boss 1-20. Chỉ thêm căn cứ, XP, trang bị và chế tạo khi có nhu cầu thực từ vòng chơi. Bối cảnh thợ tiếp tuyến và khẩu súng truyền điện là gợi ý mỹ thuật cho khu đầu.
 
+## Hướng phát triển nhân vật
+
+Đích dài hạn là Action RPG 2D dùng súng. Người chơi khám phá để có thêm cách chiến đấu, chọn cách phát triển nhân vật và dùng năng lực mới để tìm đường hoặc phần thưởng từng bỏ lỡ. Kỹ năng di chuyển, chọn vị trí và đọc đòn vẫn quyết định khả năng vượt ải.
+
+### Phát triển nhân vật trong năm ải MVP · đã duyệt
+
+Giữ phòng thử tập trung vào điều khiển. Trong MVP, kiểm chứng hai thay đổi mà người chơi có thể nhận ra ngay trong trận.
+
+1. **Có thêm cách đánh.** Sau khi lấy xung ở 1-3, người chơi có thể áp sát hạ quái bò 3 HP trong một phát hoặc giữ khoảng cách bắn liên thanh. Ở 1-4, bố trí một cuộc chạm trán có cả hai cách giải. Quan sát lựa chọn khi không có rơ-le bắt buộc dùng xung.
+2. **Nhân vật mạnh lên.** Lần đầu thắng mini boss 1-5, người chơi nhận lõi tăng 1 HP tối đa. Hiện rõ mức tăng từ 5 lên 6 HP ở kết quả. Khi chơi lại 1-2, người chơi có thể thử xung với nhóm quái quen và chịu thêm một lần trúng đòn. Không tăng sức quái theo HP người chơi.
+
+Quái thường tạo áp lực và mở đường khi hoàn thành mục tiêu. Chưa cho rơi đồ hay XP. Cân cả năm ải ở 5 HP, không yêu cầu lặp ải để tăng sức mạnh. Thử lại 1-5 với 6 HP vẫn cần né đòn. Nếu một súng luôn tốt hơn, chỉnh khoảng cách giao tranh và nhịp địch trước khi thêm chỉ số.
+
+MVP chỉ thử cảm giác mạnh lên và đổi chiến thuật. Lõi nằm cuối bản nên chưa đo được tác động lên hành trình dài. Ghi nhận người chơi tự quay lại đâu và vì sao trước khi đề nghị họ thử lại 1-2.
+
+### Sau MVP, mở rộng theo kết quả chơi
+
+- **Khám phá** — Nếu người chơi muốn quay lại nhưng thiếu mục tiêu, thử một hốc thưởng nhìn thấy từ lần đầu ở ải cũ, mở bằng xung. Dùng một phần thưởng cố định, nhận một lần. Giữ đường chính đi được khi bỏ qua hốc.
+- **Lối xây dựng nhân vật** — Khi hai súng đã có vai trò riêng, thử một vị trí gắn nâng cấp có thể đổi, chẳng hạn chọn tăng tầm xung hoặc giảm thời gian chờ. Giữ khả năng phá giáp khi đổi. Chỉ mở rộng sang nhiều ô trang bị khi lựa chọn đầu tiên thực sự làm thay đổi cách đánh.
+- **Vật phẩm từ quái** — Nếu các trận phụ thường bị bỏ qua, thử một vật phẩm hồi máu dùng ngay từ nhóm quái cụ thể. Đánh giá ảnh hưởng tới độ khó và việc lặp checkpoint trước khi cân nhắc vật liệu, túi đồ hoặc đồ rơi ngẫu nhiên.
+- **XP và cấp độ** — Nếu các mốc nâng cấp quá thưa trên hành trình dài, thử XP từ lần đầu hoàn thành mục tiêu và cấp tăng nhẹ một chỉ số như HP tối đa. So sánh với trao nâng cấp trực tiếp. Chỉ giữ cấp độ nếu người chơi cảm nhận được tiến bộ mà không cần cày, không khóa ải theo cấp. Hoãn cây kỹ năng và chế tạo.
+
 ## Phòng thử đầu tiên
 
 Dựng phòng bằng hình chữ nhật, rộng khoảng 64 ô, cao 14 ô. Gốc dưới trái. Mặt đất ở y=2, liên tục để người nhảy hụt có đường quay lại.

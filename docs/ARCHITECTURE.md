@@ -26,12 +26,13 @@ Tạo dần dưới [BulletSagaPro/](../BulletSagaPro/) khi có tính năng. Gi�
 | `Resources/`, `Assets.xcassets/` | Map, âm thanh và atlas đã xuất. Xác minh tài nguyên có trong bundle và tên không trùng |
 | `Save/SaveStore.swift` | Thêm khi cần lưu tiến trình vượt ải. Đọc, kiểm tra phiên bản và tuần tự hóa ghi file |
 
-Trạng thái hiện tại nằm ở [App](../BulletSagaPro/BulletSagaProApp.swift), [ContentView](../BulletSagaPro/ContentView.swift) và [Persistence](../BulletSagaPro/Persistence.swift). Core Data đang lưu `Item.timestamp`. Không có tiến trình game để migrate. Đề nghị bỏ khởi tạo và injection mẫu khi thay màn hình, dọn file và model trong thay đổi riêng được duyệt. Không xóa store trên máy.
+Trạng thái hiện tại nằm ở [App](../BulletSagaPro/BulletSagaProApp.swift), [ContentView](../BulletSagaPro/ContentView.swift) và [Persistence](../BulletSagaPro/Persistence.swift). Core Data đang lưu `Item.timestamp`. Không có tiến trình game để migrate. Theo [D02](ROADMAP.md#d02--kế-hoạch-triển-khai-khung-chơi), F01 sẽ bỏ giao diện Item và ngắt Core Data mẫu ở cả app lẫn preview. Giữ `Persistence.swift`, model và store trên máy.
 
 ## Vòng đời và hiển thị
 
 - Dùng [scenePhase](https://developer.apple.com/documentation/swiftui/scenephase) tại view chứa game. Trạng thái phiên gồm đang chơi, tạm dừng, chuyển ải và kết thúc. Giữ lý do ứng dụng không hoạt động riêng để khi active lại không tự bỏ pause của người chơi.
-- Khi inactive, xóa input, dừng mô phỏng, âm thanh và hiệu ứng. Khi active lại, hiện Tiếp tục nếu đang chơi dở. Khi tiếp tục, đặt lại mốc thời gian và phần dư. Nút tiếp tục thuộc SwiftUI để vẫn nhận được chạm khi SpriteView dừng.
+- iPhone chỉ hỗ trợ ngang trái/phải. iPad giữ bốn hướng. Khi cửa sổ vuông hoặc dọc, chặn chơi và hướng dẫn xoay máy hoặc mở rộng cửa sổ.
+- Lượt mới tự bắt đầu đúng một lần khi active và khung rộng hơn cao. Khi đang chơi mà mất active, mất khung hợp lệ hoặc người chơi bấm Tạm dừng, xóa input, dừng mô phỏng, âm thanh và hiệu ứng. Khi active và khung hợp lệ trở lại, chờ người chơi bấm Tiếp tục. Khi tiếp tục, đặt lại mốc thời gian và phần dư. Nút tiếp tục thuộc SwiftUI để vẫn nhận được chạm khi SpriteView dừng.
 - Bật [đa chạm](https://developer.apple.com/documentation/uikit/uiview/ismultipletouchenabled) trên SKView lúc scene gắn vào view. Theo dõi từng touch, xử lý cả ended và cancelled. Nút chơi thuộc cùng scene, không để lớp SwiftUI trong suốt chặn input. Giữ HUD tần suất cao trong SpriteKit.
 - Thử `.resizeFill`, cập nhật camera và vùng chạm khi kích thước hoặc safe area thay đổi. SwiftUI truyền vùng an toàn theo hệ tọa độ của view, chuyển sang hệ HUD một lần. World dùng 16 đơn vị/ô. Camera thấy khoảng 12 ô dọc ở landscape, mở rộng chiều ngang theo tỉ lệ thật. HUD gắn camera, bù scale để giữ kích thước theo pt.
 - Camera có vùng chết ngang ±1,5 ô, nhìn trước 2 ô theo hướng chạy, ít bám theo cú nhảy ngắn. Giới hạn theo nửa khung nhìn. Căn giữa khi map nhỏ hơn viewport. Thử lọc nearest và căn pixel tại bước vẽ, không làm tròn tọa độ mô phỏng.
@@ -52,6 +53,12 @@ Theo [chu trình SpriteKit](https://developer.apple.com/documentation/spritekit/
 - Dùng chung quy tắc kiểm tra quyền vào ải cho bản đồ, cổng và khôi phục save. Bản đồ hiển thị khu bị khóa, từ chối chuyển nếu chưa đủ điều kiện. Khi hoàn thành, ghi nhận ID ải, mở khóa và thưởng một lần trong cùng thay đổi tiến trình. Cổng chỉ điều hướng sau đó.
 - Phân biệt cuối bản phát hành với cuối khu. Hoàn thành 1-5 trong MVP chưa thắng boss khu. Khi có bản bổ sung 1-6, suy ra quyền vào từ 1-5 đã hoàn thành. Giữ các quyền đã cấp khi mở rộng danh mục. Không đánh số lại ID cũ.
 - Checkpoint thuộc một lượt của một ải. Bỏ checkpoint khi chọn chơi lại hoặc sang ải khác. Đề xuất lưu mốc hồi sinh cùng ID ải đang chơi để tiếp tục sau khi đóng app. Khi chết, áp dụng [quy tắc hồi sinh](GAME_DESIGN.md#tiến-trình-đã-chốt).
+
+### Tiến trình nhân vật trong MVP
+
+- Dùng dữ liệu sẵn có trong [save](#lưu-offline). ID ải hoàn thành quyết định đường đi. ID vũ khí đã mở và ID nâng cấp quyết định năng lực. Khi nhặt xung ở 1-3, ghi quyền sở hữu ngay cả khi chưa qua ải. Khi chơi lại, cho dùng xung đã có để xử lý rơ-le.
+- Với mỗi mở khóa duy nhất, dùng chính ID vũ khí hoặc nâng cấp để kiểm tra đã nhận. Khi nhận lõi, thêm ID một lần và tính lại HP tối đa từ HP cơ bản cùng tập nâng cấp. Không cộng dồn khi tải save, hồi sinh hay nhận lại cùng sự kiện. HP hiện tại và thời gian chờ bắn thuộc lượt chơi.
+- Khi thêm hệ thống mới, chỉ lưu lựa chọn hoặc giá trị gốc cần khôi phục và quy định cách đọc save cũ ở mốc đó. MVP chưa cần trường XP, cấp, túi đồ, bộ tính chỉ số tổng quát hoặc hệ thống phân phối vật phẩm.
 
 ## Từ phòng thử tới bản đồ
 
