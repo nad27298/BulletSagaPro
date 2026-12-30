@@ -11,6 +11,15 @@ import CoreGraphics
 enum LevelCatalog {
     static let firstLevelID = "a01-s01"
 
+    /// Các khu theo thứ tự chơi. Khu 01 chưa có boss cuối khu.
+    static let regions = [
+        LevelRegion(
+            id: "a01",
+            levels: [LevelRegion.Level(id: firstLevelID, completionUpgradeID: nil)],
+            bossLevelID: nil
+        )
+    ]
+
     private static let maps = [a01s01]
 
     /// Chỉ trả về map đã qua kiểm tra.

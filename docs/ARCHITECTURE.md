@@ -23,7 +23,7 @@ Tạo dần dưới [BulletSagaPro/](../BulletSagaPro/) khi có tính năng. Tro
 | `Game/Core/GameScene.swift` | Điều phối frame, world node, camera và ánh xạ touch. Dựng node một lần. Không tạo lại scene khi SwiftUI vẽ lại |
 | `Game/Core/GameHUD.swift` | Vẽ nút chơi, HP và tính vùng chạm theo khung, vùng an toàn. Không giữ trạng thái chơi |
 | `Game/Player/`, `Game/Combat/`, `Game/Enemies/` | Giá trị Swift cho vị trí, vận tốc, HP, thời gian chờ và quy tắc va chạm. Node chỉ thể hiện kết quả |
-| `Game/World/` | `LevelMap` giữ dữ liệu một ải và tự kiểm tra. `LevelCatalog` tìm map theo ID, chỉ trả về map hợp lệ. Node của vật trong ải |
+| `Game/World/` | `LevelMap` giữ dữ liệu một ải và tự kiểm tra. `LevelCatalog` khai báo khu, thứ tự ải và tìm map theo ID, chỉ trả về map hợp lệ. `PlayerProgress` giữ tiến trình và quy tắc vào ải. Node của vật trong ải |
 | `Resources/`, `Assets.xcassets/` | Âm thanh và atlas đã xuất. Xác minh tài nguyên có trong bundle và tên không trùng |
 | `Save/SaveStore.swift` | Thêm khi cần lưu tiến trình vượt ải. Đọc, kiểm tra phiên bản và tuần tự hóa ghi file |
 

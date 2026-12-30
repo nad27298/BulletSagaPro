@@ -336,7 +336,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 |---|---|---|
 | D03 | Plan dữ liệu ải · xong | Chốt một ví dụ 1-1, ID, điều kiện mở, checkpoint, thưởng và cách đọc map. Không viết importer tổng quát |
 | W01 | Đọc một map · xong | Dựng lại phòng từ dữ liệu. Báo được lỗi spawn hoặc ID sai |
-| W02 | Tiến trình | Qua ải mở ải kế. Nhận nâng cấp theo ID một lần, chơi lại không cộng dồn. Chỉ boss cuối khu mở khu kế |
+| W02 | Tiến trình · xong | Qua ải mở ải kế. Nhận nâng cấp theo ID một lần, chơi lại không cộng dồn. Chỉ boss cuối khu mở khu kế |
 | W03 | Cổng chuyển ải | Hai phòng mẫu nối được, chạm liên tiếp chỉ chuyển một lần. Đích lỗi giữ phòng cũ. Tách node của ải khỏi `GameScene` theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
 | UI01 | Cột menu dùng chung | Áp dụng cho Trang chính, Tạm dừng, Hết HP, Rời lượt và Âm thanh. Đi đủ đường quay lại của U05 bằng dữ liệu mẫu |
 | W04 | Bản đồ | Chọn lại ải đã mở, khu bị khóa vẫn hiện, khu chưa phát hành ẩn. Dùng dữ liệu mẫu để kiểm tra đủ ba trạng thái |
@@ -368,6 +368,15 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Chơi bằng hai ngón từ x=3 tới đích: hạ quái, bắn công tắc, cửa mở, hiện màn kết quả. Thử lại và hết máu đều về đúng trạng thái đầu. Tạm dừng rồi Tiếp tục đúng.
 - iPad Pro 13-inch (M5) Simulator 26.4, bản Debug: chơi toàn màn hình tới đích, Thử lại và hết máu đều đúng. Xoay dọc giữa lúc chơi thì chặn, xoay ngang lại thì chờ Tiếp tục và giữ HP. Cửa sổ dọc chặn chơi, cửa sổ ngang hẹp chạy và nhảy đúng, phóng lại toàn màn hình thì HUD về đúng chỗ.
 - Chưa thử lại trên iOS 18 và máy thật sau thay đổi này.
+
+### Kết quả xác nhận W02
+
+- `PlayerProgress.swift` giữ ải đã qua, quyền đã cấp và nâng cấp, kèm quy tắc vào ải. `LevelCatalog.regions` khai báo khu `a01`, hiện chỉ có `a01-s01`. `BulletSagaProApp` giữ tiến trình, chưa lưu file.
+- Tới cổng thì `GameScene` tự dừng, `ContentView` ghi tiến trình rồi mới hiện kết quả.
+- Build Debug và Release cho Simulator đạt, không có cảnh báo từ mã.
+- Bản thử tạm với danh mục mẫu hai khu: 14 kiểm tra đều đạt, gồm mở ải kế, nhận nâng cấp một lần, chỉ boss cuối khu mở khu sau, thêm và chèn ải sau khi phát hành, ID lạ không đổi tiến trình.
+- iPad Pro 13-inch (M5) Simulator, bản sao tạm có ghi log: tới đích, Thử lại, hết HP về đầu ải, rồi tới đích lần nữa. Mỗi lần tới đích ghi đúng một lần, tiến trình vẫn chỉ có `a01-s01`.
+- Chưa thử hai cửa sổ iPad cùng lúc, iOS 18 và máy thật.
 
 ## Khu 01 · MVP năm ải
 

@@ -61,8 +61,8 @@ final class GameScene: SKScene {
     private var input = GameInput()
     private let hud = GameHUD()
 
-    /// Gọi đúng một lần khi tới đích, sau khi scene đã tự dừng. Tham số là số bước của lượt.
-    var onFinish: ((Int) -> Void)?
+    /// Gọi đúng một lần khi tới đích, sau khi scene đã tự dừng. Tham số là ID ải và số bước của lượt.
+    var onFinish: ((String, Int) -> Void)?
 
     /// Vùng an toàn của khung chơi, tính theo pt.
     var safeAreaInsets = UIEdgeInsets.zero {
@@ -168,7 +168,7 @@ final class GameScene: SKScene {
 
         if isFinished {
             isRunning = false
-            onFinish?(stepCount)
+            onFinish?(map.id, stepCount)
         }
     }
 

@@ -17,10 +17,15 @@ struct ContentView: View {
     }
 
     @Environment(\.scenePhase) private var scenePhase
+    @Binding private var progress: PlayerProgress
     @State private var gameScene: GameScene?
     /// Khác `nil` khi map không dựng được, lúc đó không có scene.
     @State private var loadErrorMessage: String?
     @State private var sessionState = SessionState.waitingToStart
+
+    init(progress: Binding<PlayerProgress>) {
+        _progress = progress
+    }
 
     var body: some View {
         GeometryReader { container in
@@ -157,7 +162,9 @@ struct ContentView: View {
         if gameScene == nil {
             scene.safeAreaInsets = uiEdgeInsets(safeAreaInsets)
             // Chỉ giữ binding của trạng thái, không giữ State chứa scene để tránh vòng tham chiếu.
-            scene.onFinish = { [sessionState = $sessionState] steps in
+            scene.onFinish = { [sessionState = $sessionState, progress = $progress] levelID, steps in
+                // Ghi tiến trình trước khi đổi màn.
+                progress.wrappedValue.complete(levelID, in: LevelCatalog.regions)
                 sessionState.wrappedValue = .finished(steps: steps)
             }
             gameScene = scene
@@ -228,5 +235,5 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView()
+    ContentView(progress: .constant(PlayerProgress()))
 }
