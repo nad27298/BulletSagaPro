@@ -23,8 +23,8 @@ Tạo dần dưới [BulletSagaPro/](../BulletSagaPro/) khi có tính năng. Tro
 | `Game/Core/GameScene.swift` | Điều phối frame, world node, camera và ánh xạ touch. Dựng node một lần. Không tạo lại scene khi SwiftUI vẽ lại |
 | `Game/Core/GameHUD.swift` | Vẽ nút chơi, HP và tính vùng chạm theo khung, vùng an toàn. Không giữ trạng thái chơi |
 | `Game/Player/`, `Game/Combat/`, `Game/Enemies/` | Giá trị Swift cho vị trí, vận tốc, HP, thời gian chờ và quy tắc va chạm. Node chỉ thể hiện kết quả |
-| `Game/World/` | Ban đầu một phòng khai báo trong Swift. Trước khi làm ải thứ hai, tách dữ liệu ải, kiểm tra liên kết và dựng node |
-| `Resources/`, `Assets.xcassets/` | Map, âm thanh và atlas đã xuất. Xác minh tài nguyên có trong bundle và tên không trùng |
+| `Game/World/` | `LevelMap` giữ dữ liệu một ải và tự kiểm tra. `LevelCatalog` tìm map theo ID, chỉ trả về map hợp lệ. Node của vật trong ải |
+| `Resources/`, `Assets.xcassets/` | Âm thanh và atlas đã xuất. Xác minh tài nguyên có trong bundle và tên không trùng |
 | `Save/SaveStore.swift` | Thêm khi cần lưu tiến trình vượt ải. Đọc, kiểm tra phiên bản và tuần tự hóa ghi file |
 
 Trạng thái hiện tại nằm ở [App](../BulletSagaPro/App/BulletSagaProApp.swift), [ContentView](../BulletSagaPro/App/ContentView.swift) và [Persistence](../BulletSagaPro/Legacy/Persistence.swift). Core Data đang lưu `Item.timestamp`. Không có tiến trình game để migrate. Theo [D02](ROADMAP.md#d02--kế-hoạch-triển-khai-khung-chơi), F01 sẽ bỏ giao diện Item và ngắt Core Data mẫu ở cả app lẫn preview. Giữ `Persistence.swift`, model và store trên máy.
@@ -71,10 +71,10 @@ Theo [chu trình SpriteKit](https://developer.apple.com/documentation/spritekit/
 
 ## Từ phòng thử tới bản đồ
 
-Dùng [Tiled JSON](https://doc.mapeditor.org/en/stable/reference/json-map-format/) khi phòng thứ hai cần chỉnh trực quan. Thử một map orthogonal hữu hạn, ô 16 × 16, chỉ đọc object layer trước. Vẽ nền riêng. Không viết trình đọc toàn bộ Tiled.
+Theo [quyết định D03](ROADMAP.md#quyết-định-đã-duyệt-cho-d03), map viết bằng giá trị Swift `LevelMap`, tọa độ gốc dưới trái. Chỉ dùng [Tiled JSON](https://doc.mapeditor.org/en/stable/reference/json-map-format/) khi cần chỉnh trực quan, lúc đó chuyển dữ liệu sang `LevelMap`. Thử một map orthogonal hữu hạn, ô 16 × 16, chỉ đọc object layer trước. Vẽ nền riêng. Không viết trình đọc toàn bộ Tiled.
 
-- Mỗi khu và mỗi ải có ID bền vững. Lớp `solid` dùng rect, `spawn` dùng point có tên, `enemy` có loại và tuyến tuần tra, `gate` tham chiếu lối ra và spawn đích, `trigger` có ID cờ tiến trình. ID lưu game do tác giả đặt, không phụ thuộc thứ tự object.
-- Quy đổi tại loader. Map cao H pixel, rect góc trên trái (x,y) kích thước (w,h) có tâm SpriteKit (x+w/2, H-y-h/2). Point dùng (x,H-y). Từ chối layer offset, xoay và kiểu chưa hỗ trợ. Kiểm tra ID trùng, đích thiếu, spawn trong tường và điều kiện khóa đường về.
+- Mỗi khu và mỗi ải có ID bền vững. Lớp `solid` dùng rect, `spawn` dùng point có tên, `enemy` có loại và tuyến tuần tra, `gate` có ID và vùng chạm, đích suy từ thứ tự ải trong danh mục, `trigger` có ID cờ tiến trình. ID lưu game do tác giả đặt, không phụ thuộc thứ tự object.
+- Nếu dùng Tiled, quy đổi tại loader. Map cao H pixel, rect góc trên trái (x,y) kích thước (w,h) có tâm SpriteKit (x+w/2, H-y-h/2). Point dùng (x,H-y). Từ chối layer offset, xoay và kiểu chưa hỗ trợ. Kiểm tra ID trùng, đích thiếu, spawn trong tường và điều kiện khóa đường về.
 - Khi tương tác hợp lệ, khóa input, kiểm tra dữ liệu đích trước khi bỏ world cũ. Trong cùng scene, thay world node, xóa đạn và callback cũ, đặt spawn ngoài cổng, đặt camera rồi mở input nếu ứng dụng active. Nếu thất bại, giữ ải cũ và cho thử lại. Không phụ thuộc callback của animation đã pause.
 
 ## Lưu offline

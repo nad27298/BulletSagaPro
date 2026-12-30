@@ -334,19 +334,40 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 
 | Mã | Việc duy nhất | Điểm dừng |
 |---|---|---|
-| D03 | Plan dữ liệu ải | Chốt một ví dụ 1-1, ID, điều kiện mở, checkpoint, thưởng và cách đọc map. Không viết importer tổng quát |
-| W01 | Đọc một map | Dựng lại phòng từ dữ liệu. Báo được lỗi spawn hoặc ID sai |
+| D03 | Plan dữ liệu ải · xong | Chốt một ví dụ 1-1, ID, điều kiện mở, checkpoint, thưởng và cách đọc map. Không viết importer tổng quát |
+| W01 | Đọc một map · xong | Dựng lại phòng từ dữ liệu. Báo được lỗi spawn hoặc ID sai |
 | W02 | Tiến trình | Qua ải mở ải kế. Nhận nâng cấp theo ID một lần, chơi lại không cộng dồn. Chỉ boss cuối khu mở khu kế |
-| W03 | Cổng chuyển ải | Hai phòng mẫu nối được, chạm liên tiếp chỉ chuyển một lần. Đích lỗi giữ phòng cũ |
+| W03 | Cổng chuyển ải | Hai phòng mẫu nối được, chạm liên tiếp chỉ chuyển một lần. Đích lỗi giữ phòng cũ. Tách node của ải khỏi `GameScene` theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
 | UI01 | Cột menu dùng chung | Áp dụng cho Trang chính, Tạm dừng, Hết HP, Rời lượt và Âm thanh. Đi đủ đường quay lại của U05 bằng dữ liệu mẫu |
 | W04 | Bản đồ | Chọn lại ải đã mở, khu bị khóa vẫn hiện, khu chưa phát hành ẩn. Dùng dữ liệu mẫu để kiểm tra đủ ba trạng thái |
-| W05 | Checkpoint | Chết ở ải dài hồi sinh đúng mốc. Chơi lại hoặc đổi ải xóa mốc của lượt cũ |
+| W05 | Checkpoint | Chết ở ải dài hồi sinh đúng mốc. Chơi lại hoặc đổi ải xóa mốc của lượt cũ. Gom trạng thái một lượt vào một struct theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
 | W06 | Lưu và tiếp tục | Dùng dữ liệu mẫu kiểm tra mở lại app giữ cả vũ khí nhặt giữa ải và nâng cấp, tính đúng HP tối đa. Không lưu node |
 | W07 | Phục hồi save | File hỏng có đường phục hồi, schema mới hơn không bị ghi đè |
 | FX03 | Hiệu ứng chuyển ải | Mờ vào/ra dùng chung, pause giữa chừng không kẹt cổng |
 | S01 | Âm thanh thao tác | Bắn, trúng đòn và mở cổng có âm thanh phân biệt, tắt được |
-| ART01 | Bộ hình mẫu khu 01 | Một đoạn sàn và nhân vật đứng đủ rõ, đủ nhanh ở lưới 32 px/ô. Phần nhìn trên máy thật xác nhận ở T02. Nguồn hình đã chốt là A3, theo [Hình và tiếng](GAME_DESIGN.md#hình-và-tiếng) |
+| ART01 | Bộ hình mẫu khu 01 | Một đoạn sàn và nhân vật đứng đủ rõ, đủ nhanh ở lưới 32 px/ô. Phần nhìn trên máy thật xác nhận ở T02. Nguồn hình đã chốt là A3, theo [Hình và tiếng](GAME_DESIGN.md#hình-và-tiếng). Nếu thay hình nhân vật ở mã này, tách `PlayerNode` theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
 | T02 | Thử cảm giác chơi · bạn thử | Trả lời [phiếu T02](#phiếu-thử-trên-máy-thật) trên phòng thử. Đạt rồi mới thiết kế và dựng 5 ải |
+
+### Quyết định đã duyệt cho D03
+
+- Map viết bằng giá trị Swift `LevelMap`, kiểm tra xong mới dựng scene. Chỉ xem lại Tiled khi cần chỉnh trực quan.
+- 1-1 có ID `a01-s01`, lấy địa hình phòng thử làm mẫu. Luôn mở, không checkpoint, không thưởng vĩnh viễn. Hoàn thành khi chạm đất trong vùng cổng, sau đó mở 1-2.
+- ID ải không đổi khi đã dùng trong save, nhãn `1-1` tách riêng. ID vật duy nhất trong ải. ID vũ khí và nâng cấp duy nhất toàn game.
+- Đích của cổng suy từ thứ tự ải trong danh mục, không ghi trong map.
+- Được vào ải khi là ải đầu khu 01, đã hoàn thành, đã được cấp quyền, ải liền trước trong khu đã hoàn thành, hoặc là ải đầu của khu sau khi đã hạ boss cuối khu trước.
+- Checkpoint gồm ID, vùng kích hoạt và điểm hồi sinh. Thưởng là ID thêm vào tập hợp: xung ghi khi nhặt, lõi ghi cùng lúc thắng 1-5.
+- Trường mới chỉ thêm ở mã dùng tới: tiến trình ở W02, checkpoint ở W05, nhóm quái ở A01-S02, vật phẩm ở C06.
+- Tách dần `GameScene`: dữ liệu phòng ở W01, node của ải ở W03, `PlayerNode` ở ART01 hoặc ART02, trạng thái một lượt vào một struct ở W05. Giữ vòng lặp frame, thứ tự mô phỏng và input trong scene. Tiến trình và save nằm ngoài scene.
+- Ở W03, xem lại vùng cổng 1-1 vì hiện gồm cả hố bên phải khối cuối.
+
+### Kết quả xác nhận W01
+
+- `LevelMap.swift` giữ dữ liệu và kiểm tra, `LevelCatalog.swift` chứa `a01-s01`. `GameScene(map:)` dựng phòng từ map. Map lỗi thì `ContentView` hiện thông báo, không tạo scene.
+- Build Debug và Release đạt, không có cảnh báo từ mã. iPhone 17 Pro Simulator.
+- Bản sao tạm: mọi số của map trùng với hằng số phòng cũ. 13 map sai đều báo đúng lỗi, gồm điểm xuất hiện (trong bục, trong cửa, ngoài phòng, lơ lửng), ID vật trùng hoặc trống, công tắc trỏ sai cửa, vùng tuần tra (hẹp, đảo ngược, vướng bục), cổng ngoài phòng, ID ải sai hoặc trùng. Đã xem trên màn hình thông báo công tắc trỏ sai cửa.
+- Chơi bằng hai ngón từ x=3 tới đích: hạ quái, bắn công tắc, cửa mở, hiện màn kết quả. Thử lại và hết máu đều về đúng trạng thái đầu. Tạm dừng rồi Tiếp tục đúng.
+- iPad Pro 13-inch (M5) Simulator 26.4, bản Debug: chơi toàn màn hình tới đích, Thử lại và hết máu đều đúng. Xoay dọc giữa lúc chơi thì chặn, xoay ngang lại thì chờ Tiếp tục và giữ HP. Cửa sổ dọc chặn chơi, cửa sổ ngang hẹp chạy và nhảy đúng, phóng lại toàn màn hình thì HUD về đúng chỗ.
+- Chưa thử lại trên iOS 18 và máy thật sau thay đổi này.
 
 ## Khu 01 · MVP năm ải
 
@@ -355,7 +376,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 | Mã | Việc duy nhất | Điểm dừng |
 |---|---|---|
 | A01 | Thiết kế khu 01 | Chốt chủ đề, bộ tile, quái, nhịp chơi và phần thưởng cho [5 ải](GAME_DESIGN.md#phạm-vi-nội-dung). Chỉ lên ý tưởng cho phần sau |
-| ART02 | Animation di chuyển | Đứng, chạy, nhảy và rơi không trượt chân khi chuyển trạng thái |
+| ART02 | Animation di chuyển | Đứng, chạy, nhảy và rơi không trượt chân khi chuyển trạng thái. Tách `PlayerNode` nếu ART01 chưa làm, theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
 | A01-S01 | Dựng 1-1 | Tái dùng phòng thử, bắn mở cổng và ghi hoàn thành |
 | ART03 | Tile, cổng và nền khu 01 | 1-1 dùng hình thật đúng lưới 32 px/ô, mép bục rõ, giữ 60 FPS. Phần chạy trên máy thật xác nhận ở T04 hoặc T03 |
 | T04 | Thử ải 1-1 hoàn chỉnh · bạn thử | Trả lời [phiếu T04](#phiếu-thử-trên-máy-thật). Không chặn, chưa thử thì dồn vào T03 |

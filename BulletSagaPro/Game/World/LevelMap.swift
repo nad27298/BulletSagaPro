@@ -1,0 +1,149 @@
+//
+//  LevelMap.swift
+//  BulletSagaPro
+//
+//  Created by DaoNA3 on 30/12/2026.
+//
+
+import CoreGraphics
+
+/// Dữ liệu tĩnh của một ải theo tọa độ phòng, gốc dưới trái, trục y hướng lên. Không giữ trạng thái chơi.
+struct LevelMap {
+    struct ExitSwitch {
+        let id: String
+        let rect: CGRect
+        let opensDoorID: String
+    }
+
+    struct Door {
+        let id: String
+        let rect: CGRect
+        /// Tâm đèn báo lặp lại đèn cửa, đặt gần chỗ xuất phát.
+        let signPoint: CGPoint
+    }
+
+    struct CrawlerSpawn {
+        let id: String
+        let patrolMinX: CGFloat
+        let patrolMaxX: CGFloat
+    }
+
+    struct Gate {
+        let id: String
+        /// Vùng tính là tới đích khi người chơi chạm đất.
+        let rect: CGRect
+        /// Chân cột đèn đích.
+        let lampBase: CGPoint
+    }
+
+    static let tileSize: CGFloat = 16
+
+    /// ID bền vững, không đổi khi đã dùng trong save.
+    let id: String
+    let size: CGSize
+    /// Mặt đất chính, cũng là giới hạn dưới của camera và chỗ đứng của quái bò.
+    let groundY: CGFloat
+    /// Điểm giữa hai bàn chân lúc xuất hiện.
+    let spawnPoint: CGPoint
+    let solids: [CGRect]
+    let exitSwitch: ExitSwitch
+    let door: Door
+    let crawler: CrawlerSpawn
+    let gate: Gate
+
+    /// Hình chữ nhật tính theo ô.
+    static func tileRect(x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) -> CGRect {
+        CGRect(x: x * tileSize, y: y * tileSize, width: width * tileSize, height: height * tileSize)
+    }
+
+    /// Điểm tính theo ô.
+    static func tilePoint(x: CGFloat, y: CGFloat) -> CGPoint {
+        CGPoint(x: x * tileSize, y: y * tileSize)
+    }
+
+    /// Ném lỗi đầu tiên gặp phải. Không kiểm tra được ải có chơi qua được hay không.
+    func validate() throws(LevelMapError) {
+        try validateIDs()
+        try validateSpawn()
+        try validateCrawler()
+
+        for (objectID, rect) in [(exitSwitch.id, exitSwitch.rect), (door.id, door.rect), (gate.id, gate.rect)]
+        where !bounds.contains(rect) {
+            throw makeError("\(objectID) nằm ngoài phòng")
+        }
+    }
+
+    private var bounds: CGRect {
+        CGRect(origin: .zero, size: size)
+    }
+
+    private func validateIDs() throws(LevelMapError) {
+        var usedIDs = Set<String>()
+        for objectID in [exitSwitch.id, door.id, crawler.id, gate.id] {
+            guard !objectID.isEmpty else {
+                throw makeError("có vật thiếu ID")
+            }
+            guard usedIDs.insert(objectID).inserted else {
+                throw makeError("ID \(objectID) bị trùng")
+            }
+        }
+
+        guard exitSwitch.opensDoorID == door.id else {
+            throw makeError("\(exitSwitch.id) trỏ tới cửa không tồn tại \(exitSwitch.opensDoorID)")
+        }
+    }
+
+    private func validateSpawn() throws(LevelMapError) {
+        let frame = PlayerBody(position: spawnPoint).frame
+        guard bounds.contains(frame) else {
+            throw makeError("điểm xuất hiện nằm ngoài phòng")
+        }
+        guard !isBlocked(frame) else {
+            throw makeError("điểm xuất hiện nằm trong vật cản")
+        }
+
+        let hasSupport = solids.contains {
+            $0.maxY == frame.minY && $0.minX < frame.maxX && $0.maxX > frame.minX
+        }
+        guard hasSupport else {
+            throw makeError("điểm xuất hiện không có mặt đỡ")
+        }
+    }
+
+    private func validateCrawler() throws(LevelMapError) {
+        // So sánh trước khi dựng CGRect vì chiều rộng âm sẽ bị đảo thành vùng hợp lệ.
+        guard crawler.patrolMaxX - crawler.patrolMinX >= Crawler.size.width else {
+            throw makeError("vùng tuần tra của \(crawler.id) hẹp hơn thân quái")
+        }
+
+        let patrolRect = CGRect(
+            x: crawler.patrolMinX,
+            y: groundY,
+            width: crawler.patrolMaxX - crawler.patrolMinX,
+            height: Crawler.size.height
+        )
+        guard bounds.contains(patrolRect), !isBlocked(patrolRect) else {
+            throw makeError("vùng tuần tra của \(crawler.id) vướng vật cản hoặc ra ngoài phòng")
+        }
+    }
+
+    /// Tính cả cửa vì cửa đóng lúc bắt đầu.
+    private func isBlocked(_ rect: CGRect) -> Bool {
+        (solids + [door.rect]).contains { $0.overlaps(rect) }
+    }
+
+    private func makeError(_ reason: String) -> LevelMapError {
+        LevelMapError(message: "Ải \(id): \(reason).")
+    }
+}
+
+nonisolated struct LevelMapError: Error {
+    let message: String
+}
+
+extension CGRect {
+    /// Chỉ chạm mép không tính là chồng nhau.
+    func overlaps(_ other: CGRect) -> Bool {
+        minX < other.maxX && maxX > other.minX && minY < other.maxY && maxY > other.minY
+    }
+}

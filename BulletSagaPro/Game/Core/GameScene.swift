@@ -8,48 +8,15 @@
 import SpriteKit
 
 final class GameScene: SKScene {
-    private static let tileSize: CGFloat = 16
-    static let roomSize = CGSize(width: 64 * tileSize, height: 14 * tileSize)
+    private static let tileSize = LevelMap.tileSize
     /// Số ô camera thấy theo chiều dọc, chiều ngang theo tỉ lệ khung.
     private static let visibleHeight = 12 * tileSize
-    private static let groundHeight = 2 * tileSize
     /// Khoảng từ chân tới đáy khung để nút và ngón tay không che chân: ít nhất 2 ô và 124 pt.
     private static let minFeetClearance = 2 * tileSize
     private static let minFeetClearancePoints: CGFloat = 124
     /// Phần sàn và tường vẽ thêm ngoài phòng, chỉ để nhìn khi camera lùi qua mép.
     private static let outerExtension = 12 * tileSize
-    // Sàn, hai tường và các bục của phòng thử camera.
-    private static let solids = [
-        CGRect(x: 0, y: 0, width: roomSize.width, height: groundHeight),
-        CGRect(x: 0, y: groundHeight, width: tileSize, height: roomSize.height - groundHeight),
-        CGRect(
-            x: roomSize.width - tileSize,
-            y: groundHeight,
-            width: tileSize,
-            height: roomSize.height - groundHeight
-        ),
-        block(x: 10, y: 2, width: 5, height: 2),
-        block(x: 28, y: 2, width: 5, height: 2),
-        block(x: 36, y: 2, width: 6, height: 2),
-        block(x: 48, y: 2, width: 5, height: 2),
-        block(x: 55, y: 2, width: 5, height: 4)
-    ]
-    // Ngang đường đạn khi đứng trên bục x = 36…42, đứng dưới đất bắn không tới. Không cản đường.
-    private static let switchRect = block(x: 46, y: 4.5, width: 1, height: 1)
-    // Cửa đứng trên khối x = 48…53 và cao tới trần, chỉ cản khi đang đóng.
-    private static let doorRect = block(x: 51, y: 4, width: 1, height: 10)
-    // Đứng ở x = 6 thì cửa ngoài khung nhìn, đèn báo này vẫn nằm trong khung ở cửa sổ gần vuông.
-    private static let doorSignPoint = CGPoint(x: 12 * tileSize, y: 8 * tileSize)
-    /// Gồm cả hố bên phải khối cuối vì rơi xuống đó không nhảy lên lại được.
-    private static let goalRect = block(x: 59, y: 2, width: 4, height: 12)
-    /// Chân cột đèn đích, đứng trên khối x = 55…60.
-    private static let goalLampBase = CGPoint(x: 59.5 * tileSize, y: 6 * tileSize)
     private static let goalLampHeight: CGFloat = 24
-
-    /// Hình chữ nhật tính theo ô.
-    private static func block(x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) -> CGRect {
-        CGRect(x: x * tileSize, y: y * tileSize, width: width * tileSize, height: height * tileSize)
-    }
 
     static let fixedStep: TimeInterval = 1.0 / 60
     private static let maxStepsPerFrame = 4
@@ -59,29 +26,24 @@ final class GameScene: SKScene {
     /// Độ cao nòng trên chân, chỉ dùng cho hình.
     private static let muzzleHeight: CGFloat = 13
     private static let tracerDuration: TimeInterval = 0.05
-    private static let spawnPoint = CGPoint(x: 3 * tileSize, y: groundHeight)
 
+    private let map: LevelMap
     private let world = SKNode()
     private let roomCamera = SKCameraNode()
     private let playerNode = SKNode()
     // Nhóm thân, đầu và mắt để nhấp nháy mà không làm mờ chớp nòng.
     private let playerBodyNode = SKNode()
     private let playerHitFlash = HitFlash(size: PlayerBody.size)
-    private var playerBody = PlayerBody(position: GameScene.spawnPoint)
+    private var playerBody: PlayerBody
     private var playerHealth = PlayerHealth()
     private lazy var cameraFollow = CameraFollow(position: playerBody.position)
     /// `nil` khi đã bị loại.
-    private var crawler: Crawler? = GameScene.makeCrawler()
+    private var crawler: Crawler?
     private let crawlerNode = CrawlerNode()
     private let defeatBurst = DefeatBurst()
     private var gun = BasicGun()
     private var switchDoor = SwitchDoor()
-    private let switchDoorNode = SwitchDoorNode(
-        switchRect: GameScene.switchRect,
-        doorRect: GameScene.doorRect,
-        floorY: GameScene.groundHeight,
-        signPoint: GameScene.doorSignPoint
-    )
+    private let switchDoorNode: SwitchDoorNode
     private var isFinished = false
     // Vòng rỗng khi chưa tới, đĩa đặc khi tới.
     private let goalLamp = SKShapeNode(circleOfRadius: 5)
@@ -122,6 +84,24 @@ final class GameScene: SKScene {
             updateInputDisplay()
             isPaused = !isRunning
         }
+    }
+
+    /// `map` phải là map đã kiểm tra từ `LevelCatalog`.
+    init(map: LevelMap) {
+        self.map = map
+        playerBody = PlayerBody(position: map.spawnPoint)
+        crawler = Self.makeCrawler(in: map)
+        switchDoorNode = SwitchDoorNode(
+            switchRect: map.exitSwitch.rect,
+            doorRect: map.door.rect,
+            floorY: map.groundY,
+            signPoint: map.door.signPoint
+        )
+        super.init(size: map.size)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
     }
 
     override func didMove(to view: SKView) {
@@ -241,11 +221,11 @@ final class GameScene: SKScene {
 
     /// Đưa phòng về trạng thái lúc mở app. Ngón đang giữ phải chạm lại.
     private func resetRoom() {
-        playerBody = PlayerBody(position: Self.spawnPoint)
+        playerBody = PlayerBody(position: map.spawnPoint)
         playerHealth = PlayerHealth()
-        crawler = Self.makeCrawler()
+        crawler = Self.makeCrawler(in: map)
         gun = BasicGun()
-        cameraFollow = CameraFollow(position: Self.spawnPoint)
+        cameraFollow = CameraFollow(position: map.spawnPoint)
         stepCount = 0
         isFinished = false
         switchDoor = SwitchDoor()
@@ -262,17 +242,17 @@ final class GameScene: SKScene {
         muzzleFlash.stop()
     }
 
-    private static func makeCrawler() -> Crawler {
+    private static func makeCrawler(in map: LevelMap) -> Crawler {
         Crawler(
-            patrolMinX: 19 * tileSize,
-            patrolMaxX: 25 * tileSize,
-            floorY: groundHeight
+            patrolMinX: map.crawler.patrolMinX,
+            patrolMaxX: map.crawler.patrolMaxX,
+            floorY: map.groundY
         )
     }
 
     /// Vật cản hiện tại cho người, quái và đạn.
     private var activeSolids: [CGRect] {
-        switchDoor.isOpen ? Self.solids : Self.solids + [Self.doorRect]
+        switchDoor.isOpen ? map.solids : map.solids + [map.door.rect]
     }
 
     private func step() {
@@ -301,7 +281,7 @@ final class GameScene: SKScene {
             fire()
         }
         // Sau khi bắn để quái bị hạ ở bước này không kịp gây hại.
-        if let crawler, crawler.isHarmful, Self.overlaps(crawler.frame, playerBody.frame) {
+        if let crawler, crawler.isHarmful, crawler.frame.overlaps(playerBody.frame) {
             if playerHealth.takeHit() {
                 playerHitFlash.play()
             }
@@ -312,20 +292,14 @@ final class GameScene: SKScene {
             deltaTime: CGFloat(Self.fixedStep)
         )
         // Chờ chạm đất để lượt không kết thúc khi người đang lơ lửng.
-        if playerBody.isGrounded, Self.overlaps(playerBody.frame, Self.goalRect) {
+        if playerBody.isGrounded, playerBody.frame.overlaps(map.gate.rect) {
             isFinished = true
         }
     }
 
-    /// Chỉ chạm mép không tính là chồng nhau.
-    private static func overlaps(_ first: CGRect, _ second: CGRect) -> Bool {
-        first.minX < second.maxX && first.maxX > second.minX
-            && first.minY < second.maxY && first.maxY > second.minY
-    }
-
     private func fire() {
         // Công tắc đứng đầu nên chỉ số 0 là công tắc, còn lại là quái.
-        let targets = [Self.switchRect] + [crawler?.frame].compactMap { $0 }
+        let targets = [map.exitSwitch.rect] + [crawler?.frame].compactMap { $0 }
         let shot = BasicGun.shoot(
             from: playerBody.position,
             facing: playerBody.facing,
@@ -415,13 +389,13 @@ final class GameScene: SKScene {
                 cameraFollow.focus.x,
                 visible: size.width * scale,
                 from: -Self.wallOverscan(safeInset: safeAreaInsets.left * scale),
-                to: Self.roomSize.width + Self.wallOverscan(safeInset: safeAreaInsets.right * scale)
+                to: map.size.width + Self.wallOverscan(safeInset: safeAreaInsets.right * scale)
             ),
             y: Self.cameraCenter(
                 cameraFollow.focus.y + Self.visibleHeight / 2 - clearance,
                 visible: Self.visibleHeight,
-                from: Self.groundHeight - clearance,
-                to: Self.roomSize.height
+                from: map.groundY - clearance,
+                to: map.size.height
             )
         )
     }
@@ -468,8 +442,8 @@ final class GameScene: SKScene {
         backgroundColor = SKColor(red: 0.08, green: 0.11, blue: 0.15, alpha: 1)
         addChild(world)
 
-        for rect in Self.solids {
-            world.addChild(Self.makeBlock(Self.drawnRect(for: rect)))
+        for rect in map.solids {
+            world.addChild(Self.makeBlock(drawnRect(for: rect)))
         }
 
         // Trên địa hình vì cửa đứng trên khối, dưới người chơi.
@@ -502,11 +476,11 @@ final class GameScene: SKScene {
             color: SKColor(red: 0.36, green: 0.46, blue: 0.54, alpha: 1),
             size: CGSize(width: 3, height: Self.goalLampHeight)
         )
-        post.position = CGPoint(x: Self.goalLampBase.x, y: Self.goalLampBase.y + Self.goalLampHeight / 2)
+        post.position = CGPoint(x: map.gate.lampBase.x, y: map.gate.lampBase.y + Self.goalLampHeight / 2)
         post.zPosition = 0.25
         world.addChild(post)
 
-        goalLamp.position = CGPoint(x: Self.goalLampBase.x, y: Self.goalLampBase.y + Self.goalLampHeight)
+        goalLamp.position = CGPoint(x: map.gate.lampBase.x, y: map.gate.lampBase.y + Self.goalLampHeight)
         goalLamp.strokeColor = SKColor(red: 1, green: 0.72, blue: 0.25, alpha: 1)
         goalLamp.lineWidth = 1.5
         goalLamp.zPosition = 0.35
@@ -515,10 +489,10 @@ final class GameScene: SKScene {
     }
 
     /// Kéo dài khối chạm mép trái, phải hoặc đáy phòng ra ngoài. Va chạm vẫn dùng khối gốc.
-    private static func drawnRect(for rect: CGRect) -> CGRect {
-        let left = rect.minX <= 0 ? outerExtension : 0
-        let right = rect.maxX >= roomSize.width ? outerExtension : 0
-        let bottom = rect.minY <= 0 ? outerExtension : 0
+    private func drawnRect(for rect: CGRect) -> CGRect {
+        let left = rect.minX <= 0 ? Self.outerExtension : 0
+        let right = rect.maxX >= map.size.width ? Self.outerExtension : 0
+        let bottom = rect.minY <= 0 ? Self.outerExtension : 0
         return CGRect(
             x: rect.minX - left,
             y: rect.minY - bottom,

@@ -18,6 +18,8 @@ struct ContentView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var gameScene: GameScene?
+    /// Khác `nil` khi map không dựng được, lúc đó không có scene.
+    @State private var loadErrorMessage: String?
     @State private var sessionState = SessionState.waitingToStart
 
     var body: some View {
@@ -39,6 +41,13 @@ struct ContentView: View {
                     if !isLandscape {
                         Color.black
                         Text("Xoay máy sang ngang hoặc mở rộng cửa sổ để chơi.")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                            .multilineTextAlignment(.center)
+                            .padding()
+                            .padding(container.safeAreaInsets)
+                    } else if let loadErrorMessage {
+                        Text(loadErrorMessage)
                             .font(.headline)
                             .foregroundStyle(.white)
                             .multilineTextAlignment(.center)
@@ -141,7 +150,10 @@ struct ContentView: View {
     }
 
     private func updateSession(canPlay: Bool, safeAreaInsets: EdgeInsets) {
-        let scene = gameScene ?? makeScene()
+        guard let scene = gameScene ?? makeScene() else {
+            return
+        }
+
         if gameScene == nil {
             scene.safeAreaInsets = uiEdgeInsets(safeAreaInsets)
             // Chỉ giữ binding của trạng thái, không giữ State chứa scene để tránh vòng tham chiếu.
@@ -168,10 +180,16 @@ struct ContentView: View {
         )
     }
 
-    private func makeScene() -> GameScene {
-        let scene = GameScene(size: GameScene.roomSize)
-        scene.scaleMode = .resizeFill
-        return scene
+    /// Trả về `nil` và ghi lỗi để hiện khi map sai.
+    private func makeScene() -> GameScene? {
+        do {
+            let scene = GameScene(map: try LevelCatalog.loadMap(id: LevelCatalog.firstLevelID))
+            scene.scaleMode = .resizeFill
+            return scene
+        } catch {
+            loadErrorMessage = error.message
+            return nil
+        }
     }
 
     private func pause() {
