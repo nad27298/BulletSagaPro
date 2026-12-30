@@ -17,7 +17,7 @@
 | F02 | Khung nhìn và hướng · xong | Khung ngang hợp lệ hiển thị đúng phòng khi đổi kích thước theo phương án đã duyệt. Chưa làm camera bám |
 | F03 | Pause và tiếp tục · xong | Mất active thì dừng, trở lại cần bấm tiếp tục. Không tự bỏ pause hoặc nhảy thời gian |
 | F04 | Bước mô phỏng · xong | Thời gian tiến theo bước cố định, giới hạn khi giật và reset mốc khi resume |
-| F05 | Nhận đa chạm · đang làm | Hiển thị trạng thái trái/phải, nhảy và bắn. Hủy chạm hoặc pause không giữ lệnh cũ |
+| F05 | Nhận đa chạm · xong | Hiển thị trạng thái trái/phải, nhảy và bắn. Hủy chạm hoặc pause không giữ lệnh cũ |
 | F06 | Chạy và va chạm ngang | Đổi hướng, nhả để dừng, không xuyên tường |
 | F07 | Nhảy và tiếp đất | Nhảy lên bục, rơi khỏi mép, chạm trần. Giữ nút không nhảy kép |
 | F08 | Camera bám | Bám người chơi, dừng ở biên, HUD đứng yên |
@@ -111,6 +111,16 @@ Chủ dự án đã chốt F01. Theo dõi nền xám trong Preview và khi ép g
 - Build Debug và đo trên iPhone 17 Pro Simulator 26.4 bằng bản sao có ghi log, bundle ID thử riêng. Nhịp ổn định 60 bước/giây. Ép frame dài 0,5 giây chỉ thêm 4 bước. Pause thủ công và về nền rồi mở lại: `stepCount` đứng yên, tiếp tục không chạy bù.
 - Lần đo đầu, sau khi tiếp tục có khoảng 13% frame chạy 0 bước và 13% chạy 2 bước do `delta` dao động đúng ngưỡng. Đã sửa: `delta` lệch dưới 1 ms so với 1/60 giây được tính đúng một bước. Đo lại, frame đều đặn chạy 1 bước.
 - Chưa thử iPad, máy thật và iOS 18.
+
+### Kết quả xác nhận F05
+
+- `GameInput` giữ các ngón đang chạm và lần nhấn đang chờ, `GameScene` sở hữu. Mỗi `step()` lấy một lệnh, mỗi lần nhấn nhảy dùng đúng một bước. `ended` giữ lần nhấn đang chờ, `cancelled` xóa. Đổi `isRunning`, kích thước hoặc vùng an toàn xóa toàn bộ input.
+- Chủ dự án duyệt hai hành vi. Ngón giữ qua pause phải nhấc lên rồi chạm lại. Khi giữ bắn, phải trượt về nút bắn mới trượt nhảy được lần nữa.
+- Build Debug, thử trên iPhone 17 Pro và iPad Pro 13-inch (M5) Simulator 26.4 với bundle ID thử riêng. Bản sao có ghi log chạy 18 kiểm tra bằng thời gian frame và sự kiện giả lập đều đạt, gồm frame 0 và 4 bước, hủy trước bước, giữ nhảy 2 giây, trượt bắn → nhảy và nhả từng ngón riêng.
+- Chạm mô phỏng trên iPhone: đổi hướng bằng trượt, hai ngón cùng lúc, giữ qua pause rồi tiếp tục, app khác chen ngang khi đang giữ đều đúng. Trung tâm điều khiển mở lúc không giữ nút. Xoay giữa hai chiều ngang thì nút vẫn nằm trong vùng an toàn và nhận chạm.
+- iPad: hai ngón, thu cửa sổ còn ngang rồi nhảy, thu tới dọc, mở rộng, tiếp tục rồi nhảy đều đúng.
+- Khi iPad ở dạng cửa sổ, dòng trạng thái tạm bị nút điều khiển cửa sổ che một phần. Nút bắn nằm sát tay nắm đổi kích thước, xem lại ở U04.
+- Chưa thử hai ngón thật nhấc lệch thời điểm, bấm Tạm dừng khi ngón khác đang giữ, thu cửa sổ iPad khi đang giữ nút, máy thật và iOS 18.
 
 ### Điểm dừng
 

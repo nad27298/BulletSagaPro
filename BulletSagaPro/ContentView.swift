@@ -57,7 +57,10 @@ struct ContentView: View {
                     }
                 }
                 .onChange(of: canPlay, initial: true) { _, canPlay in
-                    updateSession(canPlay: canPlay)
+                    updateSession(canPlay: canPlay, safeAreaInsets: container.safeAreaInsets)
+                }
+                .onChange(of: container.safeAreaInsets) { _, insets in
+                    gameScene?.safeAreaInsets = uiEdgeInsets(insets)
                 }
             }
             .ignoresSafeArea()
@@ -75,9 +78,10 @@ struct ContentView: View {
         .tint(.white)
     }
 
-    private func updateSession(canPlay: Bool) {
+    private func updateSession(canPlay: Bool, safeAreaInsets: EdgeInsets) {
         let scene = gameScene ?? makeScene()
         if gameScene == nil {
+            scene.safeAreaInsets = uiEdgeInsets(safeAreaInsets)
             gameScene = scene
         }
 
@@ -86,6 +90,16 @@ struct ContentView: View {
         } else if sessionState == .waitingToStart {
             run(scene)
         }
+    }
+
+    // Khung game đo theo trái/phải của màn hình, app hiện chỉ dùng ngôn ngữ viết từ trái sang phải.
+    private func uiEdgeInsets(_ insets: EdgeInsets) -> UIEdgeInsets {
+        UIEdgeInsets(
+            top: insets.top,
+            left: insets.leading,
+            bottom: insets.bottom,
+            right: insets.trailing
+        )
     }
 
     private func makeScene() -> GameScene {

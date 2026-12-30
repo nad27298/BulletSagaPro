@@ -5,6 +5,9 @@ final class GameScene: SKScene {
     static let fixedStep: TimeInterval = 1.0 / 60
     private static let maxStepsPerFrame = 4
     private static let snapTolerance: TimeInterval = 0.001
+    private static let buttonSize: CGFloat = 60
+    private static let buttonSpacing: CGFloat = 16
+    private static let touchPadding: CGFloat = 4
 
     private let world = SKNode()
     private let roomCamera = SKCameraNode()
@@ -13,28 +16,80 @@ final class GameScene: SKScene {
     private var accumulatedTime: TimeInterval = 0
     private(set) var stepCount = 0
 
+    private var input = GameInput()
+    private var lastCommand = GameInput.Command()
+    private var jumpCount = 0
+    private let leftButton = GameScene.makeButton(title: "◀")
+    private let rightButton = GameScene.makeButton(title: "▶")
+    private let jumpButton = GameScene.makeButton(title: "Nhảy")
+    private let fireButton = GameScene.makeButton(title: "Bắn")
+    // Dòng trạng thái tạm để kiểm tra input khi nhân vật chưa di chuyển.
+    private let inputLabel = SKLabelNode()
+
+    /// Vùng an toàn của khung chơi, tính theo pt.
+    var safeAreaInsets = UIEdgeInsets.zero {
+        didSet {
+            updateControls()
+        }
+    }
+
     // SpriteView(isPaused:) chỉ có tác dụng lúc tạo SKView, nên scene tự giữ trạng thái dừng.
     var isRunning = false {
         didSet {
             lastUpdateTime = nil
             frameDelta = 0
             accumulatedTime = 0
+            input.reset()
+            lastCommand = GameInput.Command()
+            updateInputDisplay()
             isPaused = !isRunning
         }
     }
 
     override func didMove(to view: SKView) {
+        view.isMultipleTouchEnabled = true
         if world.parent == nil {
             buildRoom()
             addChild(roomCamera)
             camera = roomCamera
+            buildControls()
         }
         updateCamera()
+        updateControls()
     }
 
     override func didChangeSize(_ oldSize: CGSize) {
         super.didChangeSize(oldSize)
         updateCamera()
+        updateControls()
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard isRunning else {
+            return
+        }
+
+        for touch in touches {
+            input.began(ObjectIdentifier(touch), at: touch.location(in: roomCamera))
+        }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches {
+            input.moved(ObjectIdentifier(touch), to: touch.location(in: roomCamera))
+        }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches {
+            input.ended(ObjectIdentifier(touch))
+        }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches {
+            input.cancelled(ObjectIdentifier(touch))
+        }
     }
 
     override func update(_ currentTime: TimeInterval) {
@@ -48,6 +103,7 @@ final class GameScene: SKScene {
         frameDelta = lastUpdateTime.map { currentTime - $0 } ?? 0
         lastUpdateTime = currentTime
         advanceSimulation(by: frameDelta)
+        updateInputDisplay()
     }
 
     private func advanceSimulation(by delta: TimeInterval) {
@@ -70,6 +126,10 @@ final class GameScene: SKScene {
 
     private func step() {
         stepCount += 1
+        lastCommand = input.consumeStep()
+        if lastCommand.jumpPressed {
+            jumpCount += 1
+        }
     }
 
     private func updateCamera() {
@@ -79,6 +139,92 @@ final class GameScene: SKScene {
 
         roomCamera.position = world.position
         roomCamera.setScale(Self.roomSize.height / size.height)
+    }
+
+    // Con của camera không chịu scale của camera, nên HUD dùng thẳng đơn vị pt với gốc ở giữa khung.
+    private func updateControls() {
+        guard size.width > 0, size.height > 0 else {
+            return
+        }
+
+        let half = Self.buttonSize / 2
+        let step = Self.buttonSize + Self.buttonSpacing
+        let left = -size.width / 2 + safeAreaInsets.left + Self.buttonSpacing + half
+        let right = size.width / 2 - safeAreaInsets.right - Self.buttonSpacing - half
+        let bottom = -size.height / 2 + safeAreaInsets.bottom + Self.buttonSpacing + half
+        let top = size.height / 2 - safeAreaInsets.top - Self.buttonSpacing
+
+        leftButton.position = CGPoint(x: left, y: bottom)
+        rightButton.position = CGPoint(x: left + step, y: bottom)
+        fireButton.position = CGPoint(x: right, y: bottom)
+        jumpButton.position = CGPoint(x: right, y: bottom + step)
+        inputLabel.position = CGPoint(x: left - half, y: top)
+
+        input.setLayout(GameInput.Layout(
+            moveZone: touchZone(of: leftButton).union(touchZone(of: rightButton)),
+            jumpZone: touchZone(of: jumpButton),
+            fireZone: touchZone(of: fireButton)
+        ))
+    }
+
+    private func touchZone(of button: SKNode) -> CGRect {
+        let side = Self.buttonSize + 2 * Self.touchPadding
+        return CGRect(
+            x: button.position.x - side / 2,
+            y: button.position.y - side / 2,
+            width: side,
+            height: side
+        )
+    }
+
+    private func updateInputDisplay() {
+        leftButton.alpha = buttonAlpha(isHeld: input.direction < 0)
+        rightButton.alpha = buttonAlpha(isHeld: input.direction > 0)
+        jumpButton.alpha = buttonAlpha(isHeld: input.isJumpHeld)
+        fireButton.alpha = buttonAlpha(isHeld: input.isFireHeld)
+
+        let direction = ["Trái", "Đứng", "Phải"][lastCommand.direction + 1]
+        let fire = lastCommand.isFiring ? "Bắn" : "Không bắn"
+        let text = "\(direction) · \(fire) · Nhảy \(jumpCount)"
+        if inputLabel.attributedText?.string != text {
+            inputLabel.attributedText = Self.makeTitle(text)
+        }
+    }
+
+    private func buttonAlpha(isHeld: Bool) -> CGFloat {
+        isHeld ? 1 : 0.4
+    }
+
+    private func buildControls() {
+        inputLabel.horizontalAlignmentMode = .left
+        inputLabel.verticalAlignmentMode = .top
+        for node in [leftButton, rightButton, jumpButton, fireButton, inputLabel] {
+            node.zPosition = 10
+            roomCamera.addChild(node)
+        }
+        updateInputDisplay()
+    }
+
+    private static func makeButton(title: String) -> SKNode {
+        let button = SKShapeNode(
+            rectOf: CGSize(width: buttonSize, height: buttonSize),
+            cornerRadius: 12
+        )
+        button.fillColor = SKColor(red: 0.36, green: 0.46, blue: 0.54, alpha: 1)
+        button.strokeColor = .white
+
+        let label = SKLabelNode(attributedText: makeTitle(title))
+        label.verticalAlignmentMode = .center
+        label.zPosition = 1
+        button.addChild(label)
+        return button
+    }
+
+    private static func makeTitle(_ text: String) -> NSAttributedString {
+        NSAttributedString(string: text, attributes: [
+            .font: UIFont.systemFont(ofSize: 16, weight: .semibold),
+            .foregroundColor: UIColor.white
+        ])
     }
 
     private func buildRoom() {
