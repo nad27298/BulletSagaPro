@@ -4,6 +4,7 @@
 
 - Mọi dòng chưa đánh dấu đều chưa bắt đầu. Xem cuối `HANDOFF.md` ở root để lấy mã và prompt mở chat tiếp theo.
 - Trạng thái ghi cạnh tên việc khi thay đổi. Dùng “đang làm”, “chờ duyệt”, “chờ thử máy”, “bị chặn” hoặc “xong”. Chỉ ghi xong khi có bằng chứng đáp ứng cột cuối. Việc đang dở và bằng chứng còn thiếu để trong HANDOFF local.
+- Mã ghi “bạn thử” cần chủ dự án thử trên máy thật theo [phiếu thử](#phiếu-thử-trên-máy-thật). Tới mã đó thì dừng chờ trả lời.
 - Mã tài liệu hoặc plan chỉ viết quyết định, phạm vi và tiêu chí cần thiết vào đúng tài liệu gốc. Khi kế hoạch cần dùng qua nhiều phiên, lưu ngắn gọn cạnh nhóm việc. Không tạo file cho từng chat.
 - Nếu một mã cần hai kết quả có thể duyệt độc lập, tách trước khi triển khai, ví dụ F03a và F03b. Giữ mã cũ để tra cứu. Không tự triển khai mã mới. Chỉ thêm chi tiết cho chặng sắp làm.
 
@@ -189,8 +190,6 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 | C05 | Công tắc và cửa · xong | Bắn trúng mở cửa một lần. Bắn lại không đóng |
 | HUD01 | HUD và camera chừa chỗ cho tay · xong | Bố trí nút U04, HP. Trượt ngang Bắn → Nhảy đúng, chân và mắt không bị nút che ở hai biên. Dùng hình khối, chưa cần sprite |
 | T01 | Ghép phòng thử · xong | Chơi hết [phòng mẫu](GAME_DESIGN.md#phòng-thử-đầu-tiên) rồi reset. Chưa save hoặc chuyển ải |
-| T02 | Đánh giá prototype | Ghi kết quả thử hai ngón, nhảy khoảng 3 ô, hiểu công tắc và lỗi cần sửa. Thiếu dữ liệu máy thì ghi chờ thử |
-| ART01 | Bộ hình mẫu khu 01 | Một đoạn sàn và nhân vật đứng đủ rõ, đủ nhanh ở lưới 32 px/ô trên máy thật. Trước khi bắt đầu, chốt nguồn hình: tự vẽ lại hoặc xác minh quyền dùng hình A3 |
 
 ### Kết quả xác nhận C01
 
@@ -293,6 +292,40 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 - Ra màn hình chính và xoay ngang chiều kia trên iPhone, xoay dọc rồi ngang trên iPad: màn kết quả vẫn giữ nguyên.
 - Chưa thử bấm Thử lại khi ngón khác vẫn giữ nút, qua phòng mà không hạ quái, iOS 18, 30 fps, máy thật.
 
+## Phiếu thử trên máy thật
+
+Chủ dự án duyệt thứ tự này ngày 30/12/2026. Chỉ có bốn mốc thử, đặt trước phần khó sửa nhất nếu cảm giác chơi chưa đúng: T02 → T04 → T05 → T03. Các mã khác không chờ máy thật.
+
+- **Trước khi giao phiếu** — Agent kiểm tra trên Simulator những gì làm được, ghi cách cài lên máy và chỗ cần chơi tới. Phiếu chỉ hỏi điều phải cầm máy mới biết.
+- **Trả lời** — Mỗi câu ghi “được” hoặc “chưa”, thêm vài chữ nếu chưa. Ví dụ: `1 được, 2 chưa: hay bấm nhầm Bắn`.
+- **Sau khi thử** — Câu “chưa” thành một mã sửa riêng, làm trước giai đoạn kế tiếp. Chủ dự án có thể chọn bỏ qua, ghi lại lý do.
+
+**T02 · Cảm giác chơi** — khoảng 5–10 phút, trước A01.
+
+1. Hai ngón cái với tới mọi nút mà không phải đổi cách cầm máy?
+2. Trượt từ Bắn sang Nhảy ra đúng lúc bạn muốn?
+3. Nhảy qua khoảng trống 3 ô thấy vừa sức?
+4. Khi tắt tiếng, bạn vẫn kịp thấy quái báo đòn và né được?
+5. Ngón phải không che quái, đường đạn hoặc điểm đáp?
+6. Nhân vật và sàn của ART01 nhìn rõ, chạy không khựng?
+7. Bật tiếng, phân biệt được bắn, trúng đòn và mở cổng?
+
+**T04 · Ải 1-1 hoàn chỉnh** — trước A01-S02.
+
+1. Luôn nhìn ra chỗ nào đứng được, chỗ nào chỉ là nền?
+2. Độ dài và độ khó của ải vừa phải?
+3. Chạy, nhảy với hình thật vẫn nhạy như lúc dùng hình khối?
+4. Chơi hết ải không thấy khựng hoặc máy nóng bất thường?
+
+**T05 · Nhịp mini boss** — trước ART05.
+
+1. Mỗi lần trúng đòn, bạn hiểu vì sao mình trúng?
+2. Có đủ thời gian né sau tín hiệu báo đòn?
+3. Có lúc rõ ràng để phản công?
+4. Thua rồi vẫn muốn thử lại?
+
+**T03 · Đánh giá MVP** — cuối khu 01, theo dòng T03 và các quan sát bên dưới bảng. Lúc này nên nhờ thêm người chưa từng chơi. Chủ dự án đã biết lời giải nên câu hỏi “có tự hiểu đèn báo và công tắc không” chỉ kết luận được ở mốc này.
+
 ## Hệ thống dùng chung cho MVP
 
 | Mã | Việc duy nhất | Điểm dừng |
@@ -308,6 +341,8 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 | W07 | Phục hồi save | File hỏng có đường phục hồi, schema mới hơn không bị ghi đè |
 | FX03 | Hiệu ứng chuyển ải | Mờ vào/ra dùng chung, pause giữa chừng không kẹt cổng |
 | S01 | Âm thanh thao tác | Bắn, trúng đòn và mở cổng có âm thanh phân biệt, tắt được |
+| ART01 | Bộ hình mẫu khu 01 | Một đoạn sàn và nhân vật đứng đủ rõ, đủ nhanh ở lưới 32 px/ô. Phần nhìn trên máy thật xác nhận ở T02. Nguồn hình đã chốt là A3, theo [Hình và tiếng](GAME_DESIGN.md#hình-và-tiếng) |
+| T02 | Thử cảm giác chơi · bạn thử | Trả lời [phiếu T02](#phiếu-thử-trên-máy-thật) trên phòng thử. Đạt rồi mới thiết kế và dựng 5 ải |
 
 ## Khu 01 · MVP năm ải
 
@@ -318,7 +353,8 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 | A01 | Thiết kế khu 01 | Chốt chủ đề, bộ tile, quái, nhịp chơi và phần thưởng cho [5 ải](GAME_DESIGN.md#phạm-vi-nội-dung). Chỉ lên ý tưởng cho phần sau |
 | ART02 | Animation di chuyển | Đứng, chạy, nhảy và rơi không trượt chân khi chuyển trạng thái |
 | A01-S01 | Dựng 1-1 | Tái dùng phòng thử, bắn mở cổng và ghi hoàn thành |
-| ART03 | Tile, cổng và nền khu 01 | 1-1 dùng hình thật đúng lưới 32 px/ô, mép bục rõ, giữ 60 FPS trên máy mốc |
+| ART03 | Tile, cổng và nền khu 01 | 1-1 dùng hình thật đúng lưới 32 px/ô, mép bục rõ, giữ 60 FPS. Phần chạy trên máy thật xác nhận ở T04 |
+| T04 | Thử ải 1-1 hoàn chỉnh · bạn thử | Trả lời [phiếu T04](#phiếu-thử-trên-máy-thật). Đạt rồi mới dựng 1-2 đến 1-4 theo cùng cách |
 | A01-S02 | Dựng 1-2 | Qua nhóm quái mới mở cửa, quay lại từ bản đồ được |
 | C06 | Mô-đun xung | Nhặt một lần, đổi súng, phá giáp rơ-le. Giữ khi chơi lại |
 | A01-S03 | Dựng 1-3 | Tìm mô-đun trên đường nhánh rồi mở lối ra |
@@ -326,9 +362,10 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 | ART04 | Quái và vật phẩm khu 01 | Quái đủ dáng tuần tra, báo đòn, tấn công và hồi. Cảnh báo vẫn rõ khi tắt tiếng. Không đổi hành vi |
 | B01 | Thiết kế mini boss | Chốt nhịp đánh, tín hiệu né, vùng sát thương và thưởng |
 | B02 | Hành vi mini boss | Một vòng báo đòn, đánh và hồi có thể né, reset được khi thua |
+| T05 | Thử nhịp mini boss · bạn thử | Trả lời [phiếu T05](#phiếu-thử-trên-máy-thật) với boss bằng hình khối. Đạt rồi mới vẽ boss |
 | ART05 | Bộ hình mini boss | Hình khớp nhịp đánh đã chốt, vùng sát thương không lệch hình |
 | A01-S05 | Dựng 1-5 | Thắng mini boss, nhận thưởng một lần, về bản đồ, khu 02 chưa mở |
-| T03 | Đánh giá MVP | Ghi kết quả chơi offline 1-1 đến 1-5, chơi lại, mở lại app, lặp cổng và đo FPS trên máy mốc. Tách từng lỗi thành việc riêng. Đối chiếu app với U04–U09 trên iPhone và iPad, ghi rõ chỗ lệch thiết kế |
+| T03 | Đánh giá MVP · bạn thử | Ghi kết quả chơi offline 1-1 đến 1-5, chơi lại, mở lại app, lặp cổng và đo FPS trên máy mốc. Tách từng lỗi thành việc riêng. Đối chiếu app với U04–U09 trên iPhone và iPad, ghi rõ chỗ lệch thiết kế |
 
 Ở T03, ghi thêm các quan sát sau trong cùng lượt đánh giá.
 

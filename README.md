@@ -6,7 +6,7 @@ Dự án cá nhân mã nguồn mở để học phát triển game iOS cùng Cod
 
 - **Đã có** — Chạy, nhảy, bắn bằng hai ngón cái, camera bám. Quái bò, máu người chơi, công tắc mở cửa. Tạm dừng, màn kết quả có thời gian và nút Thử lại. Chạy trên iPhone màn hình ngang và iPad, kể cả cửa sổ thu nhỏ.
 - **Chưa có** — Hình nhân vật và bối cảnh chính thức, âm thanh, menu, bản đồ, nhiều ải và bản lưu game.
-- **Kế tiếp** — Đánh giá phòng thử trên máy thật (mã T02 trong [lộ trình](docs/ROADMAP.md)).
+- **Kế tiếp** — Dữ liệu ải, tiến trình, menu và lưu game (từ mã D03 trong [lộ trình](docs/ROADMAP.md)), rồi thử trên máy thật trước khi dựng 5 ải.
 
 ## Mở dự án
 
