@@ -16,6 +16,7 @@ struct PlayerBody {
     private(set) var position: CGPoint
     /// -1 nhìn trái, 1 nhìn phải. Giữ hướng cuối khi dừng.
     private(set) var facing = 1
+    private(set) var isGrounded = false
     private var verticalSpeed: CGFloat = 0
     private var coyoteRemaining: CGFloat = 0
     private var jumpBufferRemaining: CGFloat = 0
@@ -51,9 +52,9 @@ struct PlayerBody {
 
         let distance = verticalSpeed * deltaTime - Self.gravity * deltaTime * deltaTime / 2
         verticalSpeed -= Self.gravity * deltaTime
-        let hasLanded = moveVertically(by: distance, solids: solids)
+        isGrounded = moveVertically(by: distance, solids: solids)
 
-        coyoteRemaining = hasLanded ? Self.coyoteTime : max(0, coyoteRemaining - deltaTime)
+        coyoteRemaining = isGrounded ? Self.coyoteTime : max(0, coyoteRemaining - deltaTime)
         jumpBufferRemaining = max(0, jumpBufferRemaining - deltaTime)
     }
 

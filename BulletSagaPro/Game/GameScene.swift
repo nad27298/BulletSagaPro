@@ -2,9 +2,11 @@ import SpriteKit
 
 final class GameScene: SKScene {
     private static let tileSize: CGFloat = 16
-    static let roomSize = CGSize(width: 16 * tileSize, height: 12 * tileSize)
+    static let roomSize = CGSize(width: 64 * tileSize, height: 14 * tileSize)
+    /// Số ô camera thấy theo chiều dọc, chiều ngang theo tỉ lệ khung.
+    private static let visibleHeight = 12 * tileSize
     private static let groundHeight = 2 * tileSize
-    // Sàn, hai tường, bục và khối treo của phòng thử tạm.
+    // Sàn, hai tường và các bục của phòng thử camera.
     private static let solids = [
         CGRect(x: 0, y: 0, width: roomSize.width, height: groundHeight),
         CGRect(x: 0, y: groundHeight, width: tileSize, height: roomSize.height - groundHeight),
@@ -14,9 +16,19 @@ final class GameScene: SKScene {
             width: tileSize,
             height: roomSize.height - groundHeight
         ),
-        CGRect(x: 6 * tileSize, y: groundHeight, width: 4 * tileSize, height: 2 * tileSize),
-        CGRect(x: 12 * tileSize, y: 5 * tileSize, width: 3 * tileSize, height: tileSize)
+        block(x: 10, y: 2, width: 5, height: 2),
+        block(x: 16, y: 5, width: 3, height: 1),
+        block(x: 28, y: 2, width: 5, height: 2),
+        block(x: 36, y: 2, width: 6, height: 2),
+        block(x: 48, y: 2, width: 5, height: 2),
+        block(x: 55, y: 2, width: 5, height: 4)
     ]
+
+    /// Hình chữ nhật tính theo ô.
+    private static func block(x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) -> CGRect {
+        CGRect(x: x * tileSize, y: y * tileSize, width: width * tileSize, height: height * tileSize)
+    }
+
     static let fixedStep: TimeInterval = 1.0 / 60
     private static let maxStepsPerFrame = 4
     private static let snapTolerance: TimeInterval = 0.001
@@ -28,6 +40,7 @@ final class GameScene: SKScene {
     private let roomCamera = SKCameraNode()
     private let playerNode = SKNode()
     private var playerBody = PlayerBody(position: CGPoint(x: 3 * tileSize, y: groundHeight))
+    private lazy var cameraFollow = CameraFollow(position: playerBody.position)
     private var lastUpdateTime: TimeInterval?
     private(set) var frameDelta: TimeInterval = 0
     private var accumulatedTime: TimeInterval = 0
@@ -122,6 +135,7 @@ final class GameScene: SKScene {
         lastUpdateTime = currentTime
         advanceSimulation(by: frameDelta)
         updatePlayerNode()
+        updateCamera()
         updateInputDisplay()
     }
 
@@ -155,6 +169,11 @@ final class GameScene: SKScene {
             solids: Self.solids,
             deltaTime: CGFloat(Self.fixedStep)
         )
+        cameraFollow.step(
+            position: playerBody.position,
+            isGrounded: playerBody.isGrounded,
+            deltaTime: CGFloat(Self.fixedStep)
+        )
     }
 
     private func updatePlayerNode() {
@@ -167,8 +186,30 @@ final class GameScene: SKScene {
             return
         }
 
-        roomCamera.position = CGPoint(x: Self.roomSize.width / 2, y: Self.roomSize.height / 2)
-        roomCamera.setScale(Self.roomSize.height / size.height)
+        // Giới hạn tại đây để đổi kích thước lúc đang dừng vẫn không lộ ra ngoài phòng.
+        let scale = Self.visibleHeight / size.height
+        roomCamera.setScale(scale)
+        roomCamera.position = CGPoint(
+            x: Self.cameraCenter(
+                cameraFollow.focus.x,
+                visible: size.width * scale,
+                room: Self.roomSize.width
+            ),
+            y: Self.cameraCenter(
+                cameraFollow.focus.y,
+                visible: Self.visibleHeight,
+                room: Self.roomSize.height
+            )
+        )
+    }
+
+    /// Phòng nhỏ hơn khung nhìn thì căn giữa.
+    private static func cameraCenter(_ focus: CGFloat, visible: CGFloat, room: CGFloat) -> CGFloat {
+        guard room > visible else {
+            return room / 2
+        }
+
+        return min(max(focus, visible / 2), room - visible / 2)
     }
 
     // Con của camera không chịu scale của camera, nên HUD dùng thẳng đơn vị pt với gốc ở giữa khung.

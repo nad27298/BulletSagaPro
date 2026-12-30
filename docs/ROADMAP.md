@@ -20,7 +20,7 @@
 | F05 | Nhận đa chạm · xong | Hiển thị trạng thái trái/phải, nhảy và bắn. Hủy chạm hoặc pause không giữ lệnh cũ |
 | F06 | Chạy và va chạm ngang · xong | Đổi hướng, nhả để dừng, không xuyên tường |
 | F07 | Nhảy và tiếp đất · xong | Nhảy lên bục, rơi khỏi mép, chạm trần. Giữ nút không nhảy kép |
-| F08 | Camera bám | Bám người chơi, dừng ở biên, HUD đứng yên |
+| F08 | Camera bám · xong | Bám người chơi, dừng ở biên, HUD đứng yên |
 
 ## D02 · Kế hoạch triển khai khung chơi
 
@@ -137,6 +137,16 @@ Chủ dự án đã chốt F01. Theo dõi nền xám trong Preview và khi ép g
 - Bản sao tạm chạy trên máy Mac với bước 1/60 giây đều đạt: đỉnh nhảy 3,125 ô, chạm trần rồi rơi ngay, giữ nút 3 giây và trượt bắn → nhảy chỉ nhảy một lần, bấm giữa không trung không nhảy kép, 2 triệu bước ngẫu nhiên không xuyên vật cản. Do làm tròn theo bước, thực tế nhảy được tới bước thứ 5 sau rời mép (khoảng 83 ms) và nhớ lệnh bấm trước tối đa 6 bước (khoảng 100 ms).
 - Build Debug, chạy bản gốc trên iPhone 17 Pro và iPad Pro 13-inch (M5) Simulator 26.4. Cả hai: chạy và nhảy lên bục, rơi khỏi mép. Riêng iPhone: từ bục lên khối treo, chạm trần, giữ nút 2,5 giây, trượt bắn → nhảy, pause khi đang chạm trần rồi tiếp tục thì rơi xuống đất.
 - Chưa thử máy thật, iOS 18, cửa sổ iPad hẹp và cảm giác dung sai bằng tay.
+
+### Kết quả xác nhận F08
+
+- `CameraFollow` giữ điểm nhìn, cập nhật trong `GameScene.step()`. Nhìn trước 2 ô, người chơi lùi quá 1,5 ô mới đổi hướng, tối đa 14 ô/s ngang và 8 ô/s dọc. Độ cao chỉ đổi khi tiếp đất hoặc rơi thấp hơn. `GameScene` giới hạn theo nửa khung nhìn mỗi lần vẽ và khi đổi kích thước, nên đang dừng vẫn đúng.
+- Phòng thử 64 × 14 ô, chủ dự án duyệt. Bục cao 2 ô tại x = 10…15, 28…33, 36…42, 48…53; khối treo x = 16…19, y = 5…6; khối x = 55…60 cao tới y = 6.
+- Build Debug. iPad Pro 13-inch (M5) Simulator 26.4: dừng ở hai biên, nhích lùi ngắn camera đứng yên, lên theo bục, HUD đứng yên. Thu cửa sổ tới dọc thì chặn chơi, mở rộng lại hai cỡ ngang khi đang dừng thì tường vẫn sát mép, tiếp tục được. Phần iPad thử khi các bục còn rộng hơn 1 ô, sau đó đã sửa bề rộng và không thử lại trên iPad.
+- iPhone 17 Pro Simulator 26.4, bản cuối: camera bám, lên và xuống theo bục, khe giữa hai bục đủ 3 ô, xoay sang chiều ngang còn lại vẫn đúng.
+- Ảnh chụp giữa cú nhảy tại chỗ trên iPhone: nhân vật lên cao còn địa hình giữ nguyên từng điểm so với lúc đứng, camera không rung.
+- Sát biên, nút điều khiển che một phần nhân vật, xem lại ở U04.
+- Chưa thử bậc hai tầng x = 48…60, nhảy qua khe 3 ô, máy thật, iOS 18 và cảm giác camera bằng tay.
 
 ### Điểm dừng
 
