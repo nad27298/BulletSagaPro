@@ -68,7 +68,8 @@ final class CrawlerNode: SKNode {
         case .lunging:
             stretch = CGSize(width: 1.2, height: 0.85)
         case .resting:
-            stretch = CGSize(width: 1.05, height: 0.7)
+            // Vẫn cao hơn đường đạn 13 đơn vị để phát trúng không trông như bay qua đầu.
+            stretch = CGSize(width: 1.05, height: 0.85)
             bodyAlpha = 0.6
         }
 

@@ -34,6 +34,7 @@ struct Crawler {
     /// -1 nhìn trái, 1 nhìn phải. Khóa từ lúc báo đòn tới hết lúc nghỉ.
     private(set) var facing = -1
     private(set) var state = State.patrolling
+    private(set) var health = 3
     // Giới hạn của tâm để cả thân nằm trong vùng tuần tra.
     private let patrolMinX: CGFloat
     private let patrolMaxX: CGFloat
@@ -45,7 +46,7 @@ struct Crawler {
         position = CGPoint(x: (patrolMinX + patrolMaxX) / 2, y: floorY)
     }
 
-    private var frame: CGRect {
+    var frame: CGRect {
         CGRect(
             x: position.x - Self.size.width / 2,
             y: position.y,
@@ -75,6 +76,16 @@ struct Crawler {
                 patrol(playerFrame: playerFrame, solids: solids, deltaTime: deltaTime)
             }
         }
+    }
+
+    /// Không đổi trạng thái đang chạy. Trả về `true` đúng một lần, ở phát làm hết máu.
+    mutating func takeDamage(_ amount: Int) -> Bool {
+        guard health > 0 else {
+            return false
+        }
+
+        health = max(0, health - amount)
+        return health == 0
     }
 
     private mutating func patrol(playerFrame: CGRect, solids: [CGRect], deltaTime: CGFloat) {

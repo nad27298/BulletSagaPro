@@ -57,7 +57,12 @@ final class GameScene: SKScene {
     private let playerNode = SKNode()
     private var playerBody = PlayerBody(position: CGPoint(x: 3 * tileSize, y: groundHeight))
     private lazy var cameraFollow = CameraFollow(position: playerBody.position)
-    private var crawler = Crawler(patrolMinX: 19 * tileSize, patrolMaxX: 25 * tileSize, floorY: groundHeight)
+    /// `nil` khi đã bị loại.
+    private var crawler: Crawler? = Crawler(
+        patrolMinX: 19 * tileSize,
+        patrolMaxX: 25 * tileSize,
+        floorY: groundHeight
+    )
     private let crawlerNode = CrawlerNode()
     private var gun = BasicGun()
     private var shotCount = 0
@@ -166,7 +171,7 @@ final class GameScene: SKScene {
         updateTracer(by: frameDelta)
         advanceSimulation(by: frameDelta)
         updatePlayerNode()
-        crawlerNode.render(crawler)
+        updateCrawlerNode()
         muzzleFlash.render()
         updateCamera()
         updateInputDisplay()
@@ -203,7 +208,7 @@ final class GameScene: SKScene {
             deltaTime: CGFloat(Self.fixedStep)
         )
         // Trước khi bắn để súng luôn thấy vị trí mới nhất của quái.
-        crawler.step(
+        crawler?.step(
             playerFrame: playerBody.frame,
             solids: Self.solids,
             deltaTime: CGFloat(Self.fixedStep)
@@ -221,15 +226,21 @@ final class GameScene: SKScene {
     }
 
     private func fire() {
+        // Quái nối sau bia nên chỉ số từ `Self.targets.count` là quái.
+        let targets = Self.targets + [crawler?.frame].compactMap { $0 }
         let shot = BasicGun.shoot(
             from: playerBody.position,
             facing: playerBody.facing,
             solids: Self.solids,
-            targets: Self.targets
+            targets: targets
         )
         shotCount += 1
         if case .target(let index) = shot.hit {
-            targetHits[index] += 1
+            if index < Self.targets.count {
+                targetHits[index] += 1
+            } else if crawler?.takeDamage(BasicGun.damage) == true {
+                crawler = nil
+            }
         }
         showTracer(for: shot)
         muzzleFlash.play()
@@ -269,6 +280,13 @@ final class GameScene: SKScene {
     private func updatePlayerNode() {
         playerNode.position = playerBody.position
         playerNode.xScale = CGFloat(playerBody.facing)
+    }
+
+    private func updateCrawlerNode() {
+        crawlerNode.isHidden = crawler == nil
+        if let crawler {
+            crawlerNode.render(crawler)
+        }
     }
 
     private func updateCamera() {
@@ -347,7 +365,8 @@ final class GameScene: SKScene {
         let direction = ["Trái", "Đứng", "Phải"][lastCommand.direction + 1]
         let fire = lastCommand.isFiring ? "Bắn" : "Không bắn"
         let hits = targetHits.map(String.init).joined(separator: "/")
-        let text = "\(direction) · \(fire) · Nhảy \(jumpCount) · Phát \(shotCount) · Trúng \(hits)"
+        let crawlerHealth = crawler?.health ?? 0
+        let text = "\(direction) · \(fire) · Nhảy \(jumpCount) · Phát \(shotCount) · Trúng \(hits) · Quái \(crawlerHealth)"
         if inputLabel.attributedText?.string != text {
             inputLabel.attributedText = Self.makeTitle(text)
         }
@@ -403,7 +422,7 @@ final class GameScene: SKScene {
 
         // Dưới tường để dáng lùi lấy đà và lao không vẽ đè lên bục.
         crawlerNode.zPosition = -0.5
-        crawlerNode.render(crawler)
+        updateCrawlerNode()
         world.addChild(crawlerNode)
 
         buildPlayer()

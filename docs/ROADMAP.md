@@ -183,7 +183,7 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 | C01 | Súng cơ bản · xong | Giữ bắn đúng nhịp, trúng bia gần nhất, tường chắn đạn, kể cả khi đứng sát tường |
 | FX01 | Hiệu ứng bắn dùng chung · xong | Chớp nòng theo hướng súng, tự dọn khi kết thúc. Không thay sát thương |
 | C02 | Quái bò · xong | Tuần tra, báo đòn, lao và nghỉ trong giới hạn phòng |
-| C03 | Máu quái | Nhận sát thương và bị loại đúng một lần |
+| C03 | Máu quái · xong | Nhận sát thương và bị loại đúng một lần |
 | C04 | Máu người chơi | Mất máu có thời gian miễn thương, hết máu chơi lại từ đầu phòng |
 | FX02 | Phản hồi trúng đòn | Người và quái cùng dùng hiệu ứng, không còn hiệu ứng cũ sau reset |
 | C05 | Công tắc và cửa | Bắn trúng mở cửa một lần. Bắn lại không đóng |
@@ -216,6 +216,14 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 - Đã sửa trong lúc thử: thân quái vẽ đè lên bục khi lùi lấy đà, nay nằm dưới lớp tường.
 - Biên tuần tra, về vùng sau khi lao, đứng trên bục không kích hoạt và cửa sổ nhảy né ở x=15,5…18,9: kiểm bằng đoạn thử chạy riêng mã `Crawler.swift` và `PlayerBody.swift`.
 - Chưa thử iPad (quái phía sau có thể báo đòn sát mép khung), iOS 18, 30 fps, máy thật và cảm giác né bằng tay. Chưa xét tường che tầm nhìn vì phòng này không có trường hợp đó.
+
+### Kết quả xác nhận C03
+
+- `Crawler` giữ 3 HP, `BasicGun` gây 1 sát thương. `GameScene` xét hộp quái cùng danh sách bia. Phát thứ ba đặt quái về `nil` và ẩn hình, nên không thể bị loại lần hai. HP trên nhãn là tạm.
+- Chủ dự án duyệt chưa làm trợ ngắm vì đứng trên đất đã bắn trúng, xem lại khi có mục tiêu ở độ cao khác. Dáng nghỉ cao 0,85 thay 0,7 để khớp đường đạn. Trúng đạn không ngắt đòn. Quái không hồi sinh tới khi mở lại app, reset phòng thuộc C04 và T01.
+- Build Debug, iPhone 17 Pro Simulator, đo trên video 60 fps. Giữ Bắn hạ quái ở khung 0, 12 và 24. Trúng khi tuần tra, báo đòn, lao và nghỉ đều trừ 1 HP, cú lao vẫn chạy tiếp. Hạ lúc báo đòn thì hình và cảnh báo mất cùng khung. Tạm dừng ở 2 HP và ra màn hình chính ở 1 HP đều giữ đúng HP. Quái đã loại không hiện lại sau pause, đạn đi tiếp tới bục. Quay lưng, bắn từ trên bục và bắn khi đang rơi không trúng. Bia 2 và nhịp bắn như cũ.
+- Tầm đúng 11 ô, đứng chồng lên quái và HP không âm: kiểm bằng đoạn thử chạy riêng mã `Combat.swift` và `Crawler.swift`.
+- Chưa thử bắn bia 1, iPad, iOS 18, 30 fps, máy thật. Giữ Bắn sớm có thể hạ quái trước khi nó lao (24 bước so với 27 bước báo đòn), đánh giá ở T02.
 
 ## Hệ thống dùng chung cho MVP
 

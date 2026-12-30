@@ -34,6 +34,7 @@ struct Shot {
 
 /// Súng cơ bản: nhịp bắn theo bước mô phỏng, đạn tức thời đi ngang.
 struct BasicGun {
+    static let damage = 1
     /// 0,2 giây ở 60 bước/giây. Đếm bước nguyên vì trừ dần số thực sẽ lệch thành 13 bước.
     private static let cooldownSteps = 12
     /// 11 ô với 16 đơn vị/ô, tính từ tâm thân.
