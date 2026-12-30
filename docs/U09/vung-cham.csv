@@ -1,0 +1,215 @@
+device,page,target,x,y,width,height
+iphone,01 Trang chính · lần đầu,Bắt đầu 1-1,88,208.9,268,48
+iphone,01 Trang chính · lần đầu,Bản đồ,88,264.9,130,48
+iphone,01 Trang chính · lần đầu,Âm thanh,226,264.9,130,48
+iphone,02 Trang chính · có lượt dở,Tiếp tục 1-4,88,208.9,268,48
+iphone,02 Trang chính · có lượt dở,Bản đồ,88,264.9,130,48
+iphone,02 Trang chính · có lượt dở,Âm thanh,226,264.9,130,48
+iphone,03 Trang chính · hết nội dung,Bản đồ,88,208.9,268,48
+iphone,03 Trang chính · hết nội dung,Âm thanh,88,264.9,268,48
+iphone,04 Bản đồ · chọn ải,1-1,83.9,113.2,66,60
+iphone,04 Bản đồ · chọn ải,1-2,238.8,184.3,66,60
+iphone,04 Bản đồ · chọn ải,1-3,401.5,125.9,66,60
+iphone,04 Bản đồ · chọn ải,1-4,546.3,207.2,66,60
+iphone,04 Bản đồ · chọn ải,1-5,714.0,171.6,66,60
+iphone,04 Bản đồ · chọn ải,Trang chính,64,12,48,48
+iphone,04 Bản đồ · chọn ải,Vào ải,599,321,140,48
+iphone,05 Bản đồ · ải khóa,1-1,83.9,113.2,66,60
+iphone,05 Bản đồ · ải khóa,1-2,238.8,184.3,66,60
+iphone,05 Bản đồ · ải khóa,1-3,401.5,125.9,66,60
+iphone,05 Bản đồ · ải khóa,1-4,546.3,207.2,66,60
+iphone,05 Bản đồ · ải khóa,1-5,714.0,171.6,66,60
+iphone,05 Bản đồ · ải khóa,Trang chính,64,12,48,48
+iphone,06 Bản đồ · chơi lại,1-1,83.9,113.2,66,60
+iphone,06 Bản đồ · chơi lại,1-2,238.8,184.3,66,60
+iphone,06 Bản đồ · chơi lại,1-3,401.5,125.9,66,60
+iphone,06 Bản đồ · chơi lại,1-4,546.3,207.2,66,60
+iphone,06 Bản đồ · chơi lại,1-5,714.0,171.6,66,60
+iphone,06 Bản đồ · chơi lại,Trang chính,64,12,48,48
+iphone,06 Bản đồ · chơi lại,Chơi lại,599,321,140,48
+iphone,07 Trong ải · chạy và bắn,Tạm dừng,750,12,48,48
+iphone,07 Trong ải · chạy và bắn,Trái,76,308,72,68
+iphone,07 Trong ải · chạy và bắn,Phải,148,308,72,68
+iphone,07 Trong ải · chạy và bắn,Đổi súng,234,318,48,48
+iphone,07 Trong ải · chạy và bắn,Nhảy,654,308,68,68
+iphone,07 Trong ải · chạy và bắn,Bắn,730,308,68,68
+iphone,08 Báo đòn · còn 1 HP,Tạm dừng,750,12,48,48
+iphone,08 Báo đòn · còn 1 HP,Trái,76,308,72,68
+iphone,08 Báo đòn · còn 1 HP,Phải,148,308,72,68
+iphone,08 Báo đòn · còn 1 HP,Đổi súng,234,318,48,48
+iphone,08 Báo đòn · còn 1 HP,Nhảy,654,308,68,68
+iphone,08 Báo đòn · còn 1 HP,Bắn,730,308,68,68
+iphone,09 Nhận xung,Tạm dừng,750,12,48,48
+iphone,09 Nhận xung,Trái,76,308,72,68
+iphone,09 Nhận xung,Phải,148,308,72,68
+iphone,09 Nhận xung,Đổi súng,234,318,48,48
+iphone,09 Nhận xung,Nhảy,654,308,68,68
+iphone,09 Nhận xung,Bắn,730,308,68,68
+iphone,10 Đến cổng,Tạm dừng,750,12,48,48
+iphone,10 Đến cổng,Trái,76,308,72,68
+iphone,10 Đến cổng,Phải,148,308,72,68
+iphone,10 Đến cổng,Đổi súng,234,318,48,48
+iphone,10 Đến cổng,Tương tác,592,318,48,48
+iphone,10 Đến cổng,Nhảy,654,308,68,68
+iphone,10 Đến cổng,Bắn,730,308,68,68
+iphone,11 Tạm dừng,Tiếp tục,88,148.5,268,48
+iphone,11 Tạm dừng,Thử lại,88,204.5,130,48
+iphone,11 Tạm dừng,Âm thanh,226,204.5,130,48
+iphone,11 Tạm dừng,Về bản đồ,88,260.5,268,48
+iphone,12 Âm thanh,Hiệu ứng,88,140.5,268,44
+iphone,12 Âm thanh,Âm nền,88,200.5,268,44
+iphone,12 Âm thanh,Tắt tất cả,88,260.5,130,48
+iphone,12 Âm thanh,Xong,226,260.5,130,48
+iphone,13 Âm thanh · đã tắt,Hiệu ứng,88,140.5,268,44
+iphone,13 Âm thanh · đã tắt,Âm nền,88,200.5,268,44
+iphone,13 Âm thanh · đã tắt,Bật lại,88,260.5,130,48
+iphone,13 Âm thanh · đã tắt,Xong,226,260.5,130,48
+iphone,14 Hết HP · có mốc,Hồi sinh tại mốc,88,189.5,268,48
+iphone,14 Hết HP · có mốc,Về bản đồ,88,245.5,268,48
+iphone,15 Hết HP · chưa có mốc,Thử lại từ đầu ải,88,189.5,268,48
+iphone,15 Hết HP · chưa có mốc,Về bản đồ,88,245.5,268,48
+iphone,16 Rời lượt,Ở lại,88,189.5,268,48
+iphone,16 Rời lượt,Rời lượt,88,245.5,268,48
+iphone,17 Nhận lõi lần đầu,Về bản đồ,393,267,268,48
+iphone,18 Thắng lại 1-5,Về bản đồ,393,267,268,48
+ipad,01 Trang chính · lần đầu,Bắt đầu 1-1,117.6,590.3,442,62.4
+ipad,01 Trang chính · lần đầu,Bản đồ,117.6,663.1,442,62.4
+ipad,01 Trang chính · lần đầu,Âm thanh,117.6,735.9,442,62.4
+ipad,02 Trang chính · có lượt dở,Tiếp tục 1-4,117.6,590.3,442,62.4
+ipad,02 Trang chính · có lượt dở,Bản đồ,117.6,663.1,442,62.4
+ipad,02 Trang chính · có lượt dở,Âm thanh,117.6,735.9,442,62.4
+ipad,03 Trang chính · hết nội dung,Bản đồ,117.6,626.7,442,62.4
+ipad,03 Trang chính · hết nội dung,Âm thanh,117.6,699.5,442,62.4
+ipad,04 Bản đồ · chọn ải,1-1,141.1,413.0,85.8,78
+ipad,04 Bản đồ · chọn ải,1-2,385.1,525.0,85.8,78
+ipad,04 Bản đồ · chọn ải,1-3,641.1,433.0,85.8,78
+ipad,04 Bản đồ · chọn ải,1-4,869.1,561.0,85.8,78
+ipad,04 Bản đồ · chọn ải,1-5,1133.1,505.0,85.8,78
+ipad,04 Bản đồ · chọn ải,Trang chính,99.4,39.6,62.4,62.4
+ipad,04 Bản đồ · chọn ải,Vào ải,989.6,918.4,182,62.4
+ipad,05 Bản đồ · ải khóa,1-1,141.1,413.0,85.8,78
+ipad,05 Bản đồ · ải khóa,1-2,385.1,525.0,85.8,78
+ipad,05 Bản đồ · ải khóa,1-3,641.1,433.0,85.8,78
+ipad,05 Bản đồ · ải khóa,1-4,869.1,561.0,85.8,78
+ipad,05 Bản đồ · ải khóa,1-5,1133.1,505.0,85.8,78
+ipad,05 Bản đồ · ải khóa,Trang chính,99.4,39.6,62.4,62.4
+ipad,06 Bản đồ · chơi lại,1-1,141.1,413.0,85.8,78
+ipad,06 Bản đồ · chơi lại,1-2,385.1,525.0,85.8,78
+ipad,06 Bản đồ · chơi lại,1-3,641.1,433.0,85.8,78
+ipad,06 Bản đồ · chơi lại,1-4,869.1,561.0,85.8,78
+ipad,06 Bản đồ · chơi lại,1-5,1133.1,505.0,85.8,78
+ipad,06 Bản đồ · chơi lại,Trang chính,99.4,39.6,62.4,62.4
+ipad,06 Bản đồ · chơi lại,Chơi lại,989.6,918.4,182,62.4
+ipad,07 Trong ải · chạy và bắn,Tạm dừng,1292,36,48,48
+ipad,07 Trong ải · chạy và bắn,Trái,38,938,72,68
+ipad,07 Trong ải · chạy và bắn,Phải,110,938,72,68
+ipad,07 Trong ải · chạy và bắn,Đổi súng,196,948,48,48
+ipad,07 Trong ải · chạy và bắn,Nhảy,1194,938,68,68
+ipad,07 Trong ải · chạy và bắn,Bắn,1270,938,68,68
+ipad,08 Báo đòn · còn 1 HP,Tạm dừng,1292,36,48,48
+ipad,08 Báo đòn · còn 1 HP,Trái,38,938,72,68
+ipad,08 Báo đòn · còn 1 HP,Phải,110,938,72,68
+ipad,08 Báo đòn · còn 1 HP,Đổi súng,196,948,48,48
+ipad,08 Báo đòn · còn 1 HP,Nhảy,1194,938,68,68
+ipad,08 Báo đòn · còn 1 HP,Bắn,1270,938,68,68
+ipad,09 Nhận xung,Tạm dừng,1292,36,48,48
+ipad,09 Nhận xung,Trái,38,938,72,68
+ipad,09 Nhận xung,Phải,110,938,72,68
+ipad,09 Nhận xung,Đổi súng,196,948,48,48
+ipad,09 Nhận xung,Nhảy,1194,938,68,68
+ipad,09 Nhận xung,Bắn,1270,938,68,68
+ipad,10 Đến cổng,Tạm dừng,1292,36,48,48
+ipad,10 Đến cổng,Trái,38,938,72,68
+ipad,10 Đến cổng,Phải,110,938,72,68
+ipad,10 Đến cổng,Đổi súng,196,948,48,48
+ipad,10 Đến cổng,Tương tác,1132,948,48,48
+ipad,10 Đến cổng,Nhảy,1194,938,68,68
+ipad,10 Đến cổng,Bắn,1270,938,68,68
+ipad,11 Tạm dừng,Tiếp tục,117.6,427.0,442,62.4
+ipad,11 Tạm dừng,Thử lại,117.6,499.8,442,62.4
+ipad,11 Tạm dừng,Âm thanh,117.6,572.6,442,62.4
+ipad,11 Tạm dừng,Về bản đồ,117.6,645.4,442,62.4
+ipad,12 Âm thanh,Hiệu ứng,117.6,453.0,442,57.2
+ipad,12 Âm thanh,Âm nền,117.6,531.0,442,57.2
+ipad,12 Âm thanh,Tắt tất cả,117.6,609.0,215.8,62.4
+ipad,12 Âm thanh,Xong,343.8,609.0,215.8,62.4
+ipad,13 Âm thanh · đã tắt,Hiệu ứng,117.6,453.0,442,57.2
+ipad,13 Âm thanh · đã tắt,Âm nền,117.6,531.0,442,57.2
+ipad,13 Âm thanh · đã tắt,Bật lại,117.6,609.0,215.8,62.4
+ipad,13 Âm thanh · đã tắt,Xong,343.8,609.0,215.8,62.4
+ipad,14 Hết HP · có mốc,Hồi sinh tại mốc,117.6,516.7,442,62.4
+ipad,14 Hết HP · có mốc,Về bản đồ,117.6,589.5,442,62.4
+ipad,15 Hết HP · chưa có mốc,Thử lại từ đầu ải,117.6,516.7,442,62.4
+ipad,15 Hết HP · chưa có mốc,Về bản đồ,117.6,589.5,442,62.4
+ipad,16 Rời lượt,Ở lại,117.6,516.7,442,62.4
+ipad,16 Rời lượt,Rời lượt,117.6,589.5,442,62.4
+ipad,17 Nhận lõi lần đầu,Về bản đồ,703.6,575.8,348.4,62.4
+ipad,18 Thắng lại 1-5,Về bản đồ,703.6,575.8,348.4,62.4
+hep,01 Trang chính · lần đầu,Bắt đầu 1-1,48,243.5,268,48
+hep,01 Trang chính · lần đầu,Bản đồ,48,299.5,268,48
+hep,01 Trang chính · lần đầu,Âm thanh,48,355.5,268,48
+hep,02 Trang chính · có lượt dở,Tiếp tục 1-4,48,243.5,268,48
+hep,02 Trang chính · có lượt dở,Bản đồ,48,299.5,268,48
+hep,02 Trang chính · có lượt dở,Âm thanh,48,355.5,268,48
+hep,03 Trang chính · hết nội dung,Bản đồ,48,271.5,268,48
+hep,03 Trang chính · hết nội dung,Âm thanh,48,327.5,268,48
+hep,04 Bản đồ · chọn ải,1-2,112.4,235.6,66,60
+hep,04 Bản đồ · chọn ải,1-3,257,183.6,66,60
+hep,04 Bản đồ · chọn ải,1-4,385.8,255.9,66,60
+hep,04 Bản đồ · chọn ải,Trang chính,82,36,48,48
+hep,04 Bản đồ · chọn ải,Vào ải,408,394,140,48
+hep,05 Bản đồ · ải khóa,1-3,156.0,183.6,66,60
+hep,05 Bản đồ · ải khóa,1-4,284.8,255.9,66,60
+hep,05 Bản đồ · ải khóa,1-5,434,224.3,66,60
+hep,05 Bản đồ · ải khóa,Trang chính,82,36,48,48
+hep,06 Bản đồ · chơi lại,1-1,71.0,172.3,66,60
+hep,06 Bản đồ · chơi lại,1-2,208.8,235.6,66,60
+hep,06 Bản đồ · chơi lại,1-3,353.5,183.6,66,60
+hep,06 Bản đồ · chơi lại,1-4,482.3,255.9,66,60
+hep,06 Bản đồ · chơi lại,Trang chính,82,36,48,48
+hep,06 Bản đồ · chơi lại,Chơi lại,408,394,140,48
+hep,07 Trong ải · chạy và bắn,Tạm dừng,496,64,48,48
+hep,07 Trong ải · chạy và bắn,Trái,38,392,72,68
+hep,07 Trong ải · chạy và bắn,Phải,110,392,72,68
+hep,07 Trong ải · chạy và bắn,Đổi súng,196,402,48,48
+hep,07 Trong ải · chạy và bắn,Nhảy,398,392,68,68
+hep,07 Trong ải · chạy và bắn,Bắn,474,392,68,68
+hep,08 Báo đòn · còn 1 HP,Tạm dừng,496,64,48,48
+hep,08 Báo đòn · còn 1 HP,Trái,38,392,72,68
+hep,08 Báo đòn · còn 1 HP,Phải,110,392,72,68
+hep,08 Báo đòn · còn 1 HP,Đổi súng,196,402,48,48
+hep,08 Báo đòn · còn 1 HP,Nhảy,398,392,68,68
+hep,08 Báo đòn · còn 1 HP,Bắn,474,392,68,68
+hep,09 Nhận xung,Tạm dừng,496,64,48,48
+hep,09 Nhận xung,Trái,38,392,72,68
+hep,09 Nhận xung,Phải,110,392,72,68
+hep,09 Nhận xung,Đổi súng,196,402,48,48
+hep,09 Nhận xung,Nhảy,398,392,68,68
+hep,09 Nhận xung,Bắn,474,392,68,68
+hep,10 Đến cổng,Tạm dừng,496,64,48,48
+hep,10 Đến cổng,Trái,38,392,72,68
+hep,10 Đến cổng,Phải,110,392,72,68
+hep,10 Đến cổng,Đổi súng,196,402,48,48
+hep,10 Đến cổng,Tương tác,336,402,48,48
+hep,10 Đến cổng,Nhảy,398,392,68,68
+hep,10 Đến cổng,Bắn,474,392,68,68
+hep,11 Tạm dừng,Tiếp tục,48,175,268,48
+hep,11 Tạm dừng,Thử lại,48,231,268,48
+hep,11 Tạm dừng,Âm thanh,48,287,268,48
+hep,11 Tạm dừng,Về bản đồ,48,343,268,48
+hep,12 Âm thanh,Hiệu ứng,48,195,268,44
+hep,12 Âm thanh,Âm nền,48,255,268,44
+hep,12 Âm thanh,Tắt tất cả,48,315,130,48
+hep,12 Âm thanh,Xong,186,315,130,48
+hep,13 Âm thanh · đã tắt,Hiệu ứng,48,195,268,44
+hep,13 Âm thanh · đã tắt,Âm nền,48,255,268,44
+hep,13 Âm thanh · đã tắt,Bật lại,48,315,130,48
+hep,13 Âm thanh · đã tắt,Xong,186,315,130,48
+hep,14 Hết HP · có mốc,Hồi sinh tại mốc,48,244,268,48
+hep,14 Hết HP · có mốc,Về bản đồ,48,300,268,48
+hep,15 Hết HP · chưa có mốc,Thử lại từ đầu ải,48,244,268,48
+hep,15 Hết HP · chưa có mốc,Về bản đồ,48,300,268,48
+hep,16 Rời lượt,Ở lại,48,244,268,48
+hep,16 Rời lượt,Rời lượt,48,300,268,48
+hep,17 Nhận lõi lần đầu,Về bản đồ,156,290,268,48
+hep,18 Thắng lại 1-5,Về bản đồ,156,290,268,48

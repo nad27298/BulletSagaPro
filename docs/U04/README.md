@@ -1,6 +1,6 @@
 # U04 · Hai ngón cái và HUD
 
-**Bản 01 · Chờ duyệt.** Đề xuất chia điều khiển thành hai cụm dưới, để hở giữa màn hình. Ngón phải giữ **Bắn**, trượt **sang trái vào Nhảy** để bật lên mà vẫn bắn. Đổi hướng trượt so với hai nút xếp dọc ở F08 giúp giữ tay thấp. Đổi lại cần chừa chỗ dưới chân và kiểm tra tầm với ngang.
+**Bản 01 · Đã duyệt** — [Quyết định](../GAME_DESIGN.md#hai-ngón-cái). Đề xuất chia điều khiển thành hai cụm dưới, để hở giữa màn hình. Ngón phải giữ **Bắn**, trượt **sang trái vào Nhảy** để bật lên mà vẫn bắn. Đổi hướng trượt so với hai nút xếp dọc ở F08 giúp giữ tay thấp. Đổi lại cần chừa chỗ dưới chân và kiểm tra tầm với ngang.
 
 ## Ba khung duyệt
 
@@ -55,4 +55,4 @@ Tọa độ tính bằng pt từ góc trên trái. Trên ảnh xuất, 1 px ứn
 - **Khung nhìn.** Ở sàn thấp, F08 dành 2/12 chiều cao cho phần dưới chân. Để chừa 124 pt từ chân đến đáy, các ảnh thử dịch cảnh lên phần còn thiếu. Nếu chỉ thay nút, sàn iPhone ở y ≈ 335 vẫn nằm trong vùng tay. Cách dịch thử cắt bớt phía trên khoảng 1,7 ô trên iPhone và 1,1 ô trên iPad hẹp. Cần kiểm tra đỉnh nhảy ở bậc cao nhất trước khi chốt camera. Chưa đề xuất áp dụng độ dịch cố định cho mọi trạng thái.
 - **Giới hạn.** Đây là kiểm tra hình học trên ảnh tĩnh, chưa đo tay thật, độ lệch khi trượt hoặc vật cản quanh mép máy. Ngón có thể chạm lệch tâm. Nếu tâm lệch lên 30 pt, phần dư ở hai biên gần như hết. Tại T02 kiểm tra lại đạn và cảnh báo khi chiến đấu. Không coi kết quả trên các ảnh này là bảo đảm cho mọi khung hình.
 
-**Xin duyệt** vị trí các cụm, hướng trượt ngang và nguyên tắc giữ khoảng trống giữa hai tay. Phương án căn camera còn cần đối chiếu khi chuyển động. Chưa thay đổi game.
+**Đã duyệt** vị trí các cụm, hướng trượt ngang và nguyên tắc giữ khoảng trống giữa hai tay. Phương án căn camera còn cần đối chiếu khi chuyển động. Chưa thay đổi game.

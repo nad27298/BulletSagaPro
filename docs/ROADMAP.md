@@ -166,6 +166,7 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 | U06 | Hệ thống UI | Có bảng thành phần dùng chung cho HUD và menu với màu theo chức năng, kiểu chữ tiếng Việt, biểu tượng, khoảng cách, kích thước vùng chạm và trạng thái thường, nhấn, chọn, vô hiệu hóa. Cảnh báo vẫn hiểu được khi tắt tiếng hoặc khó phân biệt màu |
 | U07 | Quy trình hình ảnh và chuyển động | Minh họa một ví dụ từ bản gốc đến sprite, atlas và hiệu ứng. Ghi tỉ lệ, điểm neo, tên file, cách xuất, nhịp frame, thời điểm phát và kết thúc. Dùng chuỗi hình chạy → nhảy → đáp kèm lớp chớp nòng riêng để kiểm tra chân, nòng súng và độ rõ của cảnh báo |
 | U08 | Duyệt bộ mockup | Trình bày mockup hoàn chỉnh theo U03–U07 ở kích thước hiển thị thực trên iPhone và iPad, gồm cảnh chơi có HUD, các màn hình U05 và đoạn chuyển động mẫu. Ghi phiên bản, phản hồi, điểm đã sửa và quyết định duyệt của chủ dự án |
+| U09 | Rà soát độc lập · xong | Chủ dự án đã duyệt năm quyết định trong [U09](U09/README.md#năm-quyết-định-đã-duyệt), ghi vào GAME_DESIGN, ARCHITECTURE và các bảng dưới. Chưa sửa mã |
 
 **Quy tắc thiết kế**
 
@@ -173,21 +174,23 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 - Đối chiếu [Hai ngón cái](GAME_DESIGN.md#hai-ngón-cái) và [Vòng đời và hiển thị](ARCHITECTURE.md#vòng-đời-và-hiển-thị). Giữ vùng chạm tối thiểu 44 × 44 pt trong safe area, HUD cố định khi camera di chuyển. Kiểm tra cả khi cửa sổ iPad đổi kích thước.
 - Lưu quyết định đã duyệt và liên kết tới bản thiết kế trong `GAME_DESIGN.md`. Tại T02, đối chiếu giả định về chiến đấu với phòng chơi thật. Muốn đổi phần đã duyệt, ghi vấn đề và phạm vi ảnh hưởng trước khi sửa.
 
-**Điểm dừng** — Chỉ chuyển sang C01 khi chủ dự án duyệt U08. Nếu còn yêu cầu sửa, giữ U08 ở trạng thái chờ duyệt. Giai đoạn này chỉ làm nghiên cứu và thiết kế. Việc triển khai UI chính thức cần yêu cầu riêng, còn hiệu ứng và bộ hình trong game vẫn theo các mã FX và ART bên dưới.
+**Điểm dừng** — U08 và U09 đã duyệt, có thể lập kế hoạch C01. Giai đoạn này chỉ làm nghiên cứu và thiết kế. HUD và menu triển khai theo HUD01, UI01 và W04, hiệu ứng và bộ hình trong game theo các mã FX và ART bên dưới. Mỗi mã cần yêu cầu triển khai riêng.
 
 ## Prototype · một phòng
 
 | Mã | Việc duy nhất | Điểm dừng |
 |---|---|---|
-| C01 | Súng cơ bản | Giữ bắn đúng nhịp, trúng bia gần nhất, tường chắn đạn |
+| C01 | Súng cơ bản | Giữ bắn đúng nhịp, trúng bia gần nhất, tường chắn đạn, kể cả khi đứng sát tường |
 | FX01 | Hiệu ứng bắn dùng chung | Chớp nòng theo hướng súng, tự dọn khi kết thúc. Không thay sát thương |
 | C02 | Quái bò | Tuần tra, báo đòn, lao và nghỉ trong giới hạn phòng |
 | C03 | Máu quái | Nhận sát thương và bị loại đúng một lần |
 | C04 | Máu người chơi | Mất máu có thời gian miễn thương, hết máu chơi lại từ đầu phòng |
 | FX02 | Phản hồi trúng đòn | Người và quái cùng dùng hiệu ứng, không còn hiệu ứng cũ sau reset |
 | C05 | Công tắc và cửa | Bắn trúng mở cửa một lần. Bắn lại không đóng |
+| HUD01 | HUD và camera chừa chỗ cho tay | Bố trí nút U04, HP. Trượt ngang Bắn → Nhảy đúng, chân và mắt không bị nút che ở hai biên. Dùng hình khối, chưa cần sprite |
 | T01 | Ghép phòng thử | Chơi hết [phòng mẫu](GAME_DESIGN.md#phòng-thử-đầu-tiên) rồi reset. Chưa save hoặc chuyển ải |
 | T02 | Đánh giá prototype | Ghi kết quả thử hai ngón, nhảy khoảng 3 ô, hiểu công tắc và lỗi cần sửa. Thiếu dữ liệu máy thì ghi chờ thử |
+| ART01 | Bộ hình mẫu khu 01 | Một đoạn sàn và nhân vật đứng đủ rõ, đủ nhanh ở lưới 32 px/ô trên máy thật. Xác minh quyền dùng hình trước khi đưa vào app |
 
 ## Hệ thống dùng chung cho MVP
 
@@ -197,6 +200,7 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 | W01 | Đọc một map | Dựng lại phòng từ dữ liệu. Báo được lỗi spawn hoặc ID sai |
 | W02 | Tiến trình | Qua ải mở ải kế. Nhận nâng cấp theo ID một lần, chơi lại không cộng dồn. Chỉ boss cuối khu mở khu kế |
 | W03 | Cổng chuyển ải | Hai phòng mẫu nối được, chạm liên tiếp chỉ chuyển một lần. Đích lỗi giữ phòng cũ |
+| UI01 | Cột menu dùng chung | Áp dụng cho Trang chính, Tạm dừng, Hết HP, Rời lượt và Âm thanh. Đi đủ đường quay lại của U05 bằng dữ liệu mẫu |
 | W04 | Bản đồ | Chọn lại ải đã mở, khu bị khóa vẫn hiện, khu chưa phát hành ẩn. Dùng dữ liệu mẫu để kiểm tra đủ ba trạng thái |
 | W05 | Checkpoint | Chết ở ải dài hồi sinh đúng mốc. Chơi lại hoặc đổi ải xóa mốc của lượt cũ |
 | W06 | Lưu và tiếp tục | Dùng dữ liệu mẫu kiểm tra mở lại app giữ cả vũ khí nhặt giữa ải và nâng cấp, tính đúng HP tối đa. Không lưu node |
@@ -211,7 +215,6 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 | Mã | Việc duy nhất | Điểm dừng |
 |---|---|---|
 | A01 | Thiết kế khu 01 | Chốt chủ đề, bộ tile, quái, nhịp chơi và phần thưởng cho [5 ải](GAME_DESIGN.md#phạm-vi-nội-dung). Chỉ lên ý tưởng cho phần sau |
-| ART01 | Bộ hình mẫu khu 01 | Một đoạn sàn và nhân vật đứng đủ rõ trên màn hình đích |
 | ART02 | Animation di chuyển | Đứng, chạy, nhảy và rơi không trượt chân khi chuyển trạng thái |
 | A01-S01 | Dựng 1-1 | Tái dùng phòng thử, bắn mở cổng và ghi hoàn thành |
 | A01-S02 | Dựng 1-2 | Qua nhóm quái mới mở cửa, quay lại từ bản đồ được |

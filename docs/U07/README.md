@@ -1,6 +1,6 @@
 # U07 · Từ bản vẽ đến chuyển động
 
-**Bản 01 · Chờ duyệt.** Đề xuất sáu dáng chạy ở 12 hình/giây, một dáng lên, một dáng rơi và 100 ms khuỵu khi đáp. Chớp nòng có đồng hồ riêng. Dáng đứng cuối chỉ để so chân sau khi đáp.
+**Bản 01 · Đã duyệt, khung hình và nhịp chạy được [U09](../U09/README.md) thay** — [Quyết định](../GAME_DESIGN.md#hình-và-tiếng). Đề xuất sáu dáng chạy ở 12 hình/giây, một dáng lên, một dáng rơi và 100 ms khuỵu khi đáp. Chớp nòng có đồng hồ riêng. Dáng đứng cuối chỉ để so chân sau khi đáp.
 
 [Clip 3 giây, 60 fps](demo.mp4) · [Bản gốc, PNG rời, atlas và hai bảng CSV](source.zip) · [Bảng phóng to](quy-trinh.png)
 

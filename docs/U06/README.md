@@ -1,6 +1,6 @@
 # U06 · Hệ thống UI dùng chung
 
-**Bản 01 · Chờ duyệt** — [PDF bốn trang](he-thong-ui.pdf) · [Màu và chữ](mau-1.png) · [HUD](mau-2.png) · [Trạng thái](mau-3.png) · [Cảnh báo](mau-4.png)
+**Bản 01 · Đã duyệt, phần nhìn được [U09](../U09/README.md) thay** — [Quyết định](../GAME_DESIGN.md#hệ-thống-ui-dùng-chung) · [PDF bốn trang](he-thong-ui.pdf) · [Màu và chữ](mau-1.png) · [HUD](mau-2.png) · [Trạng thái](mau-3.png) · [Cảnh báo](mau-4.png)
 
 Bộ mẫu dựa trên [A3 nhỏ](../U03/a3-nho.png), [bố trí U04](../U04/README.md) và [luồng U05](../U05/README.md). Giữ các quyết định trong [thiết kế](../GAME_DESIGN.md). Chữ, cách nhấn nút, ký hiệu chọn và diễn biến cảnh báo dưới đây là đề xuất U06. Hình nền dùng lại nguyên mẫu nên có thể thấy kiểu nút cũ. Xem các mẫu tách riêng để duyệt trạng thái mới.
 
@@ -45,4 +45,4 @@ Mọi vùng chạm nằm trong safe area, tối thiểu 44 × 44 pt. Khi camera 
 - Điện bật dùng dây liền sáng và lõi vuông đặc. Điện tắt giữ vỏ, lõi rỗng. Người chơi có thể phân biệt rơ-le với cảnh báo nhờ hình học.
 - Mẫu đơn sắc minh họa khả năng phân biệt bằng hình. Chưa mô phỏng từng dạng rối loạn sắc giác, chưa thử người dùng hoặc chạy game. Tại T02 cần kiểm tra thời gian báo đòn khi tắt tiếng và có chớp nòng. Tại U08 cần đối chiếu kích thước thật, dấu tiếng Việt và cửa sổ iPad.
 
-**Xin duyệt** bộ màu, chữ, khoảng cách, quy tắc trạng thái và cảnh báo trong bốn trang. Thời lượng hiệu ứng và thay đổi camera vẫn để mở.
+**Đã duyệt** bộ màu, chữ, khoảng cách, quy tắc trạng thái và cảnh báo trong bốn trang. Thời lượng hiệu ứng và thay đổi camera vẫn để mở.

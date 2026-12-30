@@ -1,6 +1,8 @@
 # U03 · Hướng mỹ thuật khu 01
 
-**Bản 01 · Chờ duyệt.** Đề xuất **A — Trạm thủy điện phủ rêu**, với gờ sàn liền nét như B. Bánh tua-bin và nước rò cho thấy công năng cũ của trạm. Một đường điện hổ phách chạy qua lớp thép ẩm có thể dẫn mắt từ công tắc tới cổng trong ải 1-1. Đó cũng là lý do nên dành màu này cho phần có thể bật điện.
+**Đã duyệt [A3, bản nhân vật nhỏ hơn](a3-nho.png)** — [Quyết định](../GAME_DESIGN.md#hình-và-tiếng). Phần dưới giữ nội dung lúc trình duyệt.
+
+**Bản 01.** Đề xuất **A — Trạm thủy điện phủ rêu**, với gờ sàn liền nét như B. Bánh tua-bin và nước rò cho thấy công năng cũ của trạm. Một đường điện hổ phách chạy qua lớp thép ẩm có thể dẫn mắt từ công tắc tới cổng trong ải 1-1. Đó cũng là lý do nên dành màu này cho phần có thể bật điện.
 
 ## Ba cách thể hiện cùng phòng F08
 
@@ -40,9 +42,9 @@ Cả ba dùng [ảnh F08 trên iPhone](../U01/phone.png) làm mẫu. Nhìn từ 
 - Các tư thế minh họa chưa phải sprite đồng bộ điểm neo. Khi vẽ thật cần giữ neo giữa chân, kiểm tra điểm nòng riêng, làm rõ đế giày lúc đáp. Chưa xác nhận cảnh báo đủ rõ giữa đạn và chớp nòng cho đến T02.
 - Nguồn hình là ảnh F08 của dự án và OpenAI ImageGen tích hợp. Ảnh so sánh dùng F08, bảng mẫu dùng thêm hàng A. Chỉ dùng để duyệt nội bộ. Chưa xác minh điều kiện phân phối riêng cho hai ảnh. Không nhập vào app hay dùng trực tiếp làm atlas.
 
-**Quyết định cần duyệt** — Chọn A theo bảng mẫu và các chỉnh sửa nêu trên, chọn B hoặc C để phát triển lại bảng mẫu, hoặc ghi rõ phần muốn sửa. Chưa cập nhật thiết kế gốc.
+**Quyết định** — Đã chọn hướng A, bản A3 với nhân vật nhỏ hơn. B và C không chọn.
 
-## A2 · Trạm phủ rêu với nét pixel mịn hơn · Chờ duyệt
+## A2 · Trạm phủ rêu với nét pixel mịn hơn · Không chọn, phát triển tiếp thành A3
 
 ![A2 với thép xanh đậm, rêu tươi và ánh sáng qua mái trạm](a2.png)
 
@@ -52,7 +54,7 @@ Giữ cảnh và nhân vật A. Thay các đốm gỉ nhỏ bằng mảng thép 
 
 Nguồn A2 là OpenAI ImageGen tích hợp, dùng bang-mau.png và ảnh F08 của dự án. Cùng giới hạn sử dụng như bản 01.
 
-## A3 · Nắng qua mái trạm · Chờ duyệt
+## A3 · Nắng qua mái trạm · Đã duyệt bản nhỏ hơn
 
 ![A3 với nắng vàng trên nền xanh lạnh](a3.png)
 

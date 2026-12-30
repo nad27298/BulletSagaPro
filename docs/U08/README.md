@@ -1,6 +1,6 @@
 # U08 · Duyệt bộ mockup
 
-**Bản 01 · Chờ chủ dự án duyệt.** [Tổng quan 12 màn](tong-quan.png) · [So sánh che khuất](che-khuat.png) · [Tọa độ vùng chạm theo pt](vung-cham.csv)
+**Bản 01 · Đã duyệt, phần nhìn được [U09](../U09/README.md) thay** — [Quyết định](../GAME_DESIGN.md#bộ-mockup-u08--bản-01-đã-duyệt). [Tổng quan 12 màn](tong-quan.png) · [So sánh che khuất](che-khuat.png) · [Tọa độ vùng chạm theo pt](vung-cham.csv)
 
 ## Xem ở kích thước gốc
 
@@ -47,6 +47,6 @@ Gốc trên trái. Khung trắng là safe area giả định theo U04, vùng đ�
 
 | Bản | Phản hồi chủ dự án | Điều chỉnh | Quyết định |
 |---|---|---|---|
-| 01 | Chưa có phản hồi U08 | Ghép U03–U07, chỉnh thông báo ở khung hẹp sau khi đo | Chờ duyệt |
+| 01 | Không yêu cầu sửa thêm | Ghép U03–U07, chỉnh thông báo ở khung hẹp sau khi đo | Đã duyệt |
 
-Cần duyệt độ rõ của HUD và chữ, khoảng trống hai tay, luồng 12 màn và chuyển động. Khả năng với tay, độ trượt chân và cảnh báo khi địch áp sát cần kiểm tra khi chơi. Chưa thử máy thật. Chưa sang C01.
+Khả năng với tay, độ trượt chân và cảnh báo khi địch áp sát cần kiểm tra khi chơi. Chưa thử máy thật.

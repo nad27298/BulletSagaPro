@@ -34,7 +34,9 @@ Trạng thái hiện tại nằm ở [App](../BulletSagaPro/BulletSagaProApp.swi
 - iPhone chỉ hỗ trợ ngang trái/phải. iPad giữ bốn hướng. Khi cửa sổ vuông hoặc dọc, chặn chơi và hướng dẫn xoay máy hoặc mở rộng cửa sổ.
 - Lượt mới tự bắt đầu đúng một lần khi active và khung rộng hơn cao. Khi đang chơi mà mất active, mất khung hợp lệ hoặc người chơi bấm Tạm dừng, xóa input, dừng mô phỏng, âm thanh và hiệu ứng. Khi active và khung hợp lệ trở lại, chờ người chơi bấm Tiếp tục. Khi tiếp tục, đặt lại mốc thời gian và phần dư. Nút tiếp tục thuộc SwiftUI để vẫn nhận được chạm khi SpriteView dừng.
 - Bật [đa chạm](https://developer.apple.com/documentation/uikit/uiview/ismultipletouchenabled) trên SKView lúc scene gắn vào view. Theo dõi từng touch, xử lý cả ended và cancelled. Nút chơi thuộc cùng scene, không để lớp SwiftUI trong suốt chặn input. Giữ HUD tần suất cao trong SpriteKit.
-- Thử `.resizeFill`, cập nhật camera và vùng chạm khi kích thước hoặc safe area thay đổi. SwiftUI truyền vùng an toàn theo hệ tọa độ của view, chuyển sang hệ HUD một lần. World dùng 16 đơn vị/ô. Camera thấy khoảng 12 ô dọc ở landscape, mở rộng chiều ngang theo tỉ lệ thật. HUD gắn camera, dùng thẳng đơn vị pt vì con của camera không chịu scale của camera.
+- Thử `.resizeFill`, cập nhật camera và vùng chạm khi kích thước hoặc safe area thay đổi. SwiftUI truyền vùng an toàn theo hệ tọa độ của view, chuyển sang hệ HUD một lần. World dùng 16 đơn vị/ô. Camera thấy khoảng 12 ô dọc ở landscape, mở rộng chiều ngang theo tỉ lệ thật. Ở ART01, thử 11,5–13 ô để mỗi pixel hình khớp số nguyên pixel màn hình rồi mới chốt. HUD gắn camera, dùng thẳng đơn vị pt vì con của camera không chịu scale của camera.
+- **Camera chừa chỗ cho tay · U09 đã duyệt, làm ở HUD01.** Khoảng từ chân tới đáy khung là số lớn hơn giữa 2 ô và 124 pt đổi ra ô. Áp dụng cho cả điểm nhìn trong `CameraFollow` và giới hạn dưới của phòng, vẽ thêm thân sàn dưới y = 0. Cảnh nâng khoảng 1,7 ô trên iPhone, 1,1 ô trên iPad hẹp và 0 trên iPad rộng. Kiểm tra lại trần và đỉnh nhảy ở bậc cao nhất.
+- Menu và bản đồ ở SwiftUI, dùng `Shape` vát góc, `fontWidth` và ảnh nền. Một cột menu chung cho Trang chính, Tạm dừng, Âm thanh, Hết HP và Rời lượt.
 - Camera có vùng chết ngang ±1,5 ô, nhìn trước 2 ô theo hướng chạy, ít bám theo cú nhảy ngắn. Giới hạn theo nửa khung nhìn. Căn giữa khi map nhỏ hơn viewport. Thử lọc nearest và căn pixel tại bước vẽ, không làm tròn tọa độ mô phỏng.
 
 ## Một frame
@@ -43,9 +45,15 @@ Theo [chu trình SpriteKit](https://developer.apple.com/documentation/spritekit/
 
 1. Nhận trạng thái giữ và hàng đợi ngắn cho lần nhấn. Frame đầu chỉ đặt mốc. Tích lũy chênh lệch thời gian, chạy bước 1/60 s, tối đa 4 bước/frame. Bỏ thời gian quá hạn khi giật dài. Chênh lệch lệch dưới 1 ms so với 1/60 s được làm tròn thành một bước để tránh xen kẽ 0 và 2 bước. Không làm mất lần chạm ở frame có 0 bước hoặc dùng lặp khi có nhiều bước.
 2. Mỗi bước xử lý hướng, nhảy, trọng lực và chuyển động theo từng trục. Kiểm tra các mặt vật cản đi qua từ vị trí cũ đến mới. Chặn ở mặt gần nhất, xóa vận tốc theo pháp tuyến. Chỉ nhận đứng đất khi đáp xuống hoặc có mặt đỡ. Hoãn dốc, bục động và sàn xuyên một chiều.
-3. Cập nhật quái theo tuần tra → báo đòn → tấn công → hồi. Bắn bằng đoạn thẳng tới giao điểm gần nhất trong tầm. Tường chặn trước mục tiêu, kiểm tra đường nhìn cả khi có trợ ngắm. Đạn chậm của địch kiểm tra đoạn di chuyển mỗi bước. Tính cooldown theo giây mô phỏng.
+3. Cập nhật quái theo tuần tra → báo đòn → tấn công → hồi. Bắn bằng đoạn thẳng từ `position.x`, cao 13 đơn vị trên chân, tới giao điểm gần nhất trong tầm. Tầm tính từ điểm này, không phụ thuộc dáng hay nòng. Tường chặn trước mục tiêu, kiểm tra đường nhìn cả khi có trợ ngắm. Đạn chậm của địch kiểm tra đoạn di chuyển mỗi bước. Tính cooldown theo giây mô phỏng.
 4. Áp sát thương, loại quái chết, xử lý nhặt đồ và tương tác. Ưu tiên hồi sinh nếu chết cùng bước với chạm cổng. Một ID chỉ nhận thưởng một lần. Dừng các bước còn lại khi rời trạng thái chơi.
-5. Đồng bộ node, camera, HUD, phát hiệu ứng một lần theo sự kiện. Chỉ báo SwiftUI khi menu hoặc trạng thái phiên đổi. Tách hàm khi có hành vi thực, tránh biến scene thành nơi chứa mọi luật.
+5. Đồng bộ node, camera, HUD, phát hiệu ứng một lần theo sự kiện. Chớp và tia sáng vẽ từ nòng tới điểm trúng. Chỉ báo SwiftUI khi menu hoặc trạng thái phiên đổi. Tách hàm khi có hành vi thực, tránh biến scene thành nơi chứa mọi luật.
+
+### Lớp hình · U09 đã duyệt
+
+- World giữ 16 đơn vị/ô. Sprite 32 px/ô đặt kích thước node bằng nửa số pixel, nền 16 px/ô đặt bằng số pixel. Cả hai lọc nearest.
+- Nhân vật gồm node thân và node súng con, neo theo bảng dáng trong [source.zip](U09/source.zip). Khung chạy lấy từ quãng đường đã đi, không dùng SKAction lặp theo thời gian.
+- Tối đa ba lớp trong suốt phủ toàn màn. Đo ở ART01, bỏ tia nắng động trước nếu vượt 16,7 ms/frame.
 
 ## Khu vực và ải
 
