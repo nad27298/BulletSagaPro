@@ -4,14 +4,18 @@ final class GameScene: SKScene {
     private static let tileSize: CGFloat = 16
     static let roomSize = CGSize(width: 16 * tileSize, height: 12 * tileSize)
     private static let groundHeight = 2 * tileSize
-    private static let walls = [
+    // Sàn, hai tường, bục và khối treo của phòng thử tạm.
+    private static let solids = [
+        CGRect(x: 0, y: 0, width: roomSize.width, height: groundHeight),
         CGRect(x: 0, y: groundHeight, width: tileSize, height: roomSize.height - groundHeight),
         CGRect(
             x: roomSize.width - tileSize,
             y: groundHeight,
             width: tileSize,
             height: roomSize.height - groundHeight
-        )
+        ),
+        CGRect(x: 6 * tileSize, y: groundHeight, width: 4 * tileSize, height: 2 * tileSize),
+        CGRect(x: 12 * tileSize, y: 5 * tileSize, width: 3 * tileSize, height: tileSize)
     ]
     static let fixedStep: TimeInterval = 1.0 / 60
     private static let maxStepsPerFrame = 4
@@ -53,6 +57,7 @@ final class GameScene: SKScene {
             frameDelta = 0
             accumulatedTime = 0
             input.reset()
+            playerBody.clearBufferedJump()
             lastCommand = GameInput.Command()
             updateInputDisplay()
             isPaused = !isRunning
@@ -146,7 +151,8 @@ final class GameScene: SKScene {
         }
         playerBody.step(
             direction: lastCommand.direction,
-            walls: Self.walls,
+            jumpPressed: lastCommand.jumpPressed,
+            solids: Self.solids,
             deltaTime: CGFloat(Self.fixedStep)
         )
     }
@@ -255,8 +261,7 @@ final class GameScene: SKScene {
         backgroundColor = SKColor(red: 0.08, green: 0.11, blue: 0.15, alpha: 1)
         addChild(world)
 
-        let ground = CGRect(x: 0, y: 0, width: Self.roomSize.width, height: Self.groundHeight)
-        for rect in [ground] + Self.walls {
+        for rect in Self.solids {
             world.addChild(Self.makeBlock(rect))
         }
 

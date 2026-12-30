@@ -19,7 +19,7 @@
 | F04 | Bước mô phỏng · xong | Thời gian tiến theo bước cố định, giới hạn khi giật và reset mốc khi resume |
 | F05 | Nhận đa chạm · xong | Hiển thị trạng thái trái/phải, nhảy và bắn. Hủy chạm hoặc pause không giữ lệnh cũ |
 | F06 | Chạy và va chạm ngang · xong | Đổi hướng, nhả để dừng, không xuyên tường |
-| F07 | Nhảy và tiếp đất | Nhảy lên bục, rơi khỏi mép, chạm trần. Giữ nút không nhảy kép |
+| F07 | Nhảy và tiếp đất · xong | Nhảy lên bục, rơi khỏi mép, chạm trần. Giữ nút không nhảy kép |
 | F08 | Camera bám | Bám người chơi, dừng ở biên, HUD đứng yên |
 
 ## D02 · Kế hoạch triển khai khung chơi
@@ -129,6 +129,14 @@ Chủ dự án đã chốt F01. Theo dõi nền xám trong Preview và khi ép g
 - Build Debug trên Xcode 27.1, chạy bản gốc trên iPhone 17 Pro và iPad Pro 13-inch (M5) Simulator 26.4. Giữ nút vào hai tường thì nhân vật dừng sát mặt tường, mắt quay đúng hướng và giữ hướng khi dừng. Trên iPhone, trượt một ngón từ phải sang trái đổi hướng, pause rồi tiếp tục giữ nguyên vị trí.
 - Trên iPhone, sát tường trái nhân vật bị nút phải (bán trong suốt) che một phần.
 - Chưa thử cửa sổ iPad hẹp với bản này (khung hẹp hơn 4:3 sẽ cắt hai tường cho tới F08), máy thật và iOS 18.
+
+### Kết quả xác nhận F07
+
+- `PlayerBody` thêm trọng lực, nhảy và va chạm dọc theo bảng thông số. Khi bị chặn, vị trí gán thẳng vào mặt vật cản. Nhớ lệnh nhảy sớm 110 ms, cho nhảy 90 ms sau rời mép. Độ cao nhảy cố định, nhả nút sớm không nhảy thấp hơn.
+- `GameScene.solids` gồm sàn, hai tường, bục tạm x = 6…10, y = 2…4 và khối treo tạm x = 12…15, y = 5…6. Chủ dự án duyệt bố cục này. Pause giữ vị trí và vận tốc, xóa lệnh nhảy đang nhớ.
+- Bản sao tạm chạy trên máy Mac với bước 1/60 giây đều đạt: đỉnh nhảy 3,125 ô, chạm trần rồi rơi ngay, giữ nút 3 giây và trượt bắn → nhảy chỉ nhảy một lần, bấm giữa không trung không nhảy kép, 2 triệu bước ngẫu nhiên không xuyên vật cản. Do làm tròn theo bước, thực tế nhảy được tới bước thứ 5 sau rời mép (khoảng 83 ms) và nhớ lệnh bấm trước tối đa 6 bước (khoảng 100 ms).
+- Build Debug, chạy bản gốc trên iPhone 17 Pro và iPad Pro 13-inch (M5) Simulator 26.4. Cả hai: chạy và nhảy lên bục, rơi khỏi mép. Riêng iPhone: từ bục lên khối treo, chạm trần, giữ nút 2,5 giây, trượt bắn → nhảy, pause khi đang chạm trần rồi tiếp tục thì rơi xuống đất.
+- Chưa thử máy thật, iOS 18, cửa sổ iPad hẹp và cảm giác dung sai bằng tay.
 
 ### Điểm dừng
 
