@@ -11,7 +11,7 @@ Thế giới → khu vực → ải. Mỗi khu vực dự kiến 20–40 ải, c
 
 ### Luồng màn hình chính · U05 đã duyệt
 
-Bốn quyết định trong [bản 01](U05/README.md) áp dụng cho [sơ đồ và 12 bản phác](U05/luong-man-hinh.pdf).
+Bốn quyết định trong [bản 01](design/U05/README.md) áp dụng cho [sơ đồ và 12 bản phác](design/U05/luong-man-hinh.pdf).
 
 1. **Mở game** — Trang chính có một nút chính theo tiến trình. Lần đầu hiện **Bắt đầu 1-1**. Có lượt dở thì hiện **Tiếp tục** kèm mã ải. Khi đã hết nội dung và không còn lượt dở, hiện **Bản đồ**.
 2. **Rời lượt** — Từ Tạm dừng hoặc Hết HP, chọn **Về bản đồ** để mở xác nhận. **Rời lượt** bỏ mốc hồi sinh của lượt đó, giữ các ải đã mở và phần thưởng vĩnh viễn. **Ở lại** quay về màn vừa mở xác nhận.
@@ -67,7 +67,7 @@ Quan sát lần đầu không hướng dẫn. Nếu người chơi cứ bắn t�
 
 ## Hai ngón cái
 
-**U04 đã duyệt — [Bố trí HUD và điều khiển hai ngón](U04/README.md).** Thanh HP ở trên trái, Tạm dừng ở trên phải. Hai cụm nút nằm ngang ở hai góc dưới, để hở giữa hai tay cho người chơi nhìn điểm đáp. HUD đứng yên khi camera cuộn, bố trí lại theo kích thước cửa sổ và vùng an toàn. Tránh cụm điều khiển và tay nắm đổi cỡ cửa sổ iPad.
+**U04 đã duyệt — [Bố trí HUD và điều khiển hai ngón](design/U04/README.md).** Thanh HP ở trên trái, Tạm dừng ở trên phải. Hai cụm nút nằm ngang ở hai góc dưới, để hở giữa hai tay cho người chơi nhìn điểm đáp. HUD đứng yên khi camera cuộn, bố trí lại theo kích thước cửa sổ và vùng an toàn. Tránh cụm điều khiển và tay nắm đổi cỡ cửa sổ iPad.
 
 - **Cụm trái** — Từ trái sang phải là ◀, ▶ và Đổi súng. Ngón trái giữ hướng, trượt qua giữa hai nút để đổi chiều. Nhả về trung tính, giữ hướng nhìn cuối khi dừng.
 - **Cụm phải** — Từ trái sang phải là Tương tác, Nhảy và Bắn. Giữ Bắn để bắn liên thanh, trượt sang trái vào Nhảy để nhảy một lần và tiếp tục bắn đến khi nhả. Muốn trượt nhảy lần nữa, đưa ngón về Bắn rồi trượt lại. Chạm riêng Nhảy không tự bắn.
@@ -79,7 +79,7 @@ Quan sát lần đầu không hướng dẫn. Nếu người chơi cứ bắn t�
 
 ## Hệ thống UI dùng chung
 
-**U09 đã duyệt — [Hệ thống bản 02](U09/he-thong-ui.png) · [Mô tả HUD, menu và chuyển động](U09/README.md#thiết-kế-cải-tiến).** Thay phần nhìn của U06 và U08. Giữ bố trí U04, luồng U05 và các hành vi trong [U06](U06/README.md) không nêu khác dưới đây.
+**U09 đã duyệt — [Hệ thống bản 02](design/U09/he-thong-ui.png) · [Mô tả HUD, menu và chuyển động](design/U09/README.md#thiết-kế-cải-tiến).** Thay phần nhìn của U06 và U08. Giữ bố trí U04, luồng U05 và các hành vi trong [U06](design/U06/README.md) không nêu khác dưới đây.
 
 - **Màu** — Nền mực và thép. Men ngà cho nút chính, chữ và trạng thái nhấn. Ngọc chỉ dành cho người chơi: HP, mức âm, hồi xung. Hổ phách là điện: tương tác, đường đã nối, Bắn và xác nhận mất mốc. San hô chỉ dành cho địch.
 - **Chữ và hình khối** — Chữ hệ thống iOS, dạng nén cho tiêu đề và dạng hẹp cho nút, không thêm phông. Nút menu và bảng vát hai góc. Khoảng cách 4, 8, 12, 16, 24 pt.
@@ -87,14 +87,14 @@ Quan sát lần đầu không hướng dẫn. Nếu người chơi cứ bắn t�
 - **Menu và bản đồ** — Trang chính, Tạm dừng, Âm thanh, Hết HP và Rời lượt dùng chung một cột trái. Bản đồ là mặt cắt đập, đường điện sáng qua các ải đã xong. iPad hẹp cuộn ngang và đưa ải đang xem vào giữa. Tên “Công tắc” cho 1-1 và “Mini boss” cho 1-5 là chữ tạm.
 - **Vùng chạm** — Cặp hướng dùng vùng liền 144 × 68 pt. Nhảy và Bắn có mặt nút 60 × 60 pt, vùng chạm 68 × 68 pt, tâm cách 76 pt. Nút phụ 48 × 48 pt. Nút menu cao ít nhất 48 pt. Giữ mọi vùng chạm tối thiểu 44 × 44 pt trong safe area.
 - **Trạng thái** — Khi nhấn, mặt nút sáng và quầng lan 8 pt ra ngoài đầu ngón. Ải đang xem có khung ngắm, ải đã qua có nền hổ phách và dấu ✓, ải khóa có ổ khóa và đường nối nét đứt. Ải khóa vẫn cho xem điều kiện, chỉ vô hiệu hóa nút vào ải. Âm lượng gồm mười vạch, vùng chạm cao 44 pt. Khi tắt tất cả âm thanh, khóa dãy vạch và giữ mức cũ để bật lại.
-- **Cảnh báo** — [Tam giác có dấu !](U06/mau-4.png) hiện ngay từ đầu, sau đó các tia mở ra rồi thu vào. Khi giảm chuyển động, giữ hình và thay đổi độ dày viền. Ưu tiên cảnh báo hơn thông báo thưởng. Giữ rõ mắt, nòng súng và điểm đáp. Kiểm chứng thời gian báo đòn khi tắt tiếng và có chớp nòng tại T02.
+- **Cảnh báo** — [Tam giác có dấu !](design/U06/mau-4.png) hiện ngay từ đầu, sau đó các tia mở ra rồi thu vào. Khi giảm chuyển động, giữ hình và thay đổi độ dày viền. Ưu tiên cảnh báo hơn thông báo thưởng. Giữ rõ mắt, nòng súng và điểm đáp. Kiểm chứng thời gian báo đòn khi tắt tiếng và có chớp nòng tại T02.
 
 ### Bộ mockup U08 · Bản 01 đã duyệt
 
-Chủ dự án duyệt [bộ mockup U08](U08/README.md) gồm HUD, [12 màn U05](U08/tong-quan.png), các trạng thái bổ sung và chuyển động U07. Phần nhìn đã được U09 thay. Khi triển khai, đối chiếu ba bản U09 [iPhone](U09/iphone.pdf), [iPad toàn màn hình](U09/ipad.pdf) và [iPad hẹp](U09/hep.pdf). [Khung vuông U08](U08/vuong.png) giữ nội dung, đổi kiểu theo cột trái.
+Chủ dự án duyệt [bộ mockup U08](design/U08/README.md) gồm HUD, [12 màn U05](design/U08/tong-quan.png), các trạng thái bổ sung và chuyển động U07. Phần nhìn đã được U09 thay. Khi triển khai, đối chiếu ba bản U09 [iPhone](design/U09/iphone.pdf), [iPad toàn màn hình](design/U09/ipad.pdf) và [iPad hẹp](design/U09/hep.pdf). [Khung vuông U08](design/U08/vuong.png) giữ nội dung, đổi kiểu theo cột trái.
 
-- Ở cửa sổ 580 × 486 pt, thông báo nhận xung phải [tránh mũ ở đỉnh cú nhảy](U08/hep-dinh.png). Khi đổi cỡ, giữ thông báo dưới HP và tránh che nhân vật hoặc cảnh báo đòn.
-- [Kết quả đo](U08/che-khuat.png) dựa trên vùng an toàn và kích thước ngón tay giả định. Cần thử tầm với, che khuất và đổi cỡ liên tục trên thiết bị thật.
+- Ở cửa sổ 580 × 486 pt, thông báo nhận xung phải [tránh mũ ở đỉnh cú nhảy](design/U08/hep-dinh.png). Khi đổi cỡ, giữ thông báo dưới HP và tránh che nhân vật hoặc cảnh báo đòn.
+- [Kết quả đo](design/U08/che-khuat.png) dựa trên vùng an toàn và kích thước ngón tay giả định. Cần thử tầm với, che khuất và đổi cỡ liên tục trên thiết bị thật.
 
 ## Thông số khởi đầu
 
@@ -110,11 +110,11 @@ Chủ dự án duyệt [bộ mockup U08](U08/README.md) gồm HUD, [12 màn U05]
 
 ## Hình và tiếng
 
-- **U03 đã duyệt — [A3, bản nhân vật nhỏ hơn](U03/a3-nho.png).** Pixel art công nghiệp phủ rêu với nắng vàng xiên qua mái trạm thủy điện trên nền xanh lạnh. Tua-bin và thác nước lùi vào nền, gờ thép sáng liền nét giúp phân biệt mặt đáp với cạnh bên.
+- **U03 đã duyệt — [A3, bản nhân vật nhỏ hơn](design/U03/a3-nho.png).** Pixel art công nghiệp phủ rêu với nắng vàng xiên qua mái trạm thủy điện trên nền xanh lạnh. Tua-bin và thác nước lùi vào nền, gờ thép sáng liền nét giúp phân biệt mặt đáp với cạnh bên.
 - Nhân vật đội mũ ngà sọc xanh, có kính tối ánh xanh, giáp vai và ba lô tròn hai vạch pin. Giữ rõ hướng súng và khoảng hở giữa hai chân. Tỉ lệ nhân vật trong ảnh là mốc tham khảo thị giác, chưa chốt kích thước hiển thị trong game.
 - Giữ dây điện màu hổ phách nổi bật giữa các vùng phản sáng vàng. Đòn địch màu đỏ kèm hình tam giác và chuyển động. Dùng hình dạng và trạng thái sáng/tắt để vẫn hiểu khi tắt tiếng hoặc khó phân biệt màu.
-- **U09 đã duyệt — [Lưới, atlas và bước chân](U09/sprite.png)**, thay khung hình và nhịp chạy của [U07](U07/README.md). Lớp chơi 32 px/ô, nền xa 16 px/ô. Thân và súng là hai lớp riêng cả khi chạy game. Xuất PNG trong suốt 1×, giữ nguyên khung. Đóng atlas thân, súng và chớp nòng riêng.
-- Khung nhân vật 64 × 64 px chiếm 2 × 2 ô, gốc trên trái, neo chân (32, 64). Súng và nòng đặt theo bảng neo từng dáng trong [source.zip](U09/source.zip). Lật ngang thân, súng và chớp quanh trục qua chân khi quay trái. Hộp va chạm 16 × 26 đơn vị (1,0 × 1,625 ô), độc lập phần súng.
+- **U09 đã duyệt — [Lưới, atlas và bước chân](design/U09/sprite.png)**, thay khung hình và nhịp chạy của [U07](design/U07/README.md). Lớp chơi 32 px/ô, nền xa 16 px/ô. Thân và súng là hai lớp riêng cả khi chạy game. Xuất PNG trong suốt 1×, giữ nguyên khung. Đóng atlas thân, súng và chớp nòng riêng.
+- Khung nhân vật 64 × 64 px chiếm 2 × 2 ô, gốc trên trái, neo chân (32, 64). Súng và nòng đặt theo bảng neo từng dáng trong [source.zip](design/U09/source.zip). Lật ngang thân, súng và chớp quanh trục qua chân khi quay trái. Hộp va chạm 16 × 26 đơn vị (1,0 × 1,625 ô), độc lập phần súng.
 - Chạy 8 hình, đổi hình sau mỗi 0,31 ô đã đi, độc lập với mô phỏng. Lên và rơi mỗi pha 1 hình, đổi dáng ở đỉnh. Khi đáp, khuỵu 100 ms, không khóa điều khiển.
 - Tách giật súng và chớp nòng khỏi vòng chạy. Mỗi phát gắn neo (0, 11) của chớp 40 × 24 px vào nòng theo dáng hiện tại. Phát 3 hình lần lượt trong 1, 2, 1 nhịp ở 60 Hz rồi tắt. Giữ cảnh báo U06 rõ khi chớp trùng lúc đáp.
 - Sau khi phòng thử đạt yêu cầu, vẽ một tư thế và một đoạn sàn trong Aseprite. Kiểm tra kích thước thật trên iPhone trước khi làm bộ hình trong game, gồm 4 hình đứng. Sprite và nền mẫu U09 lấy từ A3 chỉ dùng để đối chiếu, chưa đưa vào app khi chưa xác minh quyền phân phối.

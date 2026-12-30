@@ -1,6 +1,6 @@
 # U08 · Duyệt bộ mockup
 
-**Bản 01 · Đã duyệt, phần nhìn được [U09](../U09/README.md) thay** — [Quyết định](../GAME_DESIGN.md#bộ-mockup-u08--bản-01-đã-duyệt). [Tổng quan 12 màn](tong-quan.png) · [So sánh che khuất](che-khuat.png) · [Tọa độ vùng chạm theo pt](vung-cham.csv)
+**Bản 01 · Đã duyệt, phần nhìn được [U09](../U09/README.md) thay** — [Quyết định](../../GAME_DESIGN.md#bộ-mockup-u08--bản-01-đã-duyệt). [Tổng quan 12 màn](tong-quan.png) · [So sánh che khuất](che-khuat.png) · [Tọa độ vùng chạm theo pt](vung-cham.csv)
 
 ## Xem ở kích thước gốc
 

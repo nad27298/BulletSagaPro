@@ -15,18 +15,18 @@
 
 ## Ranh giới và thư mục
 
-Tạo dần dưới [BulletSagaPro/](../BulletSagaPro/) khi có tính năng. Giữ entry point hiện tại. Không cần ECS, event bus, singleton toàn game, package nội bộ hay protocol cho từng lớp.
+Tạo dần dưới [BulletSagaPro/](../BulletSagaPro/) khi có tính năng. Trong `Game/`, chia theo tính năng: luật và hình của cùng một vật nằm chung folder, `Core/` giữ scene, input và camera. Core Data mẫu không còn dùng nằm ở `Legacy/`. Giữ entry point hiện tại. Không cần ECS, event bus, singleton toàn game, package nội bộ hay protocol cho từng lớp.
 
 | Vị trí dự kiến | Trách nhiệm |
 |---|---|
-| `ContentView.swift` | Giữ một `GameScene` ổn định bằng SwiftUI State cho mỗi lượt. Hiển thị SpriteView và lớp menu/pause. Chuyển trạng thái ứng dụng cho scene |
-| `Game/GameScene.swift` | Điều phối frame, world node, camera, nút chơi và ánh xạ touch. Dựng node một lần. Không tạo lại scene khi SwiftUI vẽ lại |
-| `Game/Player.swift`, sau đó `Game/Combat.swift` | Giá trị Swift cho vị trí, vận tốc, HP, thời gian chờ và quy tắc va chạm. Node chỉ thể hiện kết quả |
-| `World/` | Ban đầu một phòng khai báo trong Swift. Trước khi làm ải thứ hai, tách dữ liệu ải, kiểm tra liên kết và dựng node |
+| `App/ContentView.swift` | Giữ một `GameScene` ổn định bằng SwiftUI State cho mỗi lượt. Hiển thị SpriteView và lớp menu/pause. Chuyển trạng thái ứng dụng cho scene |
+| `Game/Core/GameScene.swift` | Điều phối frame, world node, camera, nút chơi và ánh xạ touch. Dựng node một lần. Không tạo lại scene khi SwiftUI vẽ lại |
+| `Game/Player/`, `Game/Combat/`, `Game/Enemies/` | Giá trị Swift cho vị trí, vận tốc, HP, thời gian chờ và quy tắc va chạm. Node chỉ thể hiện kết quả |
+| `Game/World/` | Ban đầu một phòng khai báo trong Swift. Trước khi làm ải thứ hai, tách dữ liệu ải, kiểm tra liên kết và dựng node |
 | `Resources/`, `Assets.xcassets/` | Map, âm thanh và atlas đã xuất. Xác minh tài nguyên có trong bundle và tên không trùng |
 | `Save/SaveStore.swift` | Thêm khi cần lưu tiến trình vượt ải. Đọc, kiểm tra phiên bản và tuần tự hóa ghi file |
 
-Trạng thái hiện tại nằm ở [App](../BulletSagaPro/BulletSagaProApp.swift), [ContentView](../BulletSagaPro/ContentView.swift) và [Persistence](../BulletSagaPro/Persistence.swift). Core Data đang lưu `Item.timestamp`. Không có tiến trình game để migrate. Theo [D02](ROADMAP.md#d02--kế-hoạch-triển-khai-khung-chơi), F01 sẽ bỏ giao diện Item và ngắt Core Data mẫu ở cả app lẫn preview. Giữ `Persistence.swift`, model và store trên máy.
+Trạng thái hiện tại nằm ở [App](../BulletSagaPro/App/BulletSagaProApp.swift), [ContentView](../BulletSagaPro/App/ContentView.swift) và [Persistence](../BulletSagaPro/Legacy/Persistence.swift). Core Data đang lưu `Item.timestamp`. Không có tiến trình game để migrate. Theo [D02](ROADMAP.md#d02--kế-hoạch-triển-khai-khung-chơi), F01 sẽ bỏ giao diện Item và ngắt Core Data mẫu ở cả app lẫn preview. Giữ `Persistence.swift`, model và store trên máy.
 
 ## Vòng đời và hiển thị
 
@@ -52,7 +52,7 @@ Theo [chu trình SpriteKit](https://developer.apple.com/documentation/spritekit/
 ### Lớp hình · U09 đã duyệt
 
 - World giữ 16 đơn vị/ô. Sprite 32 px/ô đặt kích thước node bằng nửa số pixel, nền 16 px/ô đặt bằng số pixel. Cả hai lọc nearest.
-- Nhân vật gồm node thân và node súng con, neo theo bảng dáng trong [source.zip](U09/source.zip). Khung chạy lấy từ quãng đường đã đi, không dùng SKAction lặp theo thời gian.
+- Nhân vật gồm node thân và node súng con, neo theo bảng dáng trong [source.zip](design/U09/source.zip). Khung chạy lấy từ quãng đường đã đi, không dùng SKAction lặp theo thời gian.
 - Tối đa ba lớp trong suốt phủ toàn màn. Đo ở ART01, bỏ tia nắng động trước nếu vượt 16,7 ms/frame.
 
 ## Khu vực và ải

@@ -1,6 +1,6 @@
 # U04 · Hai ngón cái và HUD
 
-**Bản 01 · Đã duyệt** — [Quyết định](../GAME_DESIGN.md#hai-ngón-cái). Đề xuất chia điều khiển thành hai cụm dưới, để hở giữa màn hình. Ngón phải giữ **Bắn**, trượt **sang trái vào Nhảy** để bật lên mà vẫn bắn. Đổi hướng trượt so với hai nút xếp dọc ở F08 giúp giữ tay thấp. Đổi lại cần chừa chỗ dưới chân và kiểm tra tầm với ngang.
+**Bản 01 · Đã duyệt** — [Quyết định](../../GAME_DESIGN.md#hai-ngón-cái). Đề xuất chia điều khiển thành hai cụm dưới, để hở giữa màn hình. Ngón phải giữ **Bắn**, trượt **sang trái vào Nhảy** để bật lên mà vẫn bắn. Đổi hướng trượt so với hai nút xếp dọc ở F08 giúp giữ tay thấp. Đổi lại cần chừa chỗ dưới chân và kiểm tra tầm với ngang.
 
 ## Ba khung duyệt
 
@@ -20,7 +20,7 @@ Mũi tên vào cửa bên trái Nhảy minh họa **Tương tác** khi đứng t
 
 ![iPad rộng với hai cụm giữ gần cạnh](ipad.png)
 
-Dùng [A3 nhỏ đã duyệt](../U03/a3-nho.png) làm lớp cảnh, cắt theo tỉ lệ khung. HUD neo vào cửa sổ, không đi theo tua-bin hoặc nhân vật. Khi đổi kích thước, tính lại vùng chạm và tránh điều khiển hệ thống. [F08 xóa input khi layout đổi](../../BulletSagaPro/Game/GameInput.swift#L35-L42). Nếu mất khung ngang hợp lệ hoặc mất active, giữ quy tắc [chờ Tiếp tục](../ARCHITECTURE.md#vòng-đời-và-hiển-thị).
+Dùng [A3 nhỏ đã duyệt](../U03/a3-nho.png) làm lớp cảnh, cắt theo tỉ lệ khung. HUD neo vào cửa sổ, không đi theo tua-bin hoặc nhân vật. Khi đổi kích thước, tính lại vùng chạm và tránh điều khiển hệ thống. [F08 xóa input khi layout đổi](../../../BulletSagaPro/Game/Core/GameInput.swift#L35-L42). Nếu mất khung ngang hợp lệ hoặc mất active, giữ quy tắc [chờ Tiếp tục](../../ARCHITECTURE.md#vòng-đời-và-hiển-thị).
 
 ## Kiểm tra trên ảnh F08
 
@@ -29,7 +29,7 @@ Dùng các khung từ [clip iPhone](../U01/phone.mp4) và [clip iPad](../U01/pad
 ![Chạy phải và trượt từ Bắn sang Nhảy](nhay.png)
 
 1. Ngón trái giữ ▶, hoặc trượt từ ◀ qua giữa sang ▶. Nhả về trung tính.
-2. Ngón phải giữ Bắn, kéo sang trái 76 pt giữa hai tâm. Khi vào vùng Nhảy, nhảy một lần và duy trì bắn đến khi nhả. Muốn trượt nhảy lần nữa phải quay về Bắn. Chạm riêng Nhảy không bắn. Giữ [vai trò của từng ngón](../../BulletSagaPro/Game/GameInput.swift#L48-L89).
+2. Ngón phải giữ Bắn, kéo sang trái 76 pt giữa hai tâm. Khi vào vùng Nhảy, nhảy một lần và duy trì bắn đến khi nhả. Muốn trượt nhảy lần nữa phải quay về Bắn. Chạm riêng Nhảy không bắn. Giữ [vai trò của từng ngón](../../../BulletSagaPro/Game/Core/GameInput.swift#L48-L89).
 3. Ở giây 7,35, đường đạn mẫu ở y ≈ 169, cảnh báo kết thúc ở y ≈ 142 và mặt đáp ở y ≈ 211. Dải ngón bắt đầu ở y = 308, cách mặt đáp khoảng 97 pt. Chưa có đạn thật.
 
 | Tình huống | Kết quả trên ảnh | Điều còn phải thử |

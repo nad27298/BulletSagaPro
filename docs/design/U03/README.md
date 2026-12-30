@@ -1,6 +1,6 @@
 # U03 · Hướng mỹ thuật khu 01
 
-**Đã duyệt [A3, bản nhân vật nhỏ hơn](a3-nho.png)** — [Quyết định](../GAME_DESIGN.md#hình-và-tiếng). Phần dưới giữ nội dung lúc trình duyệt.
+**Đã duyệt [A3, bản nhân vật nhỏ hơn](a3-nho.png)** — [Quyết định](../../GAME_DESIGN.md#hình-và-tiếng). Phần dưới giữ nội dung lúc trình duyệt.
 
 **Bản 01.** Đề xuất **A — Trạm thủy điện phủ rêu**, với gờ sàn liền nét như B. Bánh tua-bin và nước rò cho thấy công năng cũ của trạm. Một đường điện hổ phách chạy qua lớp thép ẩm có thể dẫn mắt từ công tắc tới cổng trong ải 1-1. Đó cũng là lý do nên dành màu này cho phần có thể bật điện.
 
@@ -16,7 +16,7 @@ Cả ba dùng [ảnh F08 trên iPhone](../U01/phone.png) làm mẫu. Nhìn từ 
 | **B · Cầu dẫn gốm** — mảng hình học phẳng | Gốm màu kem, bóng tím và cánh đo gió trong nắng khô. | Dễ xác định hai đầu bục nhất trong ba ảnh. Mặt cầu xa cũng sáng như nền đáp. Trời cam làm giảm độ nổi của dây điện. | **Thấp nhất với địa hình.** Ít họa tiết, đổi nhịp bằng hình khối. Cần thống nhất lại nét nhân vật với nền phẳng nếu chọn B. |
 | **C · Hang thủy triều** — tranh màu bột | Vòm đá, nước tím và cụm sinh vật phát sáng. | Vành đá sáng đọc rõ khi đứng. Phản chiếu ngang dễ lẫn với mặt đáp khi rơi. Đốm sáng cạnh khe tranh sự chú ý với tín hiệu nhỏ. | **Cao nhất.** Cần nối nét cọ qua nhiều đoạn, tách lớp nước và căn lại ánh sáng khi đổi địa hình. |
 
-Đánh giá từ ảnh tĩnh, có đối chiếu thời điểm [nhân vật đáp lên bục ở giây 2,35 trên iPad](../U01/wide.mp4). Chưa chạy ba hướng trong game. Nếu ưu tiên tốc độ sản xuất, B là phương án dự phòng. Nếu giữ [hướng hiện tại](../GAME_DESIGN.md#hình-và-tiếng), A tận dụng được lưới pixel và ngôn ngữ tín hiệu sẵn có.
+Đánh giá từ ảnh tĩnh, có đối chiếu thời điểm [nhân vật đáp lên bục ở giây 2,35 trên iPad](../U01/wide.mp4). Chưa chạy ba hướng trong game. Nếu ưu tiên tốc độ sản xuất, B là phương án dự phòng. Nếu giữ [hướng hiện tại](../../GAME_DESIGN.md#hình-và-tiếng), A tận dụng được lưới pixel và ngôn ngữ tín hiệu sẵn có.
 
 ## Bảng mẫu đề nghị duyệt · A
 

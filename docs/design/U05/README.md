@@ -1,6 +1,6 @@
 # U05 · Luồng màn hình chính
 
-**Bản 01 · Đã duyệt cả bốn lựa chọn** — [Quyết định trong thiết kế](../GAME_DESIGN.md#luồng-màn-hình-chính--u05-đã-duyệt) · [Sơ đồ và 12 bản phác tại thời điểm trình duyệt](luong-man-hinh.pdf). Các số dưới đây trùng với số trên bản phác. Trang 2 minh họa lúc đã qua 1-2, trang 3 lấy ví dụ 1-4 có mốc, trang 4 minh họa các sự kiện riêng ở 1-3 và 1-5.
+**Bản 01 · Đã duyệt cả bốn lựa chọn** — [Quyết định trong thiết kế](../../GAME_DESIGN.md#luồng-màn-hình-chính--u05-đã-duyệt) · [Sơ đồ và 12 bản phác tại thời điểm trình duyệt](luong-man-hinh.pdf). Các số dưới đây trùng với số trên bản phác. Trang 2 minh họa lúc đã qua 1-2, trang 3 lấy ví dụ 1-4 có mốc, trang 4 minh họa các sự kiện riêng ở 1-3 và 1-5.
 
 ![Sơ đồ điều hướng U05](so-do.png)
 
@@ -41,4 +41,4 @@ Chưa có bản lưu mới cho bắt đầu lần đầu. Nếu bản lưu hỏn
 
 ### Phạm vi
 
-Đối chiếu [tiến trình và phần thưởng](../GAME_DESIGN.md#tiến-trình-đã-chốt), [vòng đời](../ARCHITECTURE.md#vòng-đời-và-hiển-thị), [khu vực và ải](../ARCHITECTURE.md#khu-vực-và-ải), [lưu offline](../ARCHITECTURE.md#lưu-offline) và [U05](../ROADMAP.md#uiux-design--art-direction). Bản phác tĩnh dùng [A3 nhỏ](../U03/a3-nho.png) và [ảnh HUD U04](../U04/iphone.png) làm nền chung. Cổng, vị trí vật phẩm và cảnh riêng từng ải chưa được dựng. Đây là bản duyệt điều hướng. Kích thước, màu trạng thái và thử thao tác trên máy còn cần kiểm chứng.
+Đối chiếu [tiến trình và phần thưởng](../../GAME_DESIGN.md#tiến-trình-đã-chốt), [vòng đời](../../ARCHITECTURE.md#vòng-đời-và-hiển-thị), [khu vực và ải](../../ARCHITECTURE.md#khu-vực-và-ải), [lưu offline](../../ARCHITECTURE.md#lưu-offline) và [U05](../../ROADMAP.md#uiux-design--art-direction). Bản phác tĩnh dùng [A3 nhỏ](../U03/a3-nho.png) và [ảnh HUD U04](../U04/iphone.png) làm nền chung. Cổng, vị trí vật phẩm và cảnh riêng từng ải chưa được dựng. Đây là bản duyệt điều hướng. Kích thước, màu trạng thái và thử thao tác trên máy còn cần kiểm chứng.

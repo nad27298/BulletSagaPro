@@ -34,9 +34,9 @@ Mục tiêu là giữ nguyên phòng qua các lần SwiftUI vẽ lại, đổi k
 
 ### 1. F01 · Hiển thị một phòng tĩnh
 
-**File** — [BulletSagaProApp.swift](../BulletSagaPro/BulletSagaProApp.swift), [ContentView.swift](../BulletSagaPro/ContentView.swift), thêm `BulletSagaPro/Game/GameScene.swift` trong nhóm đồng bộ của app target.
+**File** — [BulletSagaProApp.swift](../BulletSagaPro/App/BulletSagaProApp.swift), [ContentView.swift](../BulletSagaPro/App/ContentView.swift), thêm `BulletSagaPro/Game/GameScene.swift` trong nhóm đồng bộ của app target.
 
-- Hiện `BulletSagaProApp` lấy `PersistenceController.shared`, khiến [Persistence.swift](../BulletSagaPro/Persistence.swift) gọi `loadPersistentStores`. Giữ `WindowGroup → ContentView`, bỏ khởi tạo controller, truyền context và import Core Data ở hai file giao diện.
+- Hiện `BulletSagaProApp` lấy `PersistenceController.shared`, khiến [Persistence.swift](../BulletSagaPro/Legacy/Persistence.swift) gọi `loadPersistentStores`. Giữ `WindowGroup → ContentView`, bỏ khởi tạo controller, truyền context và import Core Data ở hai file giao diện.
 - Thay `NavigationView`, fetch, thêm/xóa và định dạng `Item.timestamp` bằng `SpriteView`. Preview mở trực tiếp `ContentView`, bỏ `PersistenceController.preview`.
 - Giữ một `GameScene` trong `@State` của từng `ContentView`, tạo khi bắt đầu lượt nếu chưa có. Trong `didMove(to:)`, chỉ dựng world, sàn và nhân vật mẫu nếu chưa dựng. Gắn lại view không thêm node hoặc đặt lại vị trí.
 
@@ -166,7 +166,7 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 | U06 | Hệ thống UI | Có bảng thành phần dùng chung cho HUD và menu với màu theo chức năng, kiểu chữ tiếng Việt, biểu tượng, khoảng cách, kích thước vùng chạm và trạng thái thường, nhấn, chọn, vô hiệu hóa. Cảnh báo vẫn hiểu được khi tắt tiếng hoặc khó phân biệt màu |
 | U07 | Quy trình hình ảnh và chuyển động | Minh họa một ví dụ từ bản gốc đến sprite, atlas và hiệu ứng. Ghi tỉ lệ, điểm neo, tên file, cách xuất, nhịp frame, thời điểm phát và kết thúc. Dùng chuỗi hình chạy → nhảy → đáp kèm lớp chớp nòng riêng để kiểm tra chân, nòng súng và độ rõ của cảnh báo |
 | U08 | Duyệt bộ mockup | Trình bày mockup hoàn chỉnh theo U03–U07 ở kích thước hiển thị thực trên iPhone và iPad, gồm cảnh chơi có HUD, các màn hình U05 và đoạn chuyển động mẫu. Ghi phiên bản, phản hồi, điểm đã sửa và quyết định duyệt của chủ dự án |
-| U09 | Rà soát độc lập · xong | Chủ dự án đã duyệt năm quyết định trong [U09](U09/README.md#năm-quyết-định-đã-duyệt), ghi vào GAME_DESIGN, ARCHITECTURE và các bảng dưới. Chưa sửa mã |
+| U09 | Rà soát độc lập · xong | Chủ dự án đã duyệt năm quyết định trong [U09](design/U09/README.md#năm-quyết-định-đã-duyệt), ghi vào GAME_DESIGN, ARCHITECTURE và các bảng dưới. Chưa sửa mã |
 
 **Quy tắc thiết kế**
 

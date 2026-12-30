@@ -12,7 +12,7 @@ Bản đã cài trên iPhone 17 Pro và iPad Pro 13″ M5 Simulator 26.4, khung 
 
 ## Cách đọc ảnh
 
-Cam là vùng ngón cái **ước lượng** theo đường nối tâm hai nút mỗi bên, rộng 68 pt theo vùng chạm trong [GameScene](../../BulletSagaPro/Game/GameScene.swift#L215). Hai nút hiện rộng 60 pt, lớn hơn mức tối thiểu 44 pt. Dải cam gồm cả khoảng trượt, không mô tả chính xác vùng nhận chạm. Vàng đánh dấu mặt bục, xanh là khoảng ngang từ tâm nhân vật theo hướng nhìn. Đo xấp xỉ theo chiều cao khung chơi bằng 12 ô.
+Cam là vùng ngón cái **ước lượng** theo đường nối tâm hai nút mỗi bên, rộng 68 pt theo vùng chạm trong [GameScene](../../../BulletSagaPro/Game/Core/GameScene.swift#L215). Hai nút hiện rộng 60 pt, lớn hơn mức tối thiểu 44 pt. Dải cam gồm cả khoảng trượt, không mô tả chính xác vùng nhận chạm. Vàng đánh dấu mặt bục, xanh là khoảng ngang từ tâm nhân vật theo hướng nhìn. Đo xấp xỉ theo chiều cao khung chơi bằng 12 ô.
 
 ### P1 · Giữ rõ chân và hướng nhìn ở biên
 
@@ -30,7 +30,7 @@ Trong cửa sổ iPad khoảng 580 × 486 pt, khe cuối rộng 3 ô. Khi quay t
 
 Khe 3 ô vẫn rõ nhờ nền tối. Mặt trên, cạnh đứng và đáy bục cùng nét viền, riêng mặt bục bên phải đi dưới chữ Nhảy. Cần phân biệt được đầu và cuối mặt đáp trong lúc cuộn, kể cả khi ngón phải nằm trên nút.
 
-Theo [CameraFollow](../../BulletSagaPro/Game/CameraFollow.swift), khi đã bám ổn định và chưa chạm biên, khoảng nhìn trước bằng nửa chiều rộng tính theo ô cộng 2 ô. iPhone có khoảng 15 ô, cửa sổ iPad nhỏ khoảng 9,2 ô và toàn màn hình iPad khoảng 10 ô. Đây là khoảng hình học đến mép khung, chưa trừ tường, nút hay phần khuyết màn hình. Khi đảo chiều, camera đợi lùi quá 1,5 ô mới đổi hướng bám. HUD giữ nguyên vị trí trong lúc cảnh cuộn.
+Theo [CameraFollow](../../../BulletSagaPro/Game/Core/CameraFollow.swift), khi đã bám ổn định và chưa chạm biên, khoảng nhìn trước bằng nửa chiều rộng tính theo ô cộng 2 ô. iPhone có khoảng 15 ô, cửa sổ iPad nhỏ khoảng 9,2 ô và toàn màn hình iPad khoảng 10 ô. Đây là khoảng hình học đến mép khung, chưa trừ tường, nút hay phần khuyết màn hình. Khi đảo chiều, camera đợi lùi quá 1,5 ô mới đổi hướng bám. HUD giữ nguyên vị trí trong lúc cảnh cuộn.
 
 ### P3 · Chừa chỗ cho điều khiển cửa sổ
 

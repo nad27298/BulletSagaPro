@@ -2,7 +2,7 @@
 
 **Ưu tiên tách vùng thao tác khỏi vùng cần nhìn.** Ở [biên trái iPhone](../U01/edge.svg), nút đã mờ vẫn che chân. Ở [biên phải iPad](../U01/wall.svg), mắt nằm dưới nút Nhảy. Giảm độ đậm giúp nhìn xuyên qua nút nhưng ngón tay thật vẫn che hình. Cần xét cả hai đầu phòng trước khi chọn bố cục.
 
-Đây là đề xuất từ [U01](../U01/README.md), đối chiếu với [Hai ngón cái](../GAME_DESIGN.md#hai-ngón-cái), [Hình và tiếng](../GAME_DESIGN.md#hình-và-tiếng) và [Vòng đời và hiển thị](../ARCHITECTURE.md#vòng-đời-và-hiển-thị). Chưa có quyết định thiết kế mới. Cột ví dụ ghi bằng chứng từ nguồn. Hai cột sau là đánh giá cho BulletSagaPro. Đã đọc mã, ảnh và tài liệu. Các liên kết bản chơi và video dùng để đối chiếu thêm, chưa chơi trực tiếp hay đo hiệu năng game tham khảo.
+Đây là đề xuất từ [U01](../U01/README.md), đối chiếu với [Hai ngón cái](../../GAME_DESIGN.md#hai-ngón-cái), [Hình và tiếng](../../GAME_DESIGN.md#hình-và-tiếng) và [Vòng đời và hiển thị](../../ARCHITECTURE.md#vòng-đời-và-hiển-thị). Chưa có quyết định thiết kế mới. Cột ví dụ ghi bằng chứng từ nguồn. Hai cột sau là đánh giá cho BulletSagaPro. Đã đọc mã, ảnh và tài liệu. Các liên kết bản chơi và video dùng để đối chiếu thêm, chưa chơi trực tiếp hay đo hiệu năng game tham khảo.
 
 ## P1 · Mắt, chân và đường ngắm ở hai biên
 

@@ -1,8 +1,8 @@
 # U06 · Hệ thống UI dùng chung
 
-**Bản 01 · Đã duyệt, phần nhìn được [U09](../U09/README.md) thay** — [Quyết định](../GAME_DESIGN.md#hệ-thống-ui-dùng-chung) · [PDF bốn trang](he-thong-ui.pdf) · [Màu và chữ](mau-1.png) · [HUD](mau-2.png) · [Trạng thái](mau-3.png) · [Cảnh báo](mau-4.png)
+**Bản 01 · Đã duyệt, phần nhìn được [U09](../U09/README.md) thay** — [Quyết định](../../GAME_DESIGN.md#hệ-thống-ui-dùng-chung) · [PDF bốn trang](he-thong-ui.pdf) · [Màu và chữ](mau-1.png) · [HUD](mau-2.png) · [Trạng thái](mau-3.png) · [Cảnh báo](mau-4.png)
 
-Bộ mẫu dựa trên [A3 nhỏ](../U03/a3-nho.png), [bố trí U04](../U04/README.md) và [luồng U05](../U05/README.md). Giữ các quyết định trong [thiết kế](../GAME_DESIGN.md). Chữ, cách nhấn nút, ký hiệu chọn và diễn biến cảnh báo dưới đây là đề xuất U06. Hình nền dùng lại nguyên mẫu nên có thể thấy kiểu nút cũ. Xem các mẫu tách riêng để duyệt trạng thái mới.
+Bộ mẫu dựa trên [A3 nhỏ](../U03/a3-nho.png), [bố trí U04](../U04/README.md) và [luồng U05](../U05/README.md). Giữ các quyết định trong [thiết kế](../../GAME_DESIGN.md). Chữ, cách nhấn nút, ký hiệu chọn và diễn biến cảnh báo dưới đây là đề xuất U06. Hình nền dùng lại nguyên mẫu nên có thể thấy kiểu nút cũ. Xem các mẫu tách riêng để duyệt trạng thái mới.
 
 ## Màu và chữ
 

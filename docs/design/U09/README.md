@@ -1,6 +1,6 @@
 # U09 · Rà soát độc lập và thiết kế cải tiến
 
-**Bản 01 · Đã duyệt cả năm quyết định, 30/12/2026** — [UI](../GAME_DESIGN.md#hệ-thống-ui-dùng-chung) · [Hình](../GAME_DESIGN.md#hình-và-tiếng) · [Kỹ thuật](../ARCHITECTURE.md#lớp-hình--u09-đã-duyệt) · [Roadmap](../ROADMAP.md#prototype--một-phòng). Phần đánh giá giữ nội dung lúc trình duyệt. Chữ “chờ duyệt” in trong ảnh là nhãn cũ. Chưa sửa mã ứng dụng.
+**Bản 01 · Đã duyệt cả năm quyết định, 30/12/2026** — [UI](../../GAME_DESIGN.md#hệ-thống-ui-dùng-chung) · [Hình](../../GAME_DESIGN.md#hình-và-tiếng) · [Kỹ thuật](../../ARCHITECTURE.md#lớp-hình--u09-đã-duyệt) · [Roadmap](../../ROADMAP.md#prototype--một-phòng). Phần đánh giá giữ nội dung lúc trình duyệt. Chữ “chờ duyệt” in trong ảnh là nhãn cũ. Chưa sửa mã ứng dụng.
 
 Hướng A3, luồng U05 và hình học vùng chạm U04 nên giữ. Phần cần làm lại là vẻ ngoài của menu, độ phân giải sprite và cách ráp cảnh khi chạy game. Bản cải tiến dùng một ý xuyên suốt: **đường điện hổ phách** của ải 1-1 cũng chạy qua logo, nút chính và các ải trên bản đồ.
 
@@ -26,7 +26,7 @@ Hướng A3, luồng U05 và hình học vùng chạm U04 nên giữ. Phần c�
 
 1. **A3 trộn hai cỡ pixel.** Đo gần đúng trên [A3 nhỏ](../U03/a3-nho.png), nhân vật có khoảng 29 px/ô còn nền khoảng 14 px/ô. U07 đưa mọi thứ về 16 px/ô nên nhân vật mất một nửa chi tiết mỗi chiều.
 2. **Nhân vật trong A3 cao khoảng 2,04 ô.** Hộp va chạm trong mã cao 1,625 ô. Dùng nguyên tỉ lệ tranh thì đầu sẽ xuyên trần.
-3. **Hộp va chạm có hai số liệu.** `GAME_DESIGN.md` ghi 0,8 × 1,7 ô, [PlayerBody](../../BulletSagaPro/Game/PlayerBody.swift#L5) dùng 1,0 × 1,625 ô.
+3. **Hộp va chạm có hai số liệu.** `GAME_DESIGN.md` ghi 0,8 × 1,7 ô, [PlayerBody](../../../BulletSagaPro/Game/Player/PlayerBody.swift#L5) dùng 1,0 × 1,625 ô.
 4. **Nòng súng nhô khỏi hộp va chạm.** Ở U07 nòng cách tâm 1 ô, nửa thân chỉ 0,5 ô. Nếu tính đường đạn từ nòng, người chơi áp sát tường sẽ bắn từ trong tường. Độ cao nòng U07 còn đổi 3 px giữa các dáng.
 5. **Cảnh báo trong clip U07 không giống U06.** Mẫu U06 viền san hô. Clip vẽ tam giác gần như đen với một vạch đỏ nhỏ, khó thấy trên nền tối.
 6. **Phản hồi nhấn nằm dưới ngón tay.** Vạch trong mặt nút bị chính ngón cái che.
@@ -133,8 +133,8 @@ Giữ bốn thứ ở mọi khu: mép đáp sáng, hổ phách là điện, ng�
 1. **Đường đạn và hộp va chạm.** Tính đạn từ tâm thân, cao cố định 13 đơn vị (0,81 ô) trên chân. Tia sáng vẽ từ nòng. Giữ hộp 16 × 26 đơn vị của F06 và sửa số cũ trong tài liệu.
 2. **Hệ thống UI bản 02**, gồm HUD, menu và bản đồ, thay phần nhìn của U06 và U08. Giữ U04 và U05.
 3. **Lưới 32 px/ô cho lớp chơi, 16 px/ô cho nền xa**, thân và súng tách lớp, thay khung 32 × 32 của U07.
-4. **Camera chừa chỗ cho tay** theo [quy tắc camera](../ARCHITECTURE.md#vòng-đời-và-hiển-thị).
-5. **Thêm mã HUD01 và UI01** vào [roadmap](../ROADMAP.md#prototype--một-phòng), làm ART01 ngay sau T02.
+4. **Camera chừa chỗ cho tay** theo [quy tắc camera](../../ARCHITECTURE.md#vòng-đời-và-hiển-thị).
+5. **Thêm mã HUD01 và UI01** vào [roadmap](../../ROADMAP.md#prototype--một-phòng), làm ART01 ngay sau T02.
 
 **C01 đủ điều kiện lập kế hoạch.** Quái mẫu và phần mở rộng sau MVP chỉ là tham khảo, không thuộc năm quyết định này.
 

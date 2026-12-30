@@ -1,6 +1,6 @@
 # U07 · Từ bản vẽ đến chuyển động
 
-**Bản 01 · Đã duyệt, khung hình và nhịp chạy được [U09](../U09/README.md) thay** — [Quyết định](../GAME_DESIGN.md#hình-và-tiếng). Đề xuất sáu dáng chạy ở 12 hình/giây, một dáng lên, một dáng rơi và 100 ms khuỵu khi đáp. Chớp nòng có đồng hồ riêng. Dáng đứng cuối chỉ để so chân sau khi đáp.
+**Bản 01 · Đã duyệt, khung hình và nhịp chạy được [U09](../U09/README.md) thay** — [Quyết định](../../GAME_DESIGN.md#hình-và-tiếng). Đề xuất sáu dáng chạy ở 12 hình/giây, một dáng lên, một dáng rơi và 100 ms khuỵu khi đáp. Chớp nòng có đồng hồ riêng. Dáng đứng cuối chỉ để so chân sau khi đáp.
 
 [Clip 3 giây, 60 fps](demo.mp4) · [Bản gốc, PNG rời, atlas và hai bảng CSV](source.zip) · [Bảng phóng to](quy-trinh.png)
 
@@ -44,4 +44,4 @@ Quỹ đạo minh họa dùng vận tốc lên 15 ô/s, trọng lực 36 ô/s²,
 | Nòng | N108 ở (258, 109), N110 ở (261, 119). Chớp đi theo nòng khi đổi từ rơi sang khuỵu. |
 | Cảnh báo | N110, ô chớp kết thúc trước x = 277, tia báo gần nhất ở x = 280. Dấu ! còn rõ trên nền tối, không che kính, nòng hay gờ đáp trong cảnh này. Cần thử thêm khi địch áp sát ở T02. |
 
-Mẫu pixel nguyên bản do Codex dựng bằng Canvas và đóng gói bằng JSZip, video qua FFmpeg. Không dùng tài nguyên game ngoài. Chưa có Aseprite trên máy nên dùng OpenRaster cho nguồn minh họa. Chưa kiểm tra nhập vào Aseprite, SpriteKit hoặc chạy trên thiết bị. Trước khi đưa vào game cần soát quyền sử dụng đầu ra AI theo [Hình và tiếng](../GAME_DESIGN.md#hình-và-tiếng).
+Mẫu pixel nguyên bản do Codex dựng bằng Canvas và đóng gói bằng JSZip, video qua FFmpeg. Không dùng tài nguyên game ngoài. Chưa có Aseprite trên máy nên dùng OpenRaster cho nguồn minh họa. Chưa kiểm tra nhập vào Aseprite, SpriteKit hoặc chạy trên thiết bị. Trước khi đưa vào game cần soát quyền sử dụng đầu ra AI theo [Hình và tiếng](../../GAME_DESIGN.md#hình-và-tiếng).
