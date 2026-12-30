@@ -2,13 +2,17 @@
 
 Dự án cá nhân mã nguồn mở để học phát triển game iOS cùng Codex và Claude Code. Mục tiêu là một game nhập vai hành động 2D màn hình ngang, chơi đơn hoàn toàn offline. Người chơi dùng súng để chiến đấu và vượt ải, mở khóa khu vực và quay lại các ải đã mở từ bản đồ.
 
-**Hiện trạng** — Đang thiết kế. Chạy app hiện chỉ thấy danh sách thời gian của template SwiftUI + Core Data. Chưa có màn chơi, điều khiển hay bản lưu game.
+**Hiện trạng** — Đang làm prototype. Mở app là vào ngay một phòng thử dựng bằng hình khối, chơi được từ đầu tới đích.
+
+- **Đã có** — Chạy, nhảy, bắn bằng hai ngón cái, camera bám. Quái bò, máu người chơi, công tắc mở cửa. Tạm dừng, màn kết quả có thời gian và nút Thử lại. Chạy trên iPhone màn hình ngang và iPad, kể cả cửa sổ thu nhỏ.
+- **Chưa có** — Hình nhân vật và bối cảnh chính thức, âm thanh, menu, bản đồ, nhiều ải và bản lưu game.
+- **Kế tiếp** — Đánh giá phòng thử trên máy thật (mã T02 trong [lộ trình](docs/ROADMAP.md)).
 
 ## Mở dự án
 
 1. Clone [nad27298/BulletSagaPro](https://github.com/nad27298/BulletSagaPro) trên macOS. Mở `BulletSagaPro.xcodeproj` bằng Xcode tương thích (project ghi nhận được tạo bằng 27.1).
-2. Chọn scheme `BulletSagaPro` và iPhone Simulator chạy iOS 18.0 trở lên. Không cần backend, khóa API hay package ngoài.
-3. Chọn Product → Run. Khi chạy trên iPhone thật, chọn nhóm ký của bạn trong Signing & Capabilities và dùng bundle ID riêng nếu cần. Giữ cấu hình cá nhân ngoài commit.
+2. Chọn scheme `BulletSagaPro` và iPhone hoặc iPad Simulator chạy iOS 18.0 trở lên. Không cần backend, khóa API hay package ngoài.
+3. Chọn Product → Run. Khi chạy trên máy thật, chọn nhóm ký của bạn trong Signing & Capabilities và dùng bundle ID riêng nếu cần. Giữ cấu hình cá nhân ngoài commit.
 
 ## Đọc theo mục đích
 
