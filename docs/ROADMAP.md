@@ -13,18 +13,18 @@
 |---|---|---|
 | D01 | Thiết kế và roadmap · xong | Quy tắc vượt ải, công nghệ và phạm vi MVP đã ghi nhận |
 | D02 | Lập plan khung chơi · xong | Đối chiếu App, ContentView, Persistence và project.pbxproj. Ghi phạm vi F01–F03, quyết định đã duyệt và ca thử vào mục dưới. Chưa sửa app |
-| F01 | Nhúng SpriteView | Mở app thấy một phòng tĩnh có sàn và nhân vật mẫu. SwiftUI vẽ lại không tạo scene mới. Giữ store và model cũ |
-| F02 | Khung nhìn và hướng | Khung ngang hợp lệ hiển thị đúng phòng khi đổi kích thước theo phương án đã duyệt. Chưa làm camera bám |
-| F03 | Pause và tiếp tục | Mất active thì dừng, trở lại cần bấm tiếp tục. Không tự bỏ pause hoặc nhảy thời gian |
-| F04 | Bước mô phỏng | Thời gian tiến theo bước cố định, giới hạn khi giật và reset mốc khi resume |
-| F05 | Nhận đa chạm | Hiển thị trạng thái trái/phải, nhảy và bắn. Hủy chạm hoặc pause không giữ lệnh cũ |
+| F01 | Nhúng SpriteView · xong, theo dõi nền xám | Mở app thấy một phòng tĩnh có sàn và nhân vật mẫu. SwiftUI vẽ lại không tạo scene mới. Giữ store và model cũ |
+| F02 | Khung nhìn và hướng · xong | Khung ngang hợp lệ hiển thị đúng phòng khi đổi kích thước theo phương án đã duyệt. Chưa làm camera bám |
+| F03 | Pause và tiếp tục · xong | Mất active thì dừng, trở lại cần bấm tiếp tục. Không tự bỏ pause hoặc nhảy thời gian |
+| F04 | Bước mô phỏng · xong | Thời gian tiến theo bước cố định, giới hạn khi giật và reset mốc khi resume |
+| F05 | Nhận đa chạm · đang làm | Hiển thị trạng thái trái/phải, nhảy và bắn. Hủy chạm hoặc pause không giữ lệnh cũ |
 | F06 | Chạy và va chạm ngang | Đổi hướng, nhả để dừng, không xuyên tường |
 | F07 | Nhảy và tiếp đất | Nhảy lên bục, rơi khỏi mép, chạm trần. Giữ nút không nhảy kép |
 | F08 | Camera bám | Bám người chơi, dừng ở biên, HUD đứng yên |
 
 ## D02 · Kế hoạch triển khai khung chơi
 
-Mục tiêu là giữ nguyên phòng qua các lần SwiftUI vẽ lại, đổi kích thước và gián đoạn trong cùng lượt. Các bước dưới đây theo [thiết kế vòng đời và hiển thị](ARCHITECTURE.md#vòng-đời-và-hiển-thị), chưa được phép triển khai.
+Mục tiêu là giữ nguyên phòng qua các lần SwiftUI vẽ lại, đổi kích thước và gián đoạn trong cùng lượt. Các bước dưới đây theo [thiết kế vòng đời và hiển thị](ARCHITECTURE.md#vòng-đời-và-hiển-thị).
 
 ### Quyết định đã duyệt
 
@@ -53,7 +53,7 @@ Mục tiêu là giữ nguyên phòng qua các lần SwiftUI vẽ lại, đổi k
 **File** — `ContentView.swift` quản lý trạng thái từng cửa sổ và nút SwiftUI. `Game/GameScene.swift` quản lý thời gian frame.
 
 1. Đọc `scenePhase` tại view chứa game. Khi khởi tạo và mỗi lần phase hoặc điều kiện khung đổi, xét cả hai. Chỉ bắt đầu lượt mới khi active và khung hợp lệ.
-2. Đang chơi mà bấm **Tạm dừng**, mất active hoặc mất khung hợp lệ thì ghi nhận cần tiếp tục. Dùng cùng điều kiện dừng cho `SpriteView(isPaused:)` và chặn tương tác với phòng. Các lần inactive → background liên tiếp giữ nguyên trạng thái.
+2. Đang chơi mà bấm **Tạm dừng**, mất active hoặc mất khung hợp lệ thì ghi nhận cần tiếp tục. Dùng cùng điều kiện để dừng scene và chặn tương tác với phòng. Không dùng `SpriteView(isPaused:)`, xem kết quả F03. Các lần inactive → background liên tiếp giữ nguyên trạng thái.
 3. Khi active, ưu tiên hướng dẫn nếu khung chưa hợp lệ. Khi khung hợp lệ và đang dừng, hiện **Tiếp tục** ngoài SpriteView. Việc trở lại active hay xoay máy không tự xóa trạng thái dừng.
 4. Khi bấm, kiểm tra lại active, khung và trạng thái dừng. Xóa mốc frame cũ trước khi cho chạy, lấy frame đầu làm mốc với thời gian trôi bằng 0. Bỏ qua lần bấm lặp. F04 sẽ xóa thêm phần dư mô phỏng, F05 sẽ xóa input khi dừng.
 
@@ -75,9 +75,69 @@ Mục tiêu là giữ nguyên phòng qua các lần SwiftUI vẽ lại, đổi k
 - Phòng tĩnh không chứng minh được pause. Khi thử F03, quan sát `update(_:)` và thời gian giữa các frame bằng debugger. Khởi động lại sau khi tiến trình bị hủy là lượt mới.
 - Giữ `Persistence.swift`, model và store. Không migrate, xóa dữ liệu hay đổi deployment target (app 18.0, project 27.0). Chưa làm camera bám, mô phỏng bước cố định, đa chạm, âm thanh hoặc lưu lượt.
 
+### Kết quả xác nhận F01
+
+Chủ dự án đã chốt F01. Theo dõi nền xám trong Preview và khi ép gắn lại. Nếu gặp trong luồng mở app, xoay máy hoặc đổi kích thước cửa sổ bình thường, xử lý ngay trong F02.
+
+- Build thành công trên Xcode 27.1. Trên iPhone 17 Pro và iPad Pro 13-inch (M5) Simulator 26.4, bản F01 nguyên bản hiện sàn và nhân vật khi cài mới và khi nâng cấp bản Core Data mẫu có một `Item`.
+- Cài mới không sinh store. Bản thử ghi log không gọi `PersistenceController.init` khi mở app có store cũ. Các tệp SQLite, WAL và SHM giữ nguyên SHA-256 qua cả bản thử và bản F01 nguyên bản.
+- Bản thử xác nhận cùng định danh `GameScene` qua lần SwiftUI vẽ lại và hai lần `didMove(to:)`, với 4 node con ở cả hai lần. Sau khi ép gắn lại, iPad vẫn hiện phòng. iPhone hiện nền xám cả khi thay `SpriteView` ngay và khi tháo trước khi gắn lại.
+- Preview của `ContentView` trên iPhone Duo 27.1 có lúc hết thời gian khởi chạy. Sau hai ảnh mặc định hiện phòng, chọn Display → Inner hai lần, Outer rồi về mặc định đều cho ảnh xám. Chưa thử máy thật.
+- iPhone 17 Pro 26.4, bản đo riêng F01Detach. Sau 1 giây ép SwiftUI vẽ lại, giây thứ 2 tháo `SpriteView`, giây thứ 3 đổi `.id` và gắn lại cùng scene. Hai lần mở lại cho một lần hiện phòng và một lần xám kéo dài cả khi đưa app ra nền rồi quay lại. Bản chính giữ `SpriteView` trong cây sau khi tạo scene.
+- Khi xám, LLDB thấy `SKView` 402 × 778 giữ đúng scene 320 × 192, world nằm ở (160, 96), màu nền đúng, cả view và scene đều không pause. `SKScene.update(_:)` vẫn chạy theo display link. Nghi vấn nằm ở khâu hiển thị frame sau khi thay view. Chưa xác định lỗi cụ thể hoặc chứng minh Preview cùng nguyên nhân.
+
+### Kết quả xác nhận F02
+
+- Build Debug thành công trên Xcode 27.1 với bundle ID thử riêng. Info.plist của bản build có hai hướng ngang trên iPhone và bốn hướng trên iPad.
+- iPhone 17 Pro Simulator 26.4 mở từ tư thế dọc và xoay qua hai chiều ngang. Phòng luôn ngang, nhân vật ở giữa, phần khuyết bên trái hoặc phải đều nằm ngoài sàn.
+- iPad Pro 13-inch (M5) Simulator 26.4 hiện hướng dẫn khi dọc và hiện phòng khi ngang. Giữ máy ngang, kéo cửa sổ từ 1376 × 1032 qua ngưỡng vuông tới 375 × 782 rồi mở thành 1376 × 486 pt. Hướng dẫn đủ chữ, tránh các nút cửa sổ và ẩn khi mở rộng. Điều kiện khung vuông được đối chiếu trong mã (`width > height`), không dừng kéo tại đúng 1:1.
+- Camera giữ 12 ô dọc. Đường kính đầu nhân vật theo hai trục chênh tối đa 1 px trên ảnh đo. Khung hẹp thấy ít sàn hơn ở hai bên. Không gặp nền xám trong các ca trên.
+
+### Kết quả xác nhận F03
+
+- Build Debug thành công trên Xcode 27.1 với bundle ID thử riêng. Thử trên iPhone 17 Pro và iPad Pro 13-inch (M5) Simulator 26.4. Đo frame bằng bản sao có ghi log, sau đó thử mở, dừng và tiếp tục lại trên iPhone bằng bản mã gốc.
+- Bản đầu dùng `SpriteView(isPaused:)` khiến phòng xám và `update(_:)` không chạy ở mọi lần mở. Trên iOS 26.4, đổi tham số này sau khi tạo view không có tác dụng ở cả hai chiều. Đã bỏ tham số, `GameScene.isRunning` tự đặt `isPaused` của scene.
+- SpriteKit tự bỏ pause khi app trở lại từ Trung tâm điều khiển hoặc màn hình khóa. `update(_:)` chặn và đặt lại pause ngay, không cộng thời gian.
+- Lượt mới tự bắt đầu một lần khi mở ở khung ngang, và khi iPad mở ở khung dọc rồi xoay ngang.
+- Trung tâm điều khiển và khóa máy khoảng 30 giây trên iPhone đều dừng và chờ bấm. Sau mọi lần tiếp tục, `frameDelta` đầu bằng 0, các frame sau khoảng 1/60 giây, cùng định danh scene.
+- Thu cửa sổ iPad khi app vẫn active thì dừng giữa 646 × 632 và 626 × 632, mở rộng thì chờ bấm. Không dừng kéo tại đúng 1:1.
+- Pause thủ công, thu cửa sổ, khóa máy, trở lại rồi mở rộng thì đạt. Thứ tự ngược dùng xoay ngang trên màn hình khóa thay cho mở rộng cửa sổ, cũng đạt. Hai lần chạm liên tiếp chỉ chạy lại một lần.
+- Đổi cửa sổ iPad giữa hai khung ngang khi đang dừng thì phòng vẽ lại đúng tỉ lệ. Khi đang chơi thì không bị dừng.
+- Chưa thử máy thật và iOS 18.
+
+### Kết quả xác nhận F04
+
+- `GameScene` tích lũy `frameDelta`, chạy bước 1/60 giây, tối đa 4 bước mỗi frame, bỏ các bước quá hạn và giữ phần lẻ. Đổi `isRunning` xóa phần dư. `step()` mới chỉ tăng `stepCount`.
+- Build Debug và đo trên iPhone 17 Pro Simulator 26.4 bằng bản sao có ghi log, bundle ID thử riêng. Nhịp ổn định 60 bước/giây. Ép frame dài 0,5 giây chỉ thêm 4 bước. Pause thủ công và về nền rồi mở lại: `stepCount` đứng yên, tiếp tục không chạy bù.
+- Lần đo đầu, sau khi tiếp tục có khoảng 13% frame chạy 0 bước và 13% chạy 2 bước do `delta` dao động đúng ngưỡng. Đã sửa: `delta` lệch dưới 1 ms so với 1/60 giây được tính đúng một bước. Đo lại, frame đều đặn chạy 1 bước.
+- Chưa thử iPad, máy thật và iOS 18.
+
 ### Điểm dừng
 
-D02 đã chốt kế hoạch và các lựa chọn trên. F01 cần yêu cầu triển khai riêng. Khi làm từng mã, kiểm tra diff đúng phạm vi, `git diff --check` và file mới, ghi kết quả thử tương ứng trên iPhone/iPad iOS/iPadOS 18+ trước khi đánh dấu xong.
+D02 đã chốt kế hoạch và các lựa chọn trên. Mỗi mã cần yêu cầu triển khai riêng. Khi làm từng mã, kiểm tra diff đúng phạm vi, `git diff --check` và file mới, ghi kết quả thử tương ứng trên iPhone/iPad iOS/iPadOS 18+ trước khi đánh dấu xong.
+
+## UI/UX Design & Art Direction
+
+Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá bố cục, chuyển động và khả năng đọc tình huống trên màn hình nhỏ. Đạn, quái, sát thương và phần thưởng chỉ xuất hiện dưới dạng minh họa ở giai đoạn này. Ghi riêng giả định cần kiểm tra khi có gameplay tương ứng.
+
+| Mã | Việc duy nhất | Điểm dừng |
+|---|---|---|
+| U01 | Đánh giá prototype F08 | Chú thích ảnh và clip chạy, đổi hướng, nhảy, tiếp đất, camera chạm biên và pause trên iPhone/iPad. Đánh dấu vùng ngón tay che, khoảng nhìn phía trước, độ rõ của mép bục và vấn đề cần giải quyết theo mức ưu tiên |
+| U02 | Nghiên cứu game tham khảo | Lập bảng so sánh theo vấn đề U01. Ưu tiên game đi cảnh bắn súng mã nguồn mở có repo, ảnh và bản chơi hoặc video thực tế. Bổ sung game thương mại có UI/UX, đồ họa và chuyển động tốt. Mỗi nhận xét có nguồn, ví dụ cụ thể, lý do hiệu quả và cách áp dụng hoặc loại bỏ |
+| U03 | Chọn hướng mỹ thuật | So sánh các phương án nguyên bản trên cùng khung hình F08, gồm hướng pixel art công nghiệp phủ rêu hiện có. Đánh giá bản sắc, độ rõ khi chuyển động và công sức sản xuất. Chủ dự án duyệt một bảng mẫu gồm dáng nhân vật, địa hình, phân lớp nền, màu, ánh sáng và tín hiệu nguy hiểm |
+| U04 | Bố trí gameplay và HUD | Duyệt bản phác trên ảnh F08 ở khung ngang hẹp và rộng. Thể hiện HP, đổi súng, tương tác, pause, vùng chạm và đường trượt hai ngón khi vừa chạy vừa bắn rồi nhảy. Kiểm tra ngón tay không che đường đạn, điểm đáp hoặc cảnh báo |
+| U05 | Luồng màn hình chính | Duyệt sơ đồ và bản phác từ mở game, tiếp tục hoặc chọn ải trên bản đồ đến chơi, tạm dừng, chỉnh âm thanh, hồi sinh, nhận thưởng và về bản đồ. Ghi hành động chính, đường quay lại và trạng thái ải khóa, mở, ẩn |
+| U06 | Hệ thống UI | Có bảng thành phần dùng chung cho HUD và menu với màu theo chức năng, kiểu chữ tiếng Việt, biểu tượng, khoảng cách, kích thước vùng chạm và trạng thái thường, nhấn, chọn, vô hiệu hóa. Cảnh báo vẫn hiểu được khi tắt tiếng hoặc khó phân biệt màu |
+| U07 | Quy trình hình ảnh và chuyển động | Minh họa một ví dụ từ bản gốc đến sprite, atlas và hiệu ứng. Ghi tỉ lệ, điểm neo, tên file, cách xuất, nhịp frame, thời điểm phát và kết thúc. Dùng chuỗi hình chạy → nhảy → đáp kèm lớp chớp nòng riêng để kiểm tra chân, nòng súng và độ rõ của cảnh báo |
+| U08 | Duyệt bộ mockup | Trình bày mockup hoàn chỉnh theo U03–U07 ở kích thước hiển thị thực trên iPhone và iPad, gồm cảnh chơi có HUD, các màn hình U05 và đoạn chuyển động mẫu. Ghi phiên bản, phản hồi, điểm đã sửa và quyết định duyệt của chủ dự án |
+
+**Quy tắc thiết kế**
+
+- Chỉ học nguyên lý từ nguồn tham khảo. Với dự án mở, dẫn tới phần mã liên quan và phân biệt giấy phép mã với tài nguyên. Không sao chép bố cục, tạo hình, animation hay asset. Dùng [Hình và tiếng](GAME_DESIGN.md#hình-và-tiếng) làm cơ sở, ghi rõ đề xuất thay đổi để duyệt.
+- Đối chiếu [Hai ngón cái](GAME_DESIGN.md#hai-ngón-cái) và [Vòng đời và hiển thị](ARCHITECTURE.md#vòng-đời-và-hiển-thị). Giữ vùng chạm tối thiểu 44 × 44 pt trong safe area, HUD cố định khi camera di chuyển. Kiểm tra cả khi cửa sổ iPad đổi kích thước.
+- Lưu quyết định đã duyệt và liên kết tới bản thiết kế trong `GAME_DESIGN.md`. Tại T02, đối chiếu giả định về chiến đấu với phòng chơi thật. Muốn đổi phần đã duyệt, ghi vấn đề và phạm vi ảnh hưởng trước khi sửa.
+
+**Điểm dừng** — Chỉ chuyển sang C01 khi chủ dự án duyệt U08. Nếu còn yêu cầu sửa, giữ U08 ở trạng thái chờ duyệt. Giai đoạn này chỉ làm nghiên cứu và thiết kế. Việc triển khai UI chính thức cần yêu cầu riêng, còn hiệu ứng và bộ hình trong game vẫn theo các mã FX và ART bên dưới.
 
 ## Prototype · một phòng
 

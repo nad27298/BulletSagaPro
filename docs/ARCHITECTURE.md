@@ -41,7 +41,7 @@ Trạng thái hiện tại nằm ở [App](../BulletSagaPro/BulletSagaProApp.swi
 
 Theo [chu trình SpriteKit](https://developer.apple.com/documentation/spritekit/responding-to-frame-cycle-events), đặt gameplay ở `update(_:)`. Chọn va chạm hình chữ nhật tự xử lý vì chỉ có sàn và bục tĩnh, cần kiểm soát nhảy chính xác. Tránh đồng thời cho SKPhysicsBody hay SKAction di chuyển cùng nhân vật.
 
-1. Nhận trạng thái giữ và hàng đợi ngắn cho lần nhấn. Frame đầu chỉ đặt mốc. Tích lũy chênh lệch thời gian, chạy bước 1/60 s, tối đa 4 bước/frame. Bỏ thời gian quá hạn khi giật dài. Không làm mất lần chạm ở frame có 0 bước hoặc dùng lặp khi có nhiều bước.
+1. Nhận trạng thái giữ và hàng đợi ngắn cho lần nhấn. Frame đầu chỉ đặt mốc. Tích lũy chênh lệch thời gian, chạy bước 1/60 s, tối đa 4 bước/frame. Bỏ thời gian quá hạn khi giật dài. Chênh lệch lệch dưới 1 ms so với 1/60 s được làm tròn thành một bước để tránh xen kẽ 0 và 2 bước. Không làm mất lần chạm ở frame có 0 bước hoặc dùng lặp khi có nhiều bước.
 2. Mỗi bước xử lý hướng, nhảy, trọng lực và chuyển động theo từng trục. Kiểm tra các mặt vật cản đi qua từ vị trí cũ đến mới. Chặn ở mặt gần nhất, xóa vận tốc theo pháp tuyến. Chỉ nhận đứng đất khi đáp xuống hoặc có mặt đỡ. Hoãn dốc, bục động và sàn xuyên một chiều.
 3. Cập nhật quái theo tuần tra → báo đòn → tấn công → hồi. Bắn bằng đoạn thẳng tới giao điểm gần nhất trong tầm. Tường chặn trước mục tiêu, kiểm tra đường nhìn cả khi có trợ ngắm. Đạn chậm của địch kiểm tra đoạn di chuyển mỗi bước. Tính cooldown theo giây mô phỏng.
 4. Áp sát thương, loại quái chết, xử lý nhặt đồ và tương tác. Ưu tiên hồi sinh nếu chết cùng bước với chạm cổng. Một ID chỉ nhận thưởng một lần. Dừng các bước còn lại khi rời trạng thái chơi.

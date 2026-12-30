@@ -26,6 +26,7 @@ Trả lời và viết tài liệu bằng tiếng Việt. Dùng tiếng Anh cho 
 
 ## Gợi ý mở chat tiếp theo
 
+- Trong mục này ở câu trả lời và cuối `HANDOFF.md`, ghi **Model gợi ý** trước prompt. Chọn một model mỗi nhà và nêu ngắn gọn lý do theo việc kế tiếp. Với việc nhỏ đã rõ cách làm, ưu tiên OpenAI 6.2 Sol và Anthropic Sonnet 5.6. Với thiết kế phức tạp, điều tra lỗi khó hoặc nhiều trạng thái tương tác, cân nhắc OpenAI Astra và Anthropic Opus 5.6. Chủ dự án chọn model.
 - Khi hoàn thành hoặc bàn giao công việc, kết thúc câu trả lời bằng mục **Chat tiếp theo — [mã] · [tên việc]**. Nêu ngắn gọn vì sao nên làm việc này và kết quả cần có.
 - Nếu việc hiện tại còn dở, chờ duyệt hoặc chờ thử máy, giữ nguyên mã và nêu rõ cần quyết định hay bổ sung kết quả gì. Khi đã xong, chọn một mã chưa xong có đủ điều kiện theo roadmap. Không tự coi đề xuất là đã duyệt.
 - Đưa đúng một prompt trong khối `text` để người dùng sao chép. Ghi tên dự án, mã, mục tiêu, tài liệu cần đọc và điểm dừng. Lưu cùng prompt ở cuối `HANDOFF.md`, thay prompt cũ. Không tự chạy prompt.
