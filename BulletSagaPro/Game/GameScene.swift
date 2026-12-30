@@ -24,7 +24,6 @@ final class GameScene: SKScene {
             height: roomSize.height - groundHeight
         ),
         block(x: 10, y: 2, width: 5, height: 2),
-        block(x: 16, y: 5, width: 3, height: 1),
         block(x: 28, y: 2, width: 5, height: 2),
         block(x: 36, y: 2, width: 6, height: 2),
         block(x: 48, y: 2, width: 5, height: 2),
@@ -32,8 +31,6 @@ final class GameScene: SKScene {
     ]
     // Bia thử súng, không cản đường.
     private static let targets = [
-        block(x: 21, y: 2, width: 1, height: 1.5),
-        block(x: 23, y: 2, width: 1, height: 1.5),
         block(x: 34, y: 2, width: 1, height: 1.5),
         block(x: 41, y: 4, width: 1, height: 1.5)
     ]
@@ -60,6 +57,8 @@ final class GameScene: SKScene {
     private let playerNode = SKNode()
     private var playerBody = PlayerBody(position: CGPoint(x: 3 * tileSize, y: groundHeight))
     private lazy var cameraFollow = CameraFollow(position: playerBody.position)
+    private var crawler = Crawler(patrolMinX: 19 * tileSize, patrolMaxX: 25 * tileSize, floorY: groundHeight)
+    private let crawlerNode = CrawlerNode()
     private var gun = BasicGun()
     private var shotCount = 0
     private var targetHits = Array(repeating: 0, count: targets.count)
@@ -167,6 +166,7 @@ final class GameScene: SKScene {
         updateTracer(by: frameDelta)
         advanceSimulation(by: frameDelta)
         updatePlayerNode()
+        crawlerNode.render(crawler)
         muzzleFlash.render()
         updateCamera()
         updateInputDisplay()
@@ -199,6 +199,12 @@ final class GameScene: SKScene {
         playerBody.step(
             direction: lastCommand.direction,
             jumpPressed: lastCommand.jumpPressed,
+            solids: Self.solids,
+            deltaTime: CGFloat(Self.fixedStep)
+        )
+        // Trước khi bắn để súng luôn thấy vị trí mới nhất của quái.
+        crawler.step(
+            playerFrame: playerBody.frame,
             solids: Self.solids,
             deltaTime: CGFloat(Self.fixedStep)
         )
@@ -394,6 +400,11 @@ final class GameScene: SKScene {
         for (index, rect) in Self.targets.enumerated() {
             world.addChild(Self.makeTarget(rect, number: index + 1))
         }
+
+        // Dưới tường để dáng lùi lấy đà và lao không vẽ đè lên bục.
+        crawlerNode.zPosition = -0.5
+        crawlerNode.render(crawler)
+        world.addChild(crawlerNode)
 
         buildPlayer()
 

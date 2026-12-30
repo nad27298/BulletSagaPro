@@ -32,7 +32,7 @@ struct PlayerBody {
         self.position = position
     }
 
-    private var frame: CGRect {
+    var frame: CGRect {
         CGRect(
             x: position.x - Self.size.width / 2,
             y: position.y,

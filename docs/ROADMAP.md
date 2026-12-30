@@ -182,7 +182,7 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 |---|---|---|
 | C01 | Súng cơ bản · xong | Giữ bắn đúng nhịp, trúng bia gần nhất, tường chắn đạn, kể cả khi đứng sát tường |
 | FX01 | Hiệu ứng bắn dùng chung · xong | Chớp nòng theo hướng súng, tự dọn khi kết thúc. Không thay sát thương |
-| C02 | Quái bò | Tuần tra, báo đòn, lao và nghỉ trong giới hạn phòng |
+| C02 | Quái bò · xong | Tuần tra, báo đòn, lao và nghỉ trong giới hạn phòng |
 | C03 | Máu quái | Nhận sát thương và bị loại đúng một lần |
 | C04 | Máu người chơi | Mất máu có thời gian miễn thương, hết máu chơi lại từ đầu phòng |
 | FX02 | Phản hồi trúng đòn | Người và quái cùng dùng hiệu ứng, không còn hiệu ứng cũ sau reset |
@@ -207,6 +207,15 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 - Build Debug, iPhone 17 Pro Simulator, đo trên video 60 fps. Chạm một lần ra chớp 1, 2, 2, 3 khung. Giữ 5 giây ra 26 chớp cùng nhịp, cách đều 12 khung. Nòng đúng 13 đơn vị ở cả hai hướng, khi chạy và nhảy. Sát tường quay trái chớp vẽ đè tường, hình 3 nằm ngoài mép phòng.
 - Tạm dừng và chuyển app khi đang giữ Bắn rồi Tiếp tục thì không còn chớp cũ và không tự bắn. Một lần Simulator khựng khoảng 0,1 giây, phát đó chỉ hiện hình đầu như đã duyệt.
 - Chưa thử quay đầu đúng lúc chớp đang hiện, Tạm dừng đúng lúc chớp đang hiện, đứng chồng lên bia, iPad, iOS 18, 30 fps, máy thật.
+
+### Kết quả xác nhận C02
+
+- `Crawler.swift` giữ luật, `CrawlerNode.swift` vẽ hình khối tạm theo trạng thái, cảnh báo theo U06. Tuần tra x=19…25 ở 2 ô/s. Thấy người trong 5 ô cùng tầm cao, từ cả hai phía. Báo đòn 27 bước và khóa hướng, lao 10 ô/s tối đa 6 ô, nghỉ 60 bước. Pause giữ nguyên phần còn lại.
+- Chủ dự án duyệt cho lao ra ngoài vùng tuần tra và bỏ bục treo x=16…19 vì chạm trần làm cú nhảy né quá ngắn. Bỏ bia 1 và 2 của C01, hai bia còn lại đánh số lại. Đạn xuyên quái tới C03, chạm quái chưa mất máu tới C04.
+- Build Debug, iPhone 17 Pro Simulator, đo trên video 60 fps: báo đòn 27 khung, nghỉ 60 khung. Báo đòn đúng từ hai phía, nhảy tại chỗ né được, dừng sát bục x=15 và x=28. Tạm dừng khi tuần tra, báo đòn, lao và nghỉ đều đứng hình rồi chạy tiếp. Ra màn hình chính khi quái đang tuần tra thì về màn Tạm dừng. Xoay giữa hai chiều ngang vẫn chạy. Nhịp bắn và bia 2 như cũ.
+- Đã sửa trong lúc thử: thân quái vẽ đè lên bục khi lùi lấy đà, nay nằm dưới lớp tường.
+- Biên tuần tra, về vùng sau khi lao, đứng trên bục không kích hoạt và cửa sổ nhảy né ở x=15,5…18,9: kiểm bằng đoạn thử chạy riêng mã `Crawler.swift` và `PlayerBody.swift`.
+- Chưa thử iPad (quái phía sau có thể báo đòn sát mép khung), iOS 18, 30 fps, máy thật và cảm giác né bằng tay. Chưa xét tường che tầm nhìn vì phòng này không có trường hợp đó.
 
 ## Hệ thống dùng chung cho MVP
 
