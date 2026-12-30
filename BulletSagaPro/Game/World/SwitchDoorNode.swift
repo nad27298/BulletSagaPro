@@ -21,10 +21,14 @@ final class SwitchDoorNode: SKNode {
     private let switchLamp = SKShapeNode(circleOfRadius: 4)
     private let doorPanel: SKShapeNode
     private let doorLamp = SKShapeNode(circleOfRadius: 3)
+    // Đèn báo đặt gần chỗ xuất phát, lặp lại đèn cửa vì cửa nằm ngoài khung nhìn.
+    private let signLamp = SKShapeNode(circleOfRadius: 4)
+    private let signWire: SKSpriteNode
     // Phần dây đang vẽ, `nil` khi tắt. Chỉ dựng lại đường khi tiến độ đổi.
     private var litProgress: CGFloat?
 
-    init(switchRect: CGRect, doorRect: CGRect, floorY: CGFloat) {
+    /// `signPoint` là tâm đèn báo, dây đi ngang từ đó tới mép trái cửa.
+    init(switchRect: CGRect, doorRect: CGRect, floorY: CGFloat, signPoint: CGPoint) {
         let wireY = switchRect.maxY + Self.wireRise
         wirePoints = [
             CGPoint(x: switchRect.midX, y: switchRect.maxY),
@@ -32,6 +36,7 @@ final class SwitchDoorNode: SKNode {
             CGPoint(x: doorRect.minX, y: wireY)
         ]
         doorPanel = SKShapeNode(rect: doorRect)
+        signWire = SKSpriteNode(color: Self.steel, size: CGSize(width: doorRect.minX - signPoint.x, height: 1.5))
         super.init()
 
         // Cột đỡ chỉ để nhìn, không cản đường.
@@ -82,6 +87,15 @@ final class SwitchDoorNode: SKNode {
         doorLamp.lineWidth = 1.5
         doorLamp.zPosition = 0.2
         addChild(doorLamp)
+
+        signWire.position = CGPoint(x: (signPoint.x + doorRect.minX) / 2, y: signPoint.y)
+        addChild(signWire)
+
+        signLamp.position = signPoint
+        signLamp.strokeColor = Self.amber
+        signLamp.lineWidth = 1.5
+        signLamp.zPosition = 0.2
+        addChild(signLamp)
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -97,7 +111,10 @@ final class SwitchDoorNode: SKNode {
             litWire.path = progress.map { Self.path(along: wirePoints, fraction: $0) }
         }
         doorPanel.isHidden = switchDoor.isOpen
-        doorLamp.fillColor = switchDoor.isOpen ? Self.amber : Self.ink
+        let lampColor = switchDoor.isOpen ? Self.amber : Self.ink
+        doorLamp.fillColor = lampColor
+        signLamp.fillColor = lampColor
+        signWire.color = switchDoor.isOpen ? Self.amber : Self.steel
     }
 
     /// Đoạn đầu của đường gấp khúc, dài bằng `fraction` tổng chiều dài.

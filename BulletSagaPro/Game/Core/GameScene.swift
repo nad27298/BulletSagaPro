@@ -38,6 +38,13 @@ final class GameScene: SKScene {
     private static let switchRect = block(x: 46, y: 4.5, width: 1, height: 1)
     // Cửa đứng trên khối x = 48…53 và cao tới trần, chỉ cản khi đang đóng.
     private static let doorRect = block(x: 51, y: 4, width: 1, height: 10)
+    // Đứng ở x = 6 thì cửa ngoài khung nhìn, đèn báo này vẫn nằm trong khung ở cửa sổ gần vuông.
+    private static let doorSignPoint = CGPoint(x: 12 * tileSize, y: 8 * tileSize)
+    /// Gồm cả hố bên phải khối cuối vì rơi xuống đó không nhảy lên lại được.
+    private static let goalRect = block(x: 59, y: 2, width: 4, height: 12)
+    /// Chân cột đèn đích, đứng trên khối x = 55…60.
+    private static let goalLampBase = CGPoint(x: 59.5 * tileSize, y: 6 * tileSize)
+    private static let goalLampHeight: CGFloat = 24
 
     /// Hình chữ nhật tính theo ô.
     private static func block(x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) -> CGRect {
@@ -68,13 +75,16 @@ final class GameScene: SKScene {
     private let crawlerNode = CrawlerNode()
     private let defeatBurst = DefeatBurst()
     private var gun = BasicGun()
-    private var shotCount = 0
     private var switchDoor = SwitchDoor()
     private let switchDoorNode = SwitchDoorNode(
         switchRect: GameScene.switchRect,
         doorRect: GameScene.doorRect,
-        floorY: GameScene.groundHeight
+        floorY: GameScene.groundHeight,
+        signPoint: GameScene.doorSignPoint
     )
+    private var isFinished = false
+    // Vòng rỗng khi chưa tới, đĩa đặc khi tới.
+    private let goalLamp = SKShapeNode(circleOfRadius: 5)
     // Tia và dấu trúng tạm, dựng một lần rồi dùng lại.
     private let tracerNode = SKSpriteNode(color: .white, size: CGSize(width: 1, height: 1))
     private let hitNode = SKSpriteNode(color: .orange, size: CGSize(width: 4, height: 4))
@@ -83,12 +93,14 @@ final class GameScene: SKScene {
     private var lastUpdateTime: TimeInterval?
     private(set) var frameDelta: TimeInterval = 0
     private var accumulatedTime: TimeInterval = 0
-    private(set) var stepCount = 0
+    /// Số bước của lượt hiện tại, cũng là thời gian chơi. Về 0 khi chơi lại, đứng yên khi pause.
+    private var stepCount = 0
 
     private var input = GameInput()
-    private var lastCommand = GameInput.Command()
-    private var jumpCount = 0
     private let hud = GameHUD()
+
+    /// Gọi đúng một lần khi tới đích, sau khi scene đã tự dừng. Tham số là số bước của lượt.
+    var onFinish: ((Int) -> Void)?
 
     /// Vùng an toàn của khung chơi, tính theo pt.
     var safeAreaInsets = UIEdgeInsets.zero {
@@ -171,15 +183,32 @@ final class GameScene: SKScene {
         // Trừ trước khi mô phỏng để tia của phát mới luôn hiện ít nhất một frame.
         updateTracer(by: frameDelta)
         advanceSimulation(by: frameDelta)
+        renderRoom()
+        updateInputDisplay()
+
+        if isFinished {
+            isRunning = false
+            onFinish?(stepCount)
+        }
+    }
+
+    /// Chơi lại từ đầu sau khi tới đích. Phòng vẫn dừng tới khi `isRunning` được bật.
+    func restart() {
+        resetRoom()
+        // Cập nhật node ngay, không chờ `update(_:)` kế tiếp mới bỏ hình của lượt cũ.
+        renderRoom()
+    }
+
+    private func renderRoom() {
         updatePlayerNode()
         updateCrawlerNode()
         switchDoorNode.render(switchDoor)
+        updateGoalLamp()
         muzzleFlash.render()
         playerHitFlash.render()
         crawlerNode.hitFlash.render()
         defeatBurst.render()
         updateCamera()
-        updateInputDisplay()
     }
 
     private func advanceSimulation(by delta: TimeInterval) {
@@ -190,7 +219,8 @@ final class GameScene: SKScene {
         var stepsThisFrame = 0
         while accumulatedTime >= Self.fixedStep,
               stepsThisFrame < Self.maxStepsPerFrame,
-              !playerHealth.isDepleted {
+              !playerHealth.isDepleted,
+              !isFinished {
             step()
             accumulatedTime -= Self.fixedStep
             stepsThisFrame += 1
@@ -216,8 +246,8 @@ final class GameScene: SKScene {
         crawler = Self.makeCrawler()
         gun = BasicGun()
         cameraFollow = CameraFollow(position: Self.spawnPoint)
-        shotCount = 0
-        jumpCount = 0
+        stepCount = 0
+        isFinished = false
         switchDoor = SwitchDoor()
         clearInputAndEffects()
         // Chỉ reset mới xóa, pause giữ nguyên hiệu ứng trúng đòn.
@@ -228,7 +258,6 @@ final class GameScene: SKScene {
 
     private func clearInputAndEffects() {
         input.reset()
-        lastCommand = GameInput.Command()
         hideTracer()
         muzzleFlash.stop()
     }
@@ -249,13 +278,10 @@ final class GameScene: SKScene {
     private func step() {
         stepCount += 1
         playerHealth.step()
-        lastCommand = input.consumeStep()
-        if lastCommand.jumpPressed {
-            jumpCount += 1
-        }
+        let command = input.consumeStep()
         playerBody.step(
-            direction: lastCommand.direction,
-            jumpPressed: lastCommand.jumpPressed,
+            direction: command.direction,
+            jumpPressed: command.jumpPressed,
             solids: activeSolids,
             deltaTime: CGFloat(Self.fixedStep)
         )
@@ -271,7 +297,7 @@ final class GameScene: SKScene {
         crawlerNode.hitFlash.step()
         defeatBurst.step()
         switchDoor.step()
-        if gun.step(isFiring: lastCommand.isFiring, firePressed: lastCommand.firePressed) {
+        if gun.step(isFiring: command.isFiring, firePressed: command.firePressed) {
             fire()
         }
         // Sau khi bắn để quái bị hạ ở bước này không kịp gây hại.
@@ -285,6 +311,10 @@ final class GameScene: SKScene {
             isGrounded: playerBody.isGrounded,
             deltaTime: CGFloat(Self.fixedStep)
         )
+        // Chờ chạm đất để lượt không kết thúc khi người đang lơ lửng.
+        if playerBody.isGrounded, Self.overlaps(playerBody.frame, Self.goalRect) {
+            isFinished = true
+        }
     }
 
     /// Chỉ chạm mép không tính là chồng nhau.
@@ -302,7 +332,6 @@ final class GameScene: SKScene {
             solids: activeSolids,
             targets: targets
         )
-        shotCount += 1
         if case .target(let index) = shot.hit {
             if index == 0 {
                 switchDoor.activate()
@@ -368,6 +397,10 @@ final class GameScene: SKScene {
         }
     }
 
+    private func updateGoalLamp() {
+        goalLamp.fillColor = isFinished ? goalLamp.strokeColor : backgroundColor
+    }
+
     private func updateCamera() {
         guard size.width > 0, size.height > 0 else {
             return
@@ -423,16 +456,6 @@ final class GameScene: SKScene {
 
     private func updateInputDisplay() {
         hud.render(input: input, health: playerHealth.current, stepCount: stepCount)
-
-        #if DEBUG
-        let direction = ["Trái", "Đứng", "Phải"][lastCommand.direction + 1]
-        let fire = lastCommand.isFiring ? "Bắn" : "Không bắn"
-        let door = switchDoor.isOpen ? "mở" : switchDoor.isActivated ? "đang mở" : "đóng"
-        let crawlerHealth = crawler?.health ?? 0
-        let health = "HP \(playerHealth.current)" + (playerHealth.isInvulnerable ? " miễn" : "")
-        let text = "\(health) · \(direction) · \(fire) · Nhảy \(jumpCount) · Phát \(shotCount) · Cửa \(door) · Quái \(crawlerHealth)"
-        hud.showStatus(text)
-        #endif
     }
 
     private func buildControls() {
@@ -454,6 +477,8 @@ final class GameScene: SKScene {
         switchDoorNode.render(switchDoor)
         world.addChild(switchDoorNode)
 
+        buildGoalLamp()
+
         // Dưới tường để dáng lùi lấy đà và lao không vẽ đè lên bục.
         crawlerNode.zPosition = -0.5
         updateCrawlerNode()
@@ -469,6 +494,24 @@ final class GameScene: SKScene {
             world.addChild(node)
         }
         hideTracer()
+    }
+
+    /// Đèn đích bằng hình khối tạm, không cản đường.
+    private func buildGoalLamp() {
+        let post = SKSpriteNode(
+            color: SKColor(red: 0.36, green: 0.46, blue: 0.54, alpha: 1),
+            size: CGSize(width: 3, height: Self.goalLampHeight)
+        )
+        post.position = CGPoint(x: Self.goalLampBase.x, y: Self.goalLampBase.y + Self.goalLampHeight / 2)
+        post.zPosition = 0.25
+        world.addChild(post)
+
+        goalLamp.position = CGPoint(x: Self.goalLampBase.x, y: Self.goalLampBase.y + Self.goalLampHeight)
+        goalLamp.strokeColor = SKColor(red: 1, green: 0.72, blue: 0.25, alpha: 1)
+        goalLamp.lineWidth = 1.5
+        goalLamp.zPosition = 0.35
+        world.addChild(goalLamp)
+        updateGoalLamp()
     }
 
     /// Kéo dài khối chạm mép trái, phải hoặc đáy phòng ra ngoài. Va chạm vẫn dùng khối gốc.

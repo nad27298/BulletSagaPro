@@ -9,10 +9,11 @@ import SpriteKit
 import SwiftUI
 
 struct ContentView: View {
-    private enum SessionState {
+    private enum SessionState: Equatable {
         case waitingToStart
         case playing
         case paused
+        case finished(steps: Int)
     }
 
     @Environment(\.scenePhase) private var scenePhase
@@ -55,6 +56,15 @@ struct ContentView: View {
                         }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.large)
+                    } else if canPlay, case .finished(let steps) = sessionState {
+                        ZStack {
+                            // Không nhận chạm để ngón đặt xuống nút chơi lúc đang mờ dần không bị nuốt.
+                            Color.black.opacity(0.6)
+                                .allowsHitTesting(false)
+                            resultPanel(steps: steps, canPlay: canPlay)
+                        }
+                        // Giữ lớp phủ trên SpriteView trong lúc mờ dần, nếu không nó bị xếp ra sau.
+                        .zIndex(1)
                     }
                 }
                 .onChange(of: canPlay, initial: true) { _, canPlay in
@@ -87,20 +97,57 @@ struct ContentView: View {
         .buttonStyle(.plain)
     }
 
+    private func resultPanel(steps: Int, canPlay: Bool) -> some View {
+        VStack(spacing: 16) {
+            Text("Hoàn thành")
+                .font(.title.bold())
+            Text("Thời gian \(Self.timeText(steps: steps))")
+                .font(.title3.monospacedDigit())
+            Button("Thử lại") {
+                retry(canPlay: canPlay)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+        }
+        .foregroundStyle(.white)
+    }
+
+    /// Phút:giây,phần mười giây. Mô phỏng chạy 60 bước/giây.
+    private static func timeText(steps: Int) -> String {
+        let tenths = steps / 6
+        return String(format: "%d:%02d,%d", tenths / 600, tenths / 10 % 60, tenths % 10)
+    }
+
     /// Vùng an toàn cho HUD. Từ iOS 26, hạ hàng trên xuống dưới nút điều khiển cửa sổ iPad.
     private func makeHUDInsets(container: GeometryProxy, viewport: GeometryProxy) -> EdgeInsets {
         var insets = container.safeAreaInsets
         if #available(iOS 26.0, *) {
             // Đo ở khung tràn viền để cùng gốc với mép trên cửa sổ.
-            insets.top = max(insets.top, viewport.containerCornerInsets.topLeading.height)
+            let controlsBottom = viewport.containerCornerInsets.topLeading.height
+            if controlsBottom > insets.top {
+                insets.top = fullScreenStatusBarHeight(viewportSize: viewport.size) ?? controlsBottom
+            }
         }
         return insets
+    }
+
+    /// Vừa phóng cửa sổ ra toàn màn hình, iPadOS còn báo vùng an toàn của cửa sổ nhỏ tới khi xoay máy.
+    /// Lúc đó nút điều khiển đã ẩn nên chỉ cần chừa thanh trạng thái.
+    private func fullScreenStatusBarHeight(viewportSize: CGSize) -> CGFloat? {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.screen.bounds.size == viewportSize }?
+            .statusBarManager?.statusBarFrame.height
     }
 
     private func updateSession(canPlay: Bool, safeAreaInsets: EdgeInsets) {
         let scene = gameScene ?? makeScene()
         if gameScene == nil {
             scene.safeAreaInsets = uiEdgeInsets(safeAreaInsets)
+            // Chỉ giữ binding của trạng thái, không giữ State chứa scene để tránh vòng tham chiếu.
+            scene.onFinish = { [sessionState = $sessionState] steps in
+                sessionState.wrappedValue = .finished(steps: steps)
+            }
             gameScene = scene
         }
 
@@ -142,6 +189,18 @@ struct ContentView: View {
         }
 
         run(gameScene)
+    }
+
+    private func retry(canPlay: Bool) {
+        guard canPlay, case .finished = sessionState, let gameScene else {
+            return
+        }
+
+        gameScene.restart()
+        // Lớp phủ mờ dần để che khung cũ: SpriteKit hiện phòng mới chậm hơn SwiftUI một khung.
+        withAnimation(.easeOut(duration: 0.15)) {
+            run(gameScene)
+        }
     }
 
     private func run(_ scene: GameScene) {

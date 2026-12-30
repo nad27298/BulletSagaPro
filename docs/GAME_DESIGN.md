@@ -58,10 +58,10 @@ MVP chỉ thử cảm giác mạnh lên và đổi chiến thuật. Lõi nằm c
 
 Dựng phòng bằng hình chữ nhật, rộng khoảng 64 ô, cao 14 ô. Gốc dưới trái. Mặt đất ở y=2, liên tục để người nhảy hụt có đường quay lại.
 
-1. Spawn tại x=3. Từ x=6 nhìn thấy đèn cửa và dây dẫn. Bục x=10…15 cao hơn đất 2 ô cho phép tập nhảy, không phạt khi hụt.
+1. Spawn tại x=3. Từ x=6 nhìn thấy đèn báo ở x=12, y=8, lặp lại đèn cửa vì cửa nằm ngoài khung, và dây dẫn chạy tới cửa. Bục x=10…15 cao hơn đất 2 ô cho phép tập nhảy, không phạt khi hụt.
 2. Quái bò tuần tra x=19…25. Có thể bắn trên đất hoặc nhảy qua. Bục x=28…33 và x=36…42 cùng cao độ tạo khoảng trống 3 ô.
 3. Đặt công tắc trên cột x=46 ngang [đường đạn](#hai-ngón-cái) khi đứng trên bục cuối. Đứng dưới đất bắn không tới. Dây dẫn sáng dần về cửa x=51 khi trúng. Bắn lại không đóng cửa.
-4. Đi xuyên cửa tới đèn cuối x=60. Hiện thời gian và nút thử lại. Reset toàn bộ phòng khi thử lại. Chưa cần map thứ hai hay ghi file.
+4. Đi xuyên cửa tới đèn cuối x=59,5 trên khối x=55…60. Vùng đích x=59…63 gồm cả hố bên phải, tính khi chạm đất. Hiện thời gian của lượt hiện tại và nút thử lại. Reset toàn bộ phòng khi thử lại. Chưa cần map thứ hai hay ghi file.
 
 Quan sát lần đầu không hướng dẫn. Nếu người chơi cứ bắn từ dưới đất, chỉnh đường ngắm, chiều cao bục và ánh sáng trước khi thêm chữ. Nếu có thể đứng yên bắn hết mọi thứ, đổi địa hình và nhịp tấn công trước khi tăng HP.
 

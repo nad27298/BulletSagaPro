@@ -78,11 +78,6 @@ final class GameHUD: SKNode {
     // HP đang vẽ, chỉ đổi màu vạch khi khác.
     private var shownHealth: Int?
 
-    #if DEBUG
-    // Dòng trạng thái tạm để kiểm tra input, bỏ ở T01.
-    private let statusLabel = SKLabelNode()
-    #endif
-
     override init() {
         super.init()
 
@@ -100,13 +95,6 @@ final class GameHUD: SKNode {
         }
 
         buildHealth()
-
-        #if DEBUG
-        statusLabel.horizontalAlignmentMode = .left
-        statusLabel.verticalAlignmentMode = .top
-        statusLabel.numberOfLines = 0
-        addChild(statusLabel)
-        #endif
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -148,11 +136,6 @@ final class GameHUD: SKNode {
         healthNode.setScale(healthScale)
         healthNode.position = CGPoint(x: left, y: top)
 
-        #if DEBUG
-        statusLabel.position = CGPoint(x: left, y: top - Self.healthPanelSize.height * healthScale - 12)
-        statusLabel.preferredMaxLayoutWidth = max(0, right - left)
-        #endif
-
         return GameInput.Layout(moveZone: moveZone, jumpZone: jumpZone, fireZone: fireZone)
     }
 
@@ -163,19 +146,6 @@ final class GameHUD: SKNode {
         fireButton.isHeld = input.isFireHeld
         renderHealth(health, stepCount: stepCount)
     }
-
-    #if DEBUG
-    func showStatus(_ text: String) {
-        guard statusLabel.attributedText?.string != text else {
-            return
-        }
-
-        statusLabel.attributedText = NSAttributedString(string: text, attributes: [
-            .font: UIFont.systemFont(ofSize: 11, weight: .semibold),
-            .foregroundColor: UIColor.white
-        ])
-    }
-    #endif
 
     private func buildHealth() {
         let size = Self.healthPanelSize
