@@ -22,6 +22,7 @@ Trả lời và viết tài liệu bằng tiếng Việt. Dùng tiếng Anh cho 
 - Kiểm tra diff đúng phạm vi và `git diff --check` cho file được theo dõi. Kiểm tra riêng file mới. Phân biệt điều đã đọc, đã chạy và cần thử máy.
 - Cập nhật tài liệu gốc khi quyết định hoặc mốc thực sự thay đổi. Cập nhật `HANDOFF.md` bằng cách thay trạng thái cũ, giữ việc dở còn liên quan. Mục tiêu dưới 250 từ, không chép hội thoại hoặc lịch sử commit.
 - Mẫu gồm **bối cảnh/nhánh**, **đã xong**, **đang làm**, **còn vướng và chưa kiểm chứng**, **mã kế tiếp, điểm dừng và file cần đọc**. Ghi rõ nếu chưa được phép code.
+- Tiến độ chỉ ghi ở `HANDOFF.md`, không duy trì bản riêng trong bộ nhớ của agent.
 - `/HANDOFF.md` được ignore. Không thêm cưỡng bức, không chứa bí mật. Git không đồng bộ file này giữa các máy hoặc worktree. Chuyển nội dung riêng nếu đổi môi trường.
 
 ## Gợi ý mở chat tiếp theo
