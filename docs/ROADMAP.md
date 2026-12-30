@@ -185,7 +185,7 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 | C02 | Quái bò · xong | Tuần tra, báo đòn, lao và nghỉ trong giới hạn phòng |
 | C03 | Máu quái · xong | Nhận sát thương và bị loại đúng một lần |
 | C04 | Máu người chơi · xong | Mất máu có thời gian miễn thương, hết máu chơi lại từ đầu phòng |
-| FX02 | Phản hồi trúng đòn | Người và quái cùng dùng hiệu ứng, không còn hiệu ứng cũ sau reset |
+| FX02 | Phản hồi trúng đòn · xong | Người và quái cùng dùng hiệu ứng, không còn hiệu ứng cũ sau reset |
 | C05 | Công tắc và cửa | Bắn trúng mở cửa một lần. Bắn lại không đóng |
 | HUD01 | HUD và camera chừa chỗ cho tay | Bố trí nút U04, HP. Trượt ngang Bắn → Nhảy đúng, chân và mắt không bị nút che ở hai biên. Dùng hình khối, chưa cần sprite |
 | T01 | Ghép phòng thử | Chơi hết [phòng mẫu](GAME_DESIGN.md#phòng-thử-đầu-tiên) rồi reset. Chưa save hoặc chuyển ải |
@@ -234,6 +234,13 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 - Quái nghỉ chồng lên người không gây hại. Đứng chồng tới khi quái hết nghỉ thì mất 1 HP ngay. Nhảy tại chỗ né được, nhưng nhảy khoảng 12 bước sau khi báo đòn thì rơi trúng đuôi quái. Đánh giá ở T02.
 - Hạ quái cùng bước va chạm không mất máu, HP không âm và cửa sổ nhảy né: kiểm bằng đoạn thử chạy riêng mã trong `Game`.
 - Chưa thử ra màn hình chính đúng lúc đang miễn thương, tự đi vào quái đang báo đòn, reset sau khi trúng bia, iPad, iOS 18, 30 fps, máy thật.
+
+### Kết quả xác nhận FX02
+
+- `HitEffects.swift` có `HitFlash` (chớp trắng 4 bước, người và quái dùng chung) và `DefeatBurst` (6 mảnh trong 12 bước khi quái bị hạ). Thân người nhấp nháy mỗi 8 bước theo `PlayerHealth`, chớp nòng không bị mờ. Sát thương và hành vi quái không đổi.
+- Chủ dự án duyệt: pause giữ nguyên hiệu ứng, chỉ reset phòng mới xóa. Chưa xử lý Giảm chuyển động của iOS.
+- Build Debug, iPhone 17 Pro Simulator, đo trên video 60 fps. Chớp trắng 3–4 khung. Miễn thương nhấp nháy đủ 48 khung và kết thúc rõ. Quái chớp trắng khi trúng đạn. Hạ quái lúc báo đòn thì thân và cảnh báo mất cùng khung, mảnh vỡ mờ dần rồi tự dọn. Tạm dừng giữa pha mờ 3 giây thì đứng hình, Tiếp tục chạy đúng phần còn lại. Sau khi hết máu, người và quái về trạng thái đầu, không còn hiệu ứng.
+- Chưa thử quay đầu lúc đang nhấp nháy, reset đúng lúc chớp quái hoặc mảnh vỡ đang hiện, Tạm dừng lúc chớp quái hoặc mảnh vỡ, iPad, iOS 18, 30 fps, máy thật.
 
 ## Hệ thống dùng chung cho MVP
 

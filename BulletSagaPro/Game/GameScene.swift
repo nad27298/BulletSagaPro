@@ -56,12 +56,16 @@ final class GameScene: SKScene {
     private let world = SKNode()
     private let roomCamera = SKCameraNode()
     private let playerNode = SKNode()
+    // Nhóm thân, đầu và mắt để nhấp nháy mà không làm mờ chớp nòng.
+    private let playerBodyNode = SKNode()
+    private let playerHitFlash = HitFlash(size: PlayerBody.size)
     private var playerBody = PlayerBody(position: GameScene.spawnPoint)
     private var playerHealth = PlayerHealth()
     private lazy var cameraFollow = CameraFollow(position: playerBody.position)
     /// `nil` khi đã bị loại.
     private var crawler: Crawler? = GameScene.makeCrawler()
     private let crawlerNode = CrawlerNode()
+    private let defeatBurst = DefeatBurst()
     private var gun = BasicGun()
     private var shotCount = 0
     private var targetHits = Array(repeating: 0, count: targets.count)
@@ -168,6 +172,9 @@ final class GameScene: SKScene {
         updatePlayerNode()
         updateCrawlerNode()
         muzzleFlash.render()
+        playerHitFlash.render()
+        crawlerNode.hitFlash.render()
+        defeatBurst.render()
         updateCamera()
         updateInputDisplay()
     }
@@ -210,6 +217,10 @@ final class GameScene: SKScene {
         jumpCount = 0
         targetHits = Array(repeating: 0, count: Self.targets.count)
         clearInputAndEffects()
+        // Chỉ reset mới xóa, pause giữ nguyên hiệu ứng trúng đòn.
+        playerHitFlash.stop()
+        crawlerNode.hitFlash.stop()
+        defeatBurst.stop()
     }
 
     private func clearInputAndEffects() {
@@ -248,12 +259,17 @@ final class GameScene: SKScene {
         )
         // Tăng tuổi trước khi bắn để phát mới bắt đầu ở tuổi 0.
         muzzleFlash.step()
+        playerHitFlash.step()
+        crawlerNode.hitFlash.step()
+        defeatBurst.step()
         if gun.step(isFiring: lastCommand.isFiring, firePressed: lastCommand.firePressed) {
             fire()
         }
         // Sau khi bắn để quái bị hạ ở bước này không kịp gây hại.
         if let crawler, crawler.isHarmful, Self.overlaps(crawler.frame, playerBody.frame) {
-            playerHealth.takeHit()
+            if playerHealth.takeHit() {
+                playerHitFlash.play()
+            }
         }
         cameraFollow.step(
             position: playerBody.position,
@@ -281,12 +297,22 @@ final class GameScene: SKScene {
         if case .target(let index) = shot.hit {
             if index < Self.targets.count {
                 targetHits[index] += 1
-            } else if crawler?.takeDamage(BasicGun.damage) == true {
-                crawler = nil
+            } else {
+                hitCrawler()
             }
         }
         showTracer(for: shot)
         muzzleFlash.play()
+    }
+
+    private func hitCrawler() {
+        crawlerNode.hitFlash.play()
+        guard let frame = crawler?.frame, crawler?.takeDamage(BasicGun.damage) == true else {
+            return
+        }
+
+        crawler = nil
+        defeatBurst.play(at: CGPoint(x: frame.midX, y: frame.midY))
     }
 
     private func showTracer(for shot: Shot) {
@@ -323,6 +349,7 @@ final class GameScene: SKScene {
     private func updatePlayerNode() {
         playerNode.position = playerBody.position
         playerNode.xScale = CGFloat(playerBody.facing)
+        playerBodyNode.alpha = playerHealth.isBlinkDimmed ? 0.35 : 1
     }
 
     private func updateCrawlerNode() {
@@ -469,6 +496,9 @@ final class GameScene: SKScene {
         updateCrawlerNode()
         world.addChild(crawlerNode)
 
+        defeatBurst.zPosition = 2
+        world.addChild(defeatBurst)
+
         buildPlayer()
 
         for node in [tracerNode, hitNode] {
@@ -506,19 +536,20 @@ final class GameScene: SKScene {
     private func buildPlayer() {
         playerNode.zPosition = 1
         world.addChild(playerNode)
+        playerNode.addChild(playerBodyNode)
 
         let torso = SKShapeNode(rectOf: CGSize(width: PlayerBody.size.width, height: 18), cornerRadius: 4)
         torso.fillColor = SKColor(red: 0.29, green: 0.76, blue: 0.68, alpha: 1)
         torso.strokeColor = .clear
         torso.position = CGPoint(x: 0, y: 9)
-        playerNode.addChild(torso)
+        playerBodyNode.addChild(torso)
 
         let head = SKShapeNode(circleOfRadius: 5)
         head.fillColor = SKColor(red: 1, green: 0.84, blue: 0.65, alpha: 1)
         head.strokeColor = .clear
         head.position = CGPoint(x: 0, y: 21)
         head.zPosition = 1
-        playerNode.addChild(head)
+        playerBodyNode.addChild(head)
 
         // Mắt lệch về trước, lật theo xScale của playerNode.
         let eye = SKShapeNode(circleOfRadius: 1.2)
@@ -526,7 +557,11 @@ final class GameScene: SKScene {
         eye.strokeColor = .clear
         eye.position = CGPoint(x: 2.5, y: 22)
         eye.zPosition = 2
-        playerNode.addChild(eye)
+        playerBodyNode.addChild(eye)
+
+        // Ngoài playerBodyNode để chớp trắng không bị mờ theo nhịp nhấp nháy.
+        playerHitFlash.zPosition = 2.2
+        playerNode.addChild(playerHitFlash)
 
         // Con của playerNode nên đi theo người và lật theo hướng súng.
         muzzleFlash.position = CGPoint(x: Self.muzzleDistance, y: Self.muzzleHeight)

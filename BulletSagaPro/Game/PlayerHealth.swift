@@ -10,12 +10,20 @@ struct PlayerHealth {
     private static let maximum = 5
     /// 0,8 giây ở 60 bước/giây.
     private static let invulnerabilitySteps = 48
+    /// Nửa nhịp nhấp nháy, 48 bước đủ 3 nhịp.
+    private static let blinkSteps = 8
 
     private(set) var current = maximum
     private var invulnerabilityRemaining = 0
 
     var isInvulnerable: Bool {
         invulnerabilityRemaining > 0
+    }
+
+    /// Pha mờ khi nhấp nháy lúc miễn thương. Bắt đầu mờ và kết thúc ở pha rõ.
+    var isBlinkDimmed: Bool {
+        let elapsed = Self.invulnerabilitySteps - invulnerabilityRemaining
+        return isInvulnerable && (elapsed / Self.blinkSteps).isMultiple(of: 2)
     }
 
     var isDepleted: Bool {
@@ -27,13 +35,14 @@ struct PlayerHealth {
         invulnerabilityRemaining = max(0, invulnerabilityRemaining - 1)
     }
 
-    /// Mất 1 HP, bỏ qua khi đang miễn thương hoặc đã hết máu.
-    mutating func takeHit() {
+    /// Mất 1 HP, bỏ qua khi đang miễn thương hoặc đã hết máu. Trả về `true` khi thật sự mất máu.
+    mutating func takeHit() -> Bool {
         guard !isInvulnerable, !isDepleted else {
-            return
+            return false
         }
 
         current -= 1
         invulnerabilityRemaining = Self.invulnerabilitySteps
+        return true
     }
 }

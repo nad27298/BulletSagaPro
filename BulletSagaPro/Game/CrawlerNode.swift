@@ -12,6 +12,8 @@ final class CrawlerNode: SKNode {
     // Nhóm thân và mắt để biến dạng mà không kéo theo cảnh báo.
     private let bodyNode = SKNode()
     private let warningNode = CrawlerNode.makeWarning()
+    /// Con của thân nên đi theo dáng lùi, lao và nghỉ, không che cảnh báo.
+    let hitFlash = HitFlash(size: Crawler.size)
 
     override init() {
         super.init()
@@ -36,6 +38,9 @@ final class CrawlerNode: SKNode {
         eye.position = CGPoint(x: 7, y: 10)
         eye.zPosition = 0.1
         bodyNode.addChild(eye)
+
+        hitFlash.zPosition = 0.2
+        bodyNode.addChild(hitFlash)
         addChild(bodyNode)
 
         // Nằm trên người chơi và chớp nòng.
