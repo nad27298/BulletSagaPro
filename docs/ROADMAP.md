@@ -186,7 +186,7 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 | C03 | Máu quái · xong | Nhận sát thương và bị loại đúng một lần |
 | C04 | Máu người chơi · xong | Mất máu có thời gian miễn thương, hết máu chơi lại từ đầu phòng |
 | FX02 | Phản hồi trúng đòn · xong | Người và quái cùng dùng hiệu ứng, không còn hiệu ứng cũ sau reset |
-| C05 | Công tắc và cửa | Bắn trúng mở cửa một lần. Bắn lại không đóng |
+| C05 | Công tắc và cửa · xong | Bắn trúng mở cửa một lần. Bắn lại không đóng |
 | HUD01 | HUD và camera chừa chỗ cho tay | Bố trí nút U04, HP. Trượt ngang Bắn → Nhảy đúng, chân và mắt không bị nút che ở hai biên. Dùng hình khối, chưa cần sprite |
 | T01 | Ghép phòng thử | Chơi hết [phòng mẫu](GAME_DESIGN.md#phòng-thử-đầu-tiên) rồi reset. Chưa save hoặc chuyển ải |
 | T02 | Đánh giá prototype | Ghi kết quả thử hai ngón, nhảy khoảng 3 ô, hiểu công tắc và lỗi cần sửa. Thiếu dữ liệu máy thì ghi chờ thử |
@@ -241,6 +241,21 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 - Chủ dự án duyệt: pause giữ nguyên hiệu ứng, chỉ reset phòng mới xóa. Chưa xử lý Giảm chuyển động của iOS.
 - Build Debug, iPhone 17 Pro Simulator, đo trên video 60 fps. Chớp trắng 3–4 khung. Miễn thương nhấp nháy đủ 48 khung và kết thúc rõ. Quái chớp trắng khi trúng đạn. Hạ quái lúc báo đòn thì thân và cảnh báo mất cùng khung, mảnh vỡ mờ dần rồi tự dọn. Tạm dừng giữa pha mờ 3 giây thì đứng hình, Tiếp tục chạy đúng phần còn lại. Sau khi hết máu, người và quái về trạng thái đầu, không còn hiệu ứng.
 - Chưa thử quay đầu lúc đang nhấp nháy, reset đúng lúc chớp quái hoặc mảnh vỡ đang hiện, Tạm dừng lúc chớp quái hoặc mảnh vỡ, iPad, iOS 18, 30 fps, máy thật.
+
+### Quyết định đã duyệt cho C05
+
+- Công tắc tại x=46, y=4,5, không cản đường. Cửa tại x=51, y=4…14, đứng trên khối x=48…53, giữ địa hình F08.
+- Trúng một lần thì dây sáng 0,5 giây rồi cửa mở. Bắn lại không đổi gì.
+- Bỏ hai bia thử C01. Cho phép nhảy từ đất bắn trúng công tắc. Chưa làm trợ ngắm.
+- Đèn cửa nhìn từ x=6 theo phòng thử để T01.
+
+### Kết quả xác nhận C05
+
+- `SwitchDoor.swift` giữ luật, `SwitchDoorNode.swift` vẽ hình khối tạm. Cửa đang đóng nằm trong vật cản của người, quái và đạn. Trúng lần đầu thì dây sáng 30 bước rồi mở. Review sau khi code chỉ sửa việc dựng lại đường dây mỗi frame.
+- Build Debug, iPhone 17 Pro Simulator. Đứng đất ở x=44 bắn không kích hoạt. Người dừng sát cửa đóng, đạn không qua. Đứng sau cửa bắn ngược vào công tắc thì dây sáng. Tạm dừng giữa lúc dây sáng 5 giây thì đứng hình, Tiếp tục thì cửa mở. Bắn thêm không đổi gì, đi xuyên được.
+- Bản sao tạm (spawn trên bục x=38, 1 HP, quái chuyển tới x=43…48): một phát từ gần đầu trái bục mở cửa, chết thì cửa đóng và dây tắt, bắn lại mở được.
+- Đúng hai đầu bục, nhảy từ đất bắn trúng và mở ở đúng bước 30: kiểm bằng đoạn thử chạy riêng mã `Combat.swift`, `PlayerBody.swift` và `SwitchDoor.swift`.
+- Chưa thử chuyển app lúc dây đang sáng, xoay máy, iPad, iOS 18, 30 fps, máy thật. Dòng trạng thái tạm đè lên tấm cửa khi đứng cạnh.
 
 ## Hệ thống dùng chung cho MVP
 

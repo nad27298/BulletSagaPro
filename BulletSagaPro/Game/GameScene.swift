@@ -29,11 +29,10 @@ final class GameScene: SKScene {
         block(x: 48, y: 2, width: 5, height: 2),
         block(x: 55, y: 2, width: 5, height: 4)
     ]
-    // Bia thử súng, không cản đường.
-    private static let targets = [
-        block(x: 34, y: 2, width: 1, height: 1.5),
-        block(x: 41, y: 4, width: 1, height: 1.5)
-    ]
+    // Ngang đường đạn khi đứng trên bục x = 36…42, đứng dưới đất bắn không tới. Không cản đường.
+    private static let switchRect = block(x: 46, y: 4.5, width: 1, height: 1)
+    // Cửa đứng trên khối x = 48…53 và cao tới trần, chỉ cản khi đang đóng.
+    private static let doorRect = block(x: 51, y: 4, width: 1, height: 10)
 
     /// Hình chữ nhật tính theo ô.
     private static func block(x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) -> CGRect {
@@ -68,7 +67,12 @@ final class GameScene: SKScene {
     private let defeatBurst = DefeatBurst()
     private var gun = BasicGun()
     private var shotCount = 0
-    private var targetHits = Array(repeating: 0, count: targets.count)
+    private var switchDoor = SwitchDoor()
+    private let switchDoorNode = SwitchDoorNode(
+        switchRect: GameScene.switchRect,
+        doorRect: GameScene.doorRect,
+        floorY: GameScene.groundHeight
+    )
     // Tia và dấu trúng tạm, dựng một lần rồi dùng lại.
     private let tracerNode = SKSpriteNode(color: .white, size: CGSize(width: 1, height: 1))
     private let hitNode = SKSpriteNode(color: .orange, size: CGSize(width: 4, height: 4))
@@ -171,6 +175,7 @@ final class GameScene: SKScene {
         advanceSimulation(by: frameDelta)
         updatePlayerNode()
         updateCrawlerNode()
+        switchDoorNode.render(switchDoor)
         muzzleFlash.render()
         playerHitFlash.render()
         crawlerNode.hitFlash.render()
@@ -215,7 +220,7 @@ final class GameScene: SKScene {
         cameraFollow = CameraFollow(position: Self.spawnPoint)
         shotCount = 0
         jumpCount = 0
-        targetHits = Array(repeating: 0, count: Self.targets.count)
+        switchDoor = SwitchDoor()
         clearInputAndEffects()
         // Chỉ reset mới xóa, pause giữ nguyên hiệu ứng trúng đòn.
         playerHitFlash.stop()
@@ -238,6 +243,11 @@ final class GameScene: SKScene {
         )
     }
 
+    /// Vật cản hiện tại cho người, quái và đạn.
+    private var activeSolids: [CGRect] {
+        switchDoor.isOpen ? Self.solids : Self.solids + [Self.doorRect]
+    }
+
     private func step() {
         stepCount += 1
         playerHealth.step()
@@ -248,13 +258,13 @@ final class GameScene: SKScene {
         playerBody.step(
             direction: lastCommand.direction,
             jumpPressed: lastCommand.jumpPressed,
-            solids: Self.solids,
+            solids: activeSolids,
             deltaTime: CGFloat(Self.fixedStep)
         )
         // Trước khi bắn để súng luôn thấy vị trí mới nhất của quái.
         crawler?.step(
             playerFrame: playerBody.frame,
-            solids: Self.solids,
+            solids: activeSolids,
             deltaTime: CGFloat(Self.fixedStep)
         )
         // Tăng tuổi trước khi bắn để phát mới bắt đầu ở tuổi 0.
@@ -262,6 +272,7 @@ final class GameScene: SKScene {
         playerHitFlash.step()
         crawlerNode.hitFlash.step()
         defeatBurst.step()
+        switchDoor.step()
         if gun.step(isFiring: lastCommand.isFiring, firePressed: lastCommand.firePressed) {
             fire()
         }
@@ -285,18 +296,18 @@ final class GameScene: SKScene {
     }
 
     private func fire() {
-        // Quái nối sau bia nên chỉ số từ `Self.targets.count` là quái.
-        let targets = Self.targets + [crawler?.frame].compactMap { $0 }
+        // Công tắc đứng đầu nên chỉ số 0 là công tắc, còn lại là quái.
+        let targets = [Self.switchRect] + [crawler?.frame].compactMap { $0 }
         let shot = BasicGun.shoot(
             from: playerBody.position,
             facing: playerBody.facing,
-            solids: Self.solids,
+            solids: activeSolids,
             targets: targets
         )
         shotCount += 1
         if case .target(let index) = shot.hit {
-            if index < Self.targets.count {
-                targetHits[index] += 1
+            if index == 0 {
+                switchDoor.activate()
             } else {
                 hitCrawler()
             }
@@ -434,10 +445,10 @@ final class GameScene: SKScene {
 
         let direction = ["Trái", "Đứng", "Phải"][lastCommand.direction + 1]
         let fire = lastCommand.isFiring ? "Bắn" : "Không bắn"
-        let hits = targetHits.map(String.init).joined(separator: "/")
+        let door = switchDoor.isOpen ? "mở" : switchDoor.isActivated ? "đang mở" : "đóng"
         let crawlerHealth = crawler?.health ?? 0
         let health = "HP \(playerHealth.current)" + (playerHealth.isInvulnerable ? " miễn" : "")
-        let text = "\(health) · \(direction) · \(fire) · Nhảy \(jumpCount) · Phát \(shotCount) · Trúng \(hits) · Quái \(crawlerHealth)"
+        let text = "\(health) · \(direction) · \(fire) · Nhảy \(jumpCount) · Phát \(shotCount) · Cửa \(door) · Quái \(crawlerHealth)"
         if inputLabel.attributedText?.string != text {
             inputLabel.attributedText = Self.makeTitle(text)
         }
@@ -487,9 +498,10 @@ final class GameScene: SKScene {
             world.addChild(Self.makeBlock(rect))
         }
 
-        for (index, rect) in Self.targets.enumerated() {
-            world.addChild(Self.makeTarget(rect, number: index + 1))
-        }
+        // Trên địa hình vì cửa đứng trên khối, dưới người chơi.
+        switchDoorNode.zPosition = 0.25
+        switchDoorNode.render(switchDoor)
+        world.addChild(switchDoorNode)
 
         // Dưới tường để dáng lùi lấy đà và lao không vẽ đè lên bục.
         crawlerNode.zPosition = -0.5
@@ -506,22 +518,6 @@ final class GameScene: SKScene {
             world.addChild(node)
         }
         hideTracer()
-    }
-
-    private static func makeTarget(_ rect: CGRect, number: Int) -> SKNode {
-        let target = SKShapeNode(rect: rect)
-        target.fillColor = SKColor(red: 0.62, green: 0.25, blue: 0.22, alpha: 1)
-        target.strokeColor = .white
-        target.lineWidth = 1
-        target.zPosition = 0.25
-
-        let label = SKLabelNode(attributedText: makeTitle("\(number)"))
-        label.verticalAlignmentMode = .center
-        label.position = CGPoint(x: rect.midX, y: rect.midY)
-        label.zPosition = 0.25
-        label.setScale(0.6)
-        target.addChild(label)
-        return target
     }
 
     private static func makeBlock(_ rect: CGRect) -> SKNode {
