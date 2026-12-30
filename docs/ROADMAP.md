@@ -181,7 +181,7 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 | Mã | Việc duy nhất | Điểm dừng |
 |---|---|---|
 | C01 | Súng cơ bản · xong | Giữ bắn đúng nhịp, trúng bia gần nhất, tường chắn đạn, kể cả khi đứng sát tường |
-| FX01 | Hiệu ứng bắn dùng chung | Chớp nòng theo hướng súng, tự dọn khi kết thúc. Không thay sát thương |
+| FX01 | Hiệu ứng bắn dùng chung · xong | Chớp nòng theo hướng súng, tự dọn khi kết thúc. Không thay sát thương |
 | C02 | Quái bò | Tuần tra, báo đòn, lao và nghỉ trong giới hạn phòng |
 | C03 | Máu quái | Nhận sát thương và bị loại đúng một lần |
 | C04 | Máu người chơi | Mất máu có thời gian miễn thương, hết máu chơi lại từ đầu phòng |
@@ -199,6 +199,14 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 - Build Debug, iPhone 17 Pro Simulator. Giữ 5 giây ra 26 phát cách đều 0,2 giây. Chỉ bia gần trong hai bia thẳng hàng bị trúng, từ cả hai phía. Bục chắn bia 3, bia 4 ngoài 11 ô không trúng. Sát tường hai hướng chỉ có dấu trúng. Đứng chồng lên bia vẫn trúng. Trượt Bắn → Nhảy nhảy một lần và vẫn bắn. Chuyển app khi đang giữ rồi tiếp tục thì không tự bắn.
 - Nhớ lần chạm, thả không sinh phát thừa, hủy chạm và tường thắng khi bằng khoảng cách: kiểm bằng đoạn thử chạy riêng mã `Combat.swift` và `GameInput.swift`, chưa thao tác trong app.
 - Chưa thử nút Tạm dừng và xoay máy khi đang giữ Bắn, iPad, iOS 18, máy thật và cảm giác bấm bằng tay.
+
+### Kết quả xác nhận FX01
+
+- `MuzzleFlash.swift` vẽ chớp ba hình khối tạm theo nhịp 1, 2, 1 bước mô phỏng. Chớp là con của `playerNode` tại (13, 13) nên đi theo người và lật theo hướng súng. Pause xóa chớp. `Combat.swift` không đổi.
+- Chủ dự án duyệt giữ tia và dấu trúng C01, vẽ chớp đè lên tường khi đứng sát, và mỗi phát mới luôn hiện hình đầu một lần kể cả khi giật hình.
+- Build Debug, iPhone 17 Pro Simulator, đo trên video 60 fps. Chạm một lần ra chớp 1, 2, 2, 3 khung. Giữ 5 giây ra 26 chớp cùng nhịp, cách đều 12 khung. Nòng đúng 13 đơn vị ở cả hai hướng, khi chạy và nhảy. Sát tường quay trái chớp vẽ đè tường, hình 3 nằm ngoài mép phòng.
+- Tạm dừng và chuyển app khi đang giữ Bắn rồi Tiếp tục thì không còn chớp cũ và không tự bắn. Một lần Simulator khựng khoảng 0,1 giây, phát đó chỉ hiện hình đầu như đã duyệt.
+- Chưa thử quay đầu đúng lúc chớp đang hiện, Tạm dừng đúng lúc chớp đang hiện, đứng chồng lên bia, iPad, iOS 18, 30 fps, máy thật.
 
 ## Hệ thống dùng chung cho MVP
 

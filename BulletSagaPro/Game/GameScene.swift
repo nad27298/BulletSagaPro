@@ -51,6 +51,8 @@ final class GameScene: SKScene {
     private static let touchPadding: CGFloat = 4
     /// Khoảng cách ngang từ tâm thân tới nòng, dùng tạm khi chưa có hình súng.
     private static let muzzleDistance: CGFloat = 13
+    /// Độ cao nòng trên chân, chỉ dùng cho hình.
+    private static let muzzleHeight: CGFloat = 13
     private static let tracerDuration: TimeInterval = 0.05
 
     private let world = SKNode()
@@ -65,6 +67,7 @@ final class GameScene: SKScene {
     private let tracerNode = SKSpriteNode(color: .white, size: CGSize(width: 1, height: 1))
     private let hitNode = SKSpriteNode(color: .orange, size: CGSize(width: 4, height: 4))
     private var tracerRemaining: TimeInterval = 0
+    private let muzzleFlash = MuzzleFlash()
     private var lastUpdateTime: TimeInterval?
     private(set) var frameDelta: TimeInterval = 0
     private var accumulatedTime: TimeInterval = 0
@@ -97,6 +100,7 @@ final class GameScene: SKScene {
             playerBody.clearBufferedJump()
             gun.clearBufferedPress()
             hideTracer()
+            muzzleFlash.stop()
             lastCommand = GameInput.Command()
             updateInputDisplay()
             isPaused = !isRunning
@@ -163,6 +167,7 @@ final class GameScene: SKScene {
         updateTracer(by: frameDelta)
         advanceSimulation(by: frameDelta)
         updatePlayerNode()
+        muzzleFlash.render()
         updateCamera()
         updateInputDisplay()
     }
@@ -197,6 +202,8 @@ final class GameScene: SKScene {
             solids: Self.solids,
             deltaTime: CGFloat(Self.fixedStep)
         )
+        // Tăng tuổi trước khi bắn để phát mới bắt đầu ở tuổi 0.
+        muzzleFlash.step()
         if gun.step(isFiring: lastCommand.isFiring, firePressed: lastCommand.firePressed) {
             fire()
         }
@@ -219,6 +226,7 @@ final class GameScene: SKScene {
             targetHits[index] += 1
         }
         showTracer(for: shot)
+        muzzleFlash.play()
     }
 
     private func showTracer(for shot: Shot) {
@@ -445,6 +453,11 @@ final class GameScene: SKScene {
         eye.position = CGPoint(x: 2.5, y: 22)
         eye.zPosition = 2
         playerNode.addChild(eye)
+
+        // Con của playerNode nên đi theo người và lật theo hướng súng.
+        muzzleFlash.position = CGPoint(x: Self.muzzleDistance, y: Self.muzzleHeight)
+        muzzleFlash.zPosition = 2
+        playerNode.addChild(muzzleFlash)
 
         updatePlayerNode()
     }
