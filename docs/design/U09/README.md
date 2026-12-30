@@ -1,5 +1,7 @@
 # U09 · Rà soát độc lập và thiết kế cải tiến
 
+**Cập nhật 30/12/2026** — Đã chốt dùng A3 làm nguồn hình cho game. Các giới hạn về quyền sử dụng ghi bên dưới không còn áp dụng, xem [Hình và tiếng](../../GAME_DESIGN.md#hình-và-tiếng).
+
 **Bản 01 · Đã duyệt cả năm quyết định, 30/12/2026** — [UI](../../GAME_DESIGN.md#hệ-thống-ui-dùng-chung) · [Hình](../../GAME_DESIGN.md#hình-và-tiếng) · [Kỹ thuật](../../ARCHITECTURE.md#lớp-hình--u09-đã-duyệt) · [Roadmap](../../ROADMAP.md#prototype--một-phòng). Phần đánh giá giữ nội dung lúc trình duyệt. Chữ “chờ duyệt” in trong ảnh là nhãn cũ. Chưa sửa mã ứng dụng.
 
 Hướng A3, luồng U05 và hình học vùng chạm U04 nên giữ. Phần cần làm lại là vẻ ngoài của menu, độ phân giải sprite và cách ráp cảnh khi chạy game. Bản cải tiến dùng một ý xuyên suốt: **đường điện hổ phách** của ải 1-1 cũng chạy qua logo, nút chính và các ải trên bản đồ.

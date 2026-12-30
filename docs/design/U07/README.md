@@ -1,5 +1,7 @@
 # U07 · Từ bản vẽ đến chuyển động
 
+**Cập nhật 30/12/2026** — Đã chốt dùng A3 làm nguồn hình cho game. Các giới hạn về quyền sử dụng ghi bên dưới không còn áp dụng, xem [Hình và tiếng](../../GAME_DESIGN.md#hình-và-tiếng).
+
 **Bản 01 · Đã duyệt, khung hình và nhịp chạy được [U09](../U09/README.md) thay** — [Quyết định](../../GAME_DESIGN.md#hình-và-tiếng). Đề xuất sáu dáng chạy ở 12 hình/giây, một dáng lên, một dáng rơi và 100 ms khuỵu khi đáp. Chớp nòng có đồng hồ riêng. Dáng đứng cuối chỉ để so chân sau khi đáp.
 
 [Clip 3 giây, 60 fps](demo.mp4) · [Bản gốc, PNG rời, atlas và hai bảng CSV](source.zip) · [Bảng phóng to](quy-trinh.png)

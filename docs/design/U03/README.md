@@ -2,6 +2,8 @@
 
 **Đã duyệt [A3, bản nhân vật nhỏ hơn](a3-nho.png)** — [Quyết định](../../GAME_DESIGN.md#hình-và-tiếng). Phần dưới giữ nội dung lúc trình duyệt.
 
+**Cập nhật 30/12/2026** — Đã chốt dùng A3 làm nguồn hình cho game. Các giới hạn về quyền sử dụng ghi bên dưới không còn áp dụng, xem [Hình và tiếng](../../GAME_DESIGN.md#hình-và-tiếng).
+
 **Bản 01.** Đề xuất **A — Trạm thủy điện phủ rêu**, với gờ sàn liền nét như B. Bánh tua-bin và nước rò cho thấy công năng cũ của trạm. Một đường điện hổ phách chạy qua lớp thép ẩm có thể dẫn mắt từ công tắc tới cổng trong ải 1-1. Đó cũng là lý do nên dành màu này cho phần có thể bật điện.
 
 ## Ba cách thể hiện cùng phòng F08
