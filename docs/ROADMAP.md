@@ -187,7 +187,7 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 | C04 | Máu người chơi · xong | Mất máu có thời gian miễn thương, hết máu chơi lại từ đầu phòng |
 | FX02 | Phản hồi trúng đòn · xong | Người và quái cùng dùng hiệu ứng, không còn hiệu ứng cũ sau reset |
 | C05 | Công tắc và cửa · xong | Bắn trúng mở cửa một lần. Bắn lại không đóng |
-| HUD01 | HUD và camera chừa chỗ cho tay | Bố trí nút U04, HP. Trượt ngang Bắn → Nhảy đúng, chân và mắt không bị nút che ở hai biên. Dùng hình khối, chưa cần sprite |
+| HUD01 | HUD và camera chừa chỗ cho tay · xong | Bố trí nút U04, HP. Trượt ngang Bắn → Nhảy đúng, chân và mắt không bị nút che ở hai biên. Dùng hình khối, chưa cần sprite |
 | T01 | Ghép phòng thử | Chơi hết [phòng mẫu](GAME_DESIGN.md#phòng-thử-đầu-tiên) rồi reset. Chưa save hoặc chuyển ải |
 | T02 | Đánh giá prototype | Ghi kết quả thử hai ngón, nhảy khoảng 3 ô, hiểu công tắc và lỗi cần sửa. Thiếu dữ liệu máy thì ghi chờ thử |
 | ART01 | Bộ hình mẫu khu 01 | Một đoạn sàn và nhân vật đứng đủ rõ, đủ nhanh ở lưới 32 px/ô trên máy thật. Trước khi bắt đầu, chốt nguồn hình: tự vẽ lại hoặc xác minh quyền dùng hình A3 |
@@ -256,6 +256,24 @@ Bắt đầu khi F08 đã xong. Dùng chính phòng chơi F08 để đánh giá 
 - Bản sao tạm (spawn trên bục x=38, 1 HP, quái chuyển tới x=43…48): một phát từ gần đầu trái bục mở cửa, chết thì cửa đóng và dây tắt, bắn lại mở được.
 - Đúng hai đầu bục, nhảy từ đất bắn trúng và mở ở đúng bước 30: kiểm bằng đoạn thử chạy riêng mã `Combat.swift`, `PlayerBody.swift` và `SwitchDoor.swift`.
 - Chưa thử chuyển app lúc dây đang sáng, xoay máy, iPad, iOS 18, 30 fps, máy thật. Dòng trạng thái tạm đè lên tấm cửa khi đứng cạnh.
+
+### Quyết định đã duyệt cho HUD01
+
+- Đổi súng và Tương tác chưa hiện, chỉ chừa chỗ theo U04 tới khi có súng thứ hai và cổng.
+- Camera hạ 16 ô/s, lên giữ 8 ô/s, để điểm đáp không nằm dưới nút khi nhảy từ khối cao xuống sát tường phải.
+- Dòng trạng thái thử chỉ có ở bản Debug, cỡ 11 pt dưới HP, bỏ ở T01.
+- Chưa có vòng hồi xung, chữ hướng dẫn dưới nút, mũ nhân vật cạnh HP và nhãn VoiceOver cho nút trong SpriteKit.
+
+### Kết quả xác nhận HUD01
+
+- `GameHUD.swift` vẽ nút, HP và tính vùng chạm. `GameInput` không đổi. `CameraFollow` giữ độ cao chân, `GameScene.updateCamera()` cộng khoảng chừa theo khung.
+- Build Debug và Release đạt. iPhone 17 Pro và iPad Pro 13-inch (M5) Simulator 26.4.
+- Đã sửa trong lúc thử: cảnh nâng lên làm Dynamic Island che mắt khi đứng sát tường. Camera nay lùi qua mép phòng theo vùng an toàn để mặt trong của tường nằm ngoài vùng bị che, tường và sàn vẽ kéo ra ngoài.
+- iPhone: giữ Bắn, trượt sang Nhảy, về Bắn rồi trượt lại ra đúng 2 lần nhảy và vẫn bắn. Chạm riêng Nhảy không bắn. Chạy phải bằng ngón trái cùng lúc trượt nhảy đúng. Sát hai tường thấy đủ chân và mắt, kể cả khi Dynamic Island ở cùng bên với tường phải. Chân đứng cách đáy 124 pt.
+- HP 5 → 1 → chơi lại đúng số vạch, còn 1 HP đổi màu và nhấp nháy. App khác chen ngang khi đang giữ ◀ và Bắn rồi Tiếp tục thì không còn lệnh cũ.
+- Bản sao tạm (spawn trên khối x=55…60): nhảy xuống sát tường phải, chân thấp nhất cách đáy 106 pt, vùng chạm cao 94 pt, đo trên video. Bản sao 1 HP: Tạm dừng thì đứng hình, xoay sang chiều ngang còn lại khi đang dừng vẫn đúng khung.
+- iPad: toàn màn hình, cửa sổ khoảng 584 × 485 pt và gần vuông đều đúng. HP nằm dưới nút điều khiển cửa sổ, Bắn không chạm tay nắm. Cửa sổ dọc chặn chơi. Trượt nhảy đúng ở cửa sổ hẹp.
+- Chưa thử Giảm chuyển động, đổi cỡ cửa sổ hoặc xoay máy đúng lúc đang giữ nút, biên phải trên iPad, iOS 18, 30 fps, máy thật và tầm với bằng tay.
 
 ## Hệ thống dùng chung cho MVP
 

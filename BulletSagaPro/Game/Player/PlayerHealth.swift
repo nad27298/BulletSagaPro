@@ -7,7 +7,7 @@
 
 /// Máu và thời gian miễn thương của người chơi. Đếm giờ theo bước mô phỏng nên pause thì giữ nguyên.
 struct PlayerHealth {
-    private static let maximum = 5
+    static let maximum = 5
     /// 0,8 giây ở 60 bước/giây.
     private static let invulnerabilitySteps = 48
     /// Nửa nhịp nhấp nháy, 48 bước đủ 3 nhịp.

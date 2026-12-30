@@ -7,14 +7,16 @@
 
 import CoreGraphics
 
-/// Điểm camera muốn nhìn, theo tọa độ phòng và chưa giới hạn theo khung nhìn.
+/// Điểm camera bám theo tọa độ phòng: x là tâm nhìn, y là độ cao chân đã làm mượt.
+/// Chưa tính khoảng chừa dưới chân và giới hạn khung nhìn vì hai thứ này đổi theo kích thước cửa sổ.
 struct CameraFollow {
     private static let lookAhead: CGFloat = 2 * 16
     /// Người chơi lùi quá đoạn này thì camera mới đổi hướng nhìn trước.
     private static let deadZone: CGFloat = 1.5 * 16
     private static let horizontalSpeed: CGFloat = 14 * 16
-    private static let verticalSpeed: CGFloat = 8 * 16
-    private static let heightAboveFeet: CGFloat = 4 * 16
+    private static let riseSpeed: CGFloat = 8 * 16
+    /// Hạ nhanh hơn lên để điểm đáp không nằm dưới nút khi nhảy khỏi bậc cao.
+    private static let fallSpeed: CGFloat = 16 * 16
 
     private(set) var focus: CGPoint
     private var direction: CGFloat = 1
@@ -26,7 +28,7 @@ struct CameraFollow {
     init(position: CGPoint) {
         leadX = position.x
         groundY = position.y
-        focus = CGPoint(x: position.x + Self.lookAhead, y: position.y + Self.heightAboveFeet)
+        focus = CGPoint(x: position.x + Self.lookAhead, y: position.y)
     }
 
     mutating func step(position: CGPoint, isGrounded: Bool, deltaTime: CGFloat) {
@@ -49,8 +51,8 @@ struct CameraFollow {
         )
         focus.y = Self.approach(
             focus.y,
-            groundY + Self.heightAboveFeet,
-            maxDistance: Self.verticalSpeed * deltaTime
+            groundY,
+            maxDistance: (groundY < focus.y ? Self.fallSpeed : Self.riseSpeed) * deltaTime
         )
     }
 

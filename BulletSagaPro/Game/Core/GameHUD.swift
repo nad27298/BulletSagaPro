@@ -1,0 +1,336 @@
+//
+//  GameHUD.swift
+//  BulletSagaPro
+//
+//  Created by DaoNA3 on 30/12/2026.
+//
+
+import SpriteKit
+import UIKit
+
+/// Nút chơi và HP bằng hình khối theo U04, U09. Là con của camera nên tính bằng pt, gốc ở giữa khung.
+/// Chỉ vẽ và tính vùng chạm, không giữ trạng thái chơi.
+final class GameHUD: SKNode {
+    private static let ivory = SKColor(red: 0.98, green: 0.91, blue: 0.79, alpha: 1)
+    private static let amber = SKColor(red: 1, green: 0.78, blue: 0.38, alpha: 1)
+    private static let jade = SKColor(red: 0.45, green: 0.92, blue: 0.84, alpha: 1)
+    private static let ink = SKColor(red: 0.03, green: 0.07, blue: 0.11, alpha: 1)
+    private static let panelFill = ink.withAlphaComponent(0.55)
+    private static let outline = ivory.withAlphaComponent(0.45)
+
+    private static let touchSize: CGFloat = 68
+    private static let faceSize: CGFloat = 60
+    /// Khoảng hở giữa vùng chạm của Nhảy và Bắn, tâm hai nút cách nhau 76 pt.
+    private static let touchGap: CGFloat = 8
+    private static let moveWidth: CGFloat = 144
+
+    private static let cellSize = CGSize(width: 14, height: 20)
+    private static let cellStep: CGFloat = 18
+    private static let healthPadding: CGFloat = 10
+    private static let healthPanelSize = CGSize(
+        width: CGFloat(PlayerHealth.maximum) * cellStep - (cellStep - cellSize.width) + 2 * healthPadding,
+        height: cellSize.height + 2 * healthPadding
+    )
+    /// Khung cao từ mức này (iPad rộng) thì phóng HP.
+    private static let largeHeight: CGFloat = 700
+    private static let largeHealthScale: CGFloat = 1.35
+    /// Nửa nhịp nhấp nháy khi còn 1 HP, tính theo bước mô phỏng.
+    private static let lowHealthBlinkSteps = 24
+
+    private let movePlate = SKShapeNode(
+        rectOf: CGSize(width: GameHUD.moveWidth, height: GameHUD.faceSize),
+        cornerRadius: 14
+    )
+    private let leftButton = HUDButton(
+        icon: GameHUD.arrowPath(direction: -1),
+        cornerRadius: 12,
+        heldColor: GameHUD.ivory,
+        idleStroke: nil
+    )
+    private let rightButton = HUDButton(
+        icon: GameHUD.arrowPath(direction: 1),
+        cornerRadius: 12,
+        heldColor: GameHUD.ivory,
+        idleStroke: nil
+    )
+    private let jumpButton = HUDButton(
+        icon: GameHUD.jumpPath(),
+        cornerRadius: GameHUD.faceSize / 2,
+        heldColor: GameHUD.ivory,
+        idleStroke: GameHUD.outline
+    )
+    private let fireButton = HUDButton(
+        icon: GameHUD.firePath(),
+        cornerRadius: GameHUD.faceSize / 2,
+        heldColor: GameHUD.amber,
+        idleStroke: GameHUD.amber.withAlphaComponent(0.7)
+    )
+
+    // Gốc ở góc trên trái để phóng to mà không lệch lề.
+    private let healthNode = SKNode()
+    private let healthCells = (0..<PlayerHealth.maximum).map { _ in
+        SKShapeNode(rectOf: GameHUD.cellSize, cornerRadius: 3)
+    }
+    private let lowHealthOutline = SKShapeNode(
+        rectOf: CGSize(width: GameHUD.cellSize.width + 5, height: GameHUD.cellSize.height + 5),
+        cornerRadius: 5
+    )
+    // HP đang vẽ, chỉ đổi màu vạch khi khác.
+    private var shownHealth: Int?
+
+    #if DEBUG
+    // Dòng trạng thái tạm để kiểm tra input, bỏ ở T01.
+    private let statusLabel = SKLabelNode()
+    #endif
+
+    override init() {
+        super.init()
+
+        movePlate.fillColor = Self.panelFill
+        movePlate.strokeColor = Self.outline
+        movePlate.lineWidth = 1.5
+        let divider = SKSpriteNode(color: Self.outline, size: CGSize(width: 1, height: 28))
+        divider.zPosition = 0.05
+        movePlate.addChild(divider)
+        addChild(movePlate)
+
+        for button in [leftButton, rightButton, jumpButton, fireButton] {
+            button.zPosition = 0.1
+            addChild(button)
+        }
+
+        buildHealth()
+
+        #if DEBUG
+        statusLabel.horizontalAlignmentMode = .left
+        statusLabel.verticalAlignmentMode = .top
+        statusLabel.numberOfLines = 0
+        addChild(statusLabel)
+        #endif
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Lề từ cạnh trái hoặc phải khung tới vùng chạm. Mức tối thiểu để tránh tay nắm đổi cỡ cửa sổ iPad.
+    static func sideMargin(safeInset: CGFloat) -> CGFloat {
+        max(safeInset + 12, 38)
+    }
+
+    static func topMargin(safeInset: CGFloat) -> CGFloat {
+        safeInset + 12
+    }
+
+    private static func bottomMargin(safeInset: CGFloat) -> CGFloat {
+        max(safeInset + 5, 26)
+    }
+
+    /// Đặt lại các cụm theo khung và trả về vùng chạm tương ứng.
+    func layout(size: CGSize, safeAreaInsets: UIEdgeInsets) -> GameInput.Layout {
+        let left = -size.width / 2 + Self.sideMargin(safeInset: safeAreaInsets.left)
+        let right = size.width / 2 - Self.sideMargin(safeInset: safeAreaInsets.right)
+        let bottom = -size.height / 2 + Self.bottomMargin(safeInset: safeAreaInsets.bottom)
+        let top = size.height / 2 - Self.topMargin(safeInset: safeAreaInsets.top)
+
+        let touchSize = CGSize(width: Self.touchSize, height: Self.touchSize)
+        let moveZone = CGRect(x: left, y: bottom, width: Self.moveWidth, height: Self.touchSize)
+        let fireZone = CGRect(origin: CGPoint(x: right - Self.touchSize, y: bottom), size: touchSize)
+        let jumpZone = fireZone.offsetBy(dx: -(Self.touchSize + Self.touchGap), dy: 0)
+
+        movePlate.position = CGPoint(x: moveZone.midX, y: moveZone.midY)
+        leftButton.position = CGPoint(x: moveZone.midX - Self.moveWidth / 4, y: moveZone.midY)
+        rightButton.position = CGPoint(x: moveZone.midX + Self.moveWidth / 4, y: moveZone.midY)
+        jumpButton.position = CGPoint(x: jumpZone.midX, y: jumpZone.midY)
+        fireButton.position = CGPoint(x: fireZone.midX, y: fireZone.midY)
+
+        let healthScale = size.height >= Self.largeHeight ? Self.largeHealthScale : 1
+        healthNode.setScale(healthScale)
+        healthNode.position = CGPoint(x: left, y: top)
+
+        #if DEBUG
+        statusLabel.position = CGPoint(x: left, y: top - Self.healthPanelSize.height * healthScale - 12)
+        statusLabel.preferredMaxLayoutWidth = max(0, right - left)
+        #endif
+
+        return GameInput.Layout(moveZone: moveZone, jumpZone: jumpZone, fireZone: fireZone)
+    }
+
+    func render(input: GameInput, health: Int, stepCount: Int) {
+        leftButton.isHeld = input.direction < 0
+        rightButton.isHeld = input.direction > 0
+        jumpButton.isHeld = input.isJumpHeld
+        fireButton.isHeld = input.isFireHeld
+        renderHealth(health, stepCount: stepCount)
+    }
+
+    #if DEBUG
+    func showStatus(_ text: String) {
+        guard statusLabel.attributedText?.string != text else {
+            return
+        }
+
+        statusLabel.attributedText = NSAttributedString(string: text, attributes: [
+            .font: UIFont.systemFont(ofSize: 11, weight: .semibold),
+            .foregroundColor: UIColor.white
+        ])
+    }
+    #endif
+
+    private func buildHealth() {
+        let size = Self.healthPanelSize
+        let panel = SKShapeNode(
+            rect: CGRect(x: 0, y: -size.height, width: size.width, height: size.height),
+            cornerRadius: 8
+        )
+        panel.fillColor = Self.panelFill
+        panel.strokeColor = .clear
+        healthNode.addChild(panel)
+
+        for (index, cell) in healthCells.enumerated() {
+            cell.position = CGPoint(
+                x: Self.healthPadding + Self.cellSize.width / 2 + CGFloat(index) * Self.cellStep,
+                y: -size.height / 2
+            )
+            cell.lineWidth = 1.5
+            cell.zPosition = 0.1
+            healthNode.addChild(cell)
+        }
+
+        lowHealthOutline.fillColor = .clear
+        lowHealthOutline.strokeColor = Self.ivory
+        lowHealthOutline.lineWidth = 1.5
+        lowHealthOutline.isHidden = true
+        // Con của vạch đầu nên nhấp nháy cùng vạch.
+        healthCells[0].addChild(lowHealthOutline)
+
+        addChild(healthNode)
+    }
+
+    private func renderHealth(_ health: Int, stepCount: Int) {
+        let isLow = health == 1
+        if health != shownHealth {
+            shownHealth = health
+            let color = isLow ? Self.ivory : Self.jade
+            for (index, cell) in healthCells.enumerated() {
+                let isFull = index < health
+                cell.fillColor = isFull ? color : .clear
+                cell.strokeColor = isFull ? color : Self.outline
+            }
+            lowHealthOutline.isHidden = !isLow
+        }
+
+        let isDimmed = isLow
+            && !UIAccessibility.isReduceMotionEnabled
+            && !(stepCount / Self.lowHealthBlinkSteps).isMultiple(of: 2)
+        healthCells[0].alpha = isDimmed ? 0.35 : 1
+    }
+
+    private static func arrowPath(direction: CGFloat) -> CGPath {
+        let path = CGMutablePath()
+        path.addLines(between: [
+            CGPoint(x: 6 * direction, y: 0),
+            CGPoint(x: -5 * direction, y: 9),
+            CGPoint(x: -5 * direction, y: -9)
+        ])
+        path.closeSubpath()
+        return path
+    }
+
+    /// Mũi tên lên trên một vạch đất.
+    private static func jumpPath() -> CGPath {
+        let path = CGMutablePath()
+        path.addLines(between: [
+            CGPoint(x: 0, y: 13),
+            CGPoint(x: 10, y: 2),
+            CGPoint(x: 4, y: 2),
+            CGPoint(x: 4, y: -7),
+            CGPoint(x: -4, y: -7),
+            CGPoint(x: -4, y: 2),
+            CGPoint(x: -10, y: 2)
+        ])
+        path.closeSubpath()
+        path.addRect(CGRect(x: -9, y: -13, width: 18, height: 3))
+        return path
+    }
+
+    /// Viên đạn bay sang phải với ba vệt phía sau.
+    private static func firePath() -> CGPath {
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: -5, y: 7))
+        path.addLine(to: CGPoint(x: 5, y: 7))
+        path.addQuadCurve(to: CGPoint(x: 16, y: 0), control: CGPoint(x: 13, y: 7))
+        path.addQuadCurve(to: CGPoint(x: 5, y: -7), control: CGPoint(x: 13, y: -7))
+        path.addLine(to: CGPoint(x: -5, y: -7))
+        path.closeSubpath()
+        path.addRect(CGRect(x: -13, y: 4, width: 5, height: 2.5))
+        path.addRect(CGRect(x: -16, y: -1.25, width: 8, height: 2.5))
+        path.addRect(CGRect(x: -13, y: -6.5, width: 5, height: 2.5))
+        return path
+    }
+
+    /// Mặt nút 60 pt. Khi nhấn, mặt sáng lên và quầng lan ra ngoài đầu ngón.
+    private final class HUDButton: SKNode {
+        private static let haloSpread: CGFloat = 8
+
+        private let heldNode = SKNode()
+        private let iconNode: SKShapeNode
+
+        var isHeld = false {
+            didSet {
+                guard isHeld != oldValue else {
+                    return
+                }
+
+                updateAppearance()
+            }
+        }
+
+        /// `idleStroke` là `nil` khi nút nằm trên một tấm nền chung.
+        init(icon: CGPath, cornerRadius: CGFloat, heldColor: SKColor, idleStroke: SKColor?) {
+            iconNode = SKShapeNode(path: icon)
+            super.init()
+
+            let faceSize = CGSize(width: GameHUD.faceSize, height: GameHUD.faceSize)
+            if let idleStroke {
+                let idleFace = SKShapeNode(rectOf: faceSize, cornerRadius: cornerRadius)
+                idleFace.fillColor = GameHUD.panelFill
+                idleFace.strokeColor = idleStroke
+                idleFace.lineWidth = 1.5
+                addChild(idleFace)
+            }
+
+            let haloSide = GameHUD.faceSize + 2 * Self.haloSpread
+            let halo = SKShapeNode(
+                rectOf: CGSize(width: haloSide, height: haloSide),
+                cornerRadius: cornerRadius + Self.haloSpread
+            )
+            halo.fillColor = heldColor.withAlphaComponent(0.6)
+            halo.strokeColor = .clear
+            heldNode.addChild(halo)
+
+            let heldFace = SKShapeNode(rectOf: faceSize, cornerRadius: cornerRadius)
+            heldFace.fillColor = heldColor
+            heldFace.strokeColor = .clear
+            heldFace.zPosition = 0.1
+            heldNode.addChild(heldFace)
+
+            heldNode.zPosition = 0.1
+            addChild(heldNode)
+
+            iconNode.strokeColor = .clear
+            iconNode.zPosition = 0.3
+            addChild(iconNode)
+            updateAppearance()
+        }
+
+        required init?(coder aDecoder: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+
+        private func updateAppearance() {
+            heldNode.isHidden = !isHeld
+            iconNode.fillColor = isHeld ? GameHUD.ink : GameHUD.ivory
+        }
+    }
+}

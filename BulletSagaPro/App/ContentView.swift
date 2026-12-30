@@ -26,6 +26,7 @@ struct ContentView: View {
                 let isLandscape = size.height > 0 && size.width > size.height
                 let canPlay = scenePhase == .active && isLandscape
                 let isRunning = canPlay && sessionState == .playing
+                let hudInsets = makeHUDInsets(container: container, viewport: viewport)
 
                 ZStack {
                     Color.black
@@ -44,8 +45,8 @@ struct ContentView: View {
                             .padding(container.safeAreaInsets)
                     } else if isRunning {
                         pauseButton
-                            .padding()
-                            .padding(container.safeAreaInsets)
+                            .padding(.top, GameHUD.topMargin(safeInset: hudInsets.top))
+                            .padding(.trailing, GameHUD.sideMargin(safeInset: hudInsets.trailing))
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     } else if canPlay && sessionState == .paused {
                         Color.black.opacity(0.6)
@@ -57,9 +58,9 @@ struct ContentView: View {
                     }
                 }
                 .onChange(of: canPlay, initial: true) { _, canPlay in
-                    updateSession(canPlay: canPlay, safeAreaInsets: container.safeAreaInsets)
+                    updateSession(canPlay: canPlay, safeAreaInsets: hudInsets)
                 }
-                .onChange(of: container.safeAreaInsets) { _, insets in
+                .onChange(of: hudInsets) { _, insets in
                     gameScene?.safeAreaInsets = uiEdgeInsets(insets)
                 }
             }
@@ -72,10 +73,28 @@ struct ContentView: View {
             pause()
         } label: {
             Label("Tạm dừng", systemImage: "pause.fill")
+                .labelStyle(.iconOnly)
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 48, height: 48)
+                .background(.black.opacity(0.55), in: .rect(cornerRadius: 12))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(.white.opacity(0.45), lineWidth: 1.5)
+                }
+                .contentShape(.rect)
         }
-        .buttonStyle(.bordered)
-        .controlSize(.large)
-        .tint(.white)
+        .buttonStyle(.plain)
+    }
+
+    /// Vùng an toàn cho HUD. Từ iOS 26, hạ hàng trên xuống dưới nút điều khiển cửa sổ iPad.
+    private func makeHUDInsets(container: GeometryProxy, viewport: GeometryProxy) -> EdgeInsets {
+        var insets = container.safeAreaInsets
+        if #available(iOS 26.0, *) {
+            // Đo ở khung tràn viền để cùng gốc với mép trên cửa sổ.
+            insets.top = max(insets.top, viewport.containerCornerInsets.topLeading.height)
+        }
+        return insets
     }
 
     private func updateSession(canPlay: Bool, safeAreaInsets: EdgeInsets) {

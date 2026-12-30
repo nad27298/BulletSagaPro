@@ -13,6 +13,11 @@ final class GameScene: SKScene {
     /// Số ô camera thấy theo chiều dọc, chiều ngang theo tỉ lệ khung.
     private static let visibleHeight = 12 * tileSize
     private static let groundHeight = 2 * tileSize
+    /// Khoảng từ chân tới đáy khung để nút và ngón tay không che chân: ít nhất 2 ô và 124 pt.
+    private static let minFeetClearance = 2 * tileSize
+    private static let minFeetClearancePoints: CGFloat = 124
+    /// Phần sàn và tường vẽ thêm ngoài phòng, chỉ để nhìn khi camera lùi qua mép.
+    private static let outerExtension = 12 * tileSize
     // Sàn, hai tường và các bục của phòng thử camera.
     private static let solids = [
         CGRect(x: 0, y: 0, width: roomSize.width, height: groundHeight),
@@ -42,9 +47,6 @@ final class GameScene: SKScene {
     static let fixedStep: TimeInterval = 1.0 / 60
     private static let maxStepsPerFrame = 4
     private static let snapTolerance: TimeInterval = 0.001
-    private static let buttonSize: CGFloat = 60
-    private static let buttonSpacing: CGFloat = 16
-    private static let touchPadding: CGFloat = 4
     /// Khoảng cách ngang từ tâm thân tới nòng, dùng tạm khi chưa có hình súng.
     private static let muzzleDistance: CGFloat = 13
     /// Độ cao nòng trên chân, chỉ dùng cho hình.
@@ -86,16 +88,12 @@ final class GameScene: SKScene {
     private var input = GameInput()
     private var lastCommand = GameInput.Command()
     private var jumpCount = 0
-    private let leftButton = GameScene.makeButton(title: "◀")
-    private let rightButton = GameScene.makeButton(title: "▶")
-    private let jumpButton = GameScene.makeButton(title: "Nhảy")
-    private let fireButton = GameScene.makeButton(title: "Bắn")
-    // Dòng trạng thái tạm để kiểm tra input.
-    private let inputLabel = SKLabelNode()
+    private let hud = GameHUD()
 
     /// Vùng an toàn của khung chơi, tính theo pt.
     var safeAreaInsets = UIEdgeInsets.zero {
         didSet {
+            updateCamera()
             updateControls()
         }
     }
@@ -378,27 +376,40 @@ final class GameScene: SKScene {
         // Giới hạn tại đây để đổi kích thước lúc đang dừng vẫn không lộ ra ngoài phòng.
         let scale = Self.visibleHeight / size.height
         roomCamera.setScale(scale)
+        let clearance = max(Self.minFeetClearance, Self.minFeetClearancePoints * scale)
         roomCamera.position = CGPoint(
             x: Self.cameraCenter(
                 cameraFollow.focus.x,
                 visible: size.width * scale,
-                room: Self.roomSize.width
+                from: -Self.wallOverscan(safeInset: safeAreaInsets.left * scale),
+                to: Self.roomSize.width + Self.wallOverscan(safeInset: safeAreaInsets.right * scale)
             ),
             y: Self.cameraCenter(
-                cameraFollow.focus.y,
+                cameraFollow.focus.y + Self.visibleHeight / 2 - clearance,
                 visible: Self.visibleHeight,
-                room: Self.roomSize.height
+                from: Self.groundHeight - clearance,
+                to: Self.roomSize.height
             )
         )
     }
 
-    /// Phòng nhỏ hơn khung nhìn thì căn giữa.
-    private static func cameraCenter(_ focus: CGFloat, visible: CGFloat, room: CGFloat) -> CGFloat {
-        guard room > visible else {
-            return room / 2
+    /// Phần lùi qua mép phòng để mặt trong của tường nằm trong vùng an toàn, Dynamic Island không che người.
+    private static func wallOverscan(safeInset: CGFloat) -> CGFloat {
+        max(0, safeInset - tileSize)
+    }
+
+    /// Khoảng được nhìn nhỏ hơn khung thì căn giữa.
+    private static func cameraCenter(
+        _ focus: CGFloat,
+        visible: CGFloat,
+        from lower: CGFloat,
+        to upper: CGFloat
+    ) -> CGFloat {
+        guard upper - lower > visible else {
+            return (lower + upper) / 2
         }
 
-        return min(max(focus, visible / 2), room - visible / 2)
+        return min(max(focus, lower + visible / 2), upper - visible / 2)
     }
 
     // Con của camera không chịu scale của camera, nên HUD dùng thẳng đơn vị pt với gốc ở giữa khung.
@@ -407,87 +418,27 @@ final class GameScene: SKScene {
             return
         }
 
-        let half = Self.buttonSize / 2
-        let step = Self.buttonSize + Self.buttonSpacing
-        let left = -size.width / 2 + safeAreaInsets.left + Self.buttonSpacing + half
-        let right = size.width / 2 - safeAreaInsets.right - Self.buttonSpacing - half
-        let bottom = -size.height / 2 + safeAreaInsets.bottom + Self.buttonSpacing + half
-        let top = size.height / 2 - safeAreaInsets.top - Self.buttonSpacing
-
-        leftButton.position = CGPoint(x: left, y: bottom)
-        rightButton.position = CGPoint(x: left + step, y: bottom)
-        fireButton.position = CGPoint(x: right, y: bottom)
-        jumpButton.position = CGPoint(x: right, y: bottom + step)
-        inputLabel.position = CGPoint(x: left - half, y: top)
-
-        input.setLayout(GameInput.Layout(
-            moveZone: touchZone(of: leftButton).union(touchZone(of: rightButton)),
-            jumpZone: touchZone(of: jumpButton),
-            fireZone: touchZone(of: fireButton)
-        ))
-    }
-
-    private func touchZone(of button: SKNode) -> CGRect {
-        let side = Self.buttonSize + 2 * Self.touchPadding
-        return CGRect(
-            x: button.position.x - side / 2,
-            y: button.position.y - side / 2,
-            width: side,
-            height: side
-        )
+        input.setLayout(hud.layout(size: size, safeAreaInsets: safeAreaInsets))
     }
 
     private func updateInputDisplay() {
-        leftButton.alpha = buttonAlpha(isHeld: input.direction < 0)
-        rightButton.alpha = buttonAlpha(isHeld: input.direction > 0)
-        jumpButton.alpha = buttonAlpha(isHeld: input.isJumpHeld)
-        fireButton.alpha = buttonAlpha(isHeld: input.isFireHeld)
+        hud.render(input: input, health: playerHealth.current, stepCount: stepCount)
 
+        #if DEBUG
         let direction = ["Trái", "Đứng", "Phải"][lastCommand.direction + 1]
         let fire = lastCommand.isFiring ? "Bắn" : "Không bắn"
         let door = switchDoor.isOpen ? "mở" : switchDoor.isActivated ? "đang mở" : "đóng"
         let crawlerHealth = crawler?.health ?? 0
         let health = "HP \(playerHealth.current)" + (playerHealth.isInvulnerable ? " miễn" : "")
         let text = "\(health) · \(direction) · \(fire) · Nhảy \(jumpCount) · Phát \(shotCount) · Cửa \(door) · Quái \(crawlerHealth)"
-        if inputLabel.attributedText?.string != text {
-            inputLabel.attributedText = Self.makeTitle(text)
-        }
-    }
-
-    private func buttonAlpha(isHeld: Bool) -> CGFloat {
-        isHeld ? 1 : 0.4
+        hud.showStatus(text)
+        #endif
     }
 
     private func buildControls() {
-        inputLabel.horizontalAlignmentMode = .left
-        inputLabel.verticalAlignmentMode = .top
-        for node in [leftButton, rightButton, jumpButton, fireButton, inputLabel] {
-            node.zPosition = 10
-            roomCamera.addChild(node)
-        }
+        hud.zPosition = 10
+        roomCamera.addChild(hud)
         updateInputDisplay()
-    }
-
-    private static func makeButton(title: String) -> SKNode {
-        let button = SKShapeNode(
-            rectOf: CGSize(width: buttonSize, height: buttonSize),
-            cornerRadius: 12
-        )
-        button.fillColor = SKColor(red: 0.36, green: 0.46, blue: 0.54, alpha: 1)
-        button.strokeColor = .white
-
-        let label = SKLabelNode(attributedText: makeTitle(title))
-        label.verticalAlignmentMode = .center
-        label.zPosition = 1
-        button.addChild(label)
-        return button
-    }
-
-    private static func makeTitle(_ text: String) -> NSAttributedString {
-        NSAttributedString(string: text, attributes: [
-            .font: UIFont.systemFont(ofSize: 16, weight: .semibold),
-            .foregroundColor: UIColor.white
-        ])
     }
 
     private func buildRoom() {
@@ -495,7 +446,7 @@ final class GameScene: SKScene {
         addChild(world)
 
         for rect in Self.solids {
-            world.addChild(Self.makeBlock(rect))
+            world.addChild(Self.makeBlock(Self.drawnRect(for: rect)))
         }
 
         // Trên địa hình vì cửa đứng trên khối, dưới người chơi.
@@ -518,6 +469,19 @@ final class GameScene: SKScene {
             world.addChild(node)
         }
         hideTracer()
+    }
+
+    /// Kéo dài khối chạm mép trái, phải hoặc đáy phòng ra ngoài. Va chạm vẫn dùng khối gốc.
+    private static func drawnRect(for rect: CGRect) -> CGRect {
+        let left = rect.minX <= 0 ? outerExtension : 0
+        let right = rect.maxX >= roomSize.width ? outerExtension : 0
+        let bottom = rect.minY <= 0 ? outerExtension : 0
+        return CGRect(
+            x: rect.minX - left,
+            y: rect.minY - bottom,
+            width: rect.width + left + right,
+            height: rect.height + bottom
+        )
     }
 
     private static func makeBlock(_ rect: CGRect) -> SKNode {
