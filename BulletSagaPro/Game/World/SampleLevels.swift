@@ -9,20 +9,53 @@
 import CoreGraphics
 import Foundation
 
-/// Phòng mẫu để thử cổng, thay toàn bộ danh mục khi chạy với tham số `-sampleLevels`.
+/// Phòng mẫu để thử cổng và bản đồ, thay toàn bộ danh mục khi chạy với tham số `-sampleLevels`.
 /// ID riêng để không lẫn với ải thật.
 enum SampleLevels {
     static let isEnabled = ProcessInfo.processInfo.arguments.contains("-sampleLevels")
 
+    /// Khu 3 có map nhưng không khai báo ở đây, như một khu chưa phát hành.
     static let regions = [
         LevelRegion(
             id: "sample",
-            levels: maps.map { LevelRegion.Level(id: $0.id, completionUpgradeID: nil) },
+            name: "Khu mẫu một",
+            levels: makeLevels(firstRegionMaps),
+            bossLevelID: "sample-s04"
+        ),
+        LevelRegion(
+            id: "sample-b",
+            name: "Khu mẫu hai",
+            levels: makeLevels(secondRegionMaps),
             bossLevelID: nil
         )
     ]
 
-    static let maps = [
+    static let maps = firstRegionMaps + secondRegionMaps + [makeStandardRoom(id: unreleasedLevelID)]
+
+    static let unreleasedLevelID = "sample-c-s01"
+
+    /// Tiến trình lúc mở app, đặt bằng `-sampleCompleted N` với N là số ải đầu coi như đã qua.
+    static var initialProgress: PlayerProgress {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard isEnabled,
+              let index = arguments.firstIndex(of: "-sampleCompleted"),
+              index + 1 < arguments.count,
+              let count = Int(arguments[index + 1]) else {
+            return PlayerProgress()
+        }
+
+        return makeProgress(completedCount: count)
+    }
+
+    static func makeProgress(completedCount: Int) -> PlayerProgress {
+        var progress = PlayerProgress()
+        for level in regions.flatMap(\.levels).prefix(max(0, completedCount)) {
+            progress.complete(level.id, in: regions)
+        }
+        return progress
+    }
+
+    private static let firstRegionMaps = [
         makeRoom(
             id: "sample-s01",
             width: 32,
@@ -52,8 +85,30 @@ enum SampleLevels {
             switchX: 18,
             doorX: 22,
             gateX: 27
-        )
+        ),
+        // Qua phòng này thì mở khu 2.
+        makeStandardRoom(id: "sample-s04")
     ]
+
+    private static let secondRegionMaps = (1...6).map { makeStandardRoom(id: "sample-b-s0\($0)") }
+
+    private static func makeLevels(_ maps: [LevelMap]) -> [LevelRegion.Level] {
+        maps.enumerated().map { index, map in
+            LevelRegion.Level(id: map.id, name: "Phòng \(index + 1)", completionUpgradeID: nil)
+        }
+    }
+
+    private static func makeStandardRoom(id: String) -> LevelMap {
+        makeRoom(
+            id: id,
+            width: 32,
+            spawn: LevelMap.tilePoint(x: 3, y: 2),
+            patrol: 10...16,
+            switchX: 18,
+            doorX: 22,
+            gateX: 27
+        )
+    }
 
     /// Phòng cao 14 ô, mọi thứ trên mặt đất, cổng kéo tới tường phải. Đơn vị là ô, trừ `spawn` và `platforms`.
     private static func makeRoom(

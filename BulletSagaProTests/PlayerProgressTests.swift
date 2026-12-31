@@ -92,8 +92,79 @@ struct PlayerProgressTests {
     func unknownLevelIsIgnored() {
         var progress = PlayerProgress()
         #expect(!progress.canEnter("x-1", in: Self.regions))
+        #expect(progress.status(of: "x-1", in: Self.regions) == nil)
         #expect(progress.complete("x-1", in: Self.regions) == nil)
         #expect(progress == PlayerProgress())
+    }
+
+    @Test("Bản đồ: ải đã qua, đã mở và khóa kèm ải cần qua")
+    func statusWithinRegion() {
+        var progress = PlayerProgress()
+        progress.complete("a-1", in: Self.regions)
+
+        #expect(progress.status(of: "a-1", in: Self.regions) == .completed)
+        #expect(progress.status(of: "a-2", in: Self.regions) == .open)
+        #expect(progress.status(of: "a-3", in: Self.regions) == .lockedByLevel("a-2"))
+    }
+
+    @Test("Bản đồ: khu khóa báo boss khu trước, hạ boss chỉ mở ải đầu")
+    func statusOfLockedRegion() {
+        var progress = PlayerProgress()
+        #expect(progress.status(of: "b-1", in: Self.regions) == .lockedByBoss("a-3"))
+        #expect(progress.status(of: "b-2", in: Self.regions) == .lockedByBoss("a-3"))
+
+        for levelID in ["a-1", "a-2", "a-3"] {
+            progress.complete(levelID, in: Self.regions)
+        }
+        #expect(progress.status(of: "b-1", in: Self.regions) == .open)
+        #expect(progress.status(of: "b-2", in: Self.regions) == .lockedByLevel("b-1"))
+    }
+
+    @Test("Bản đồ: khu trước chưa có boss thì khu sau khóa mà không trỏ tới ải nào")
+    func statusWithoutBoss() {
+        let regions = [
+            Self.makeRegion("a", levels: ["a-1"]),
+            Self.makeRegion("b", levels: ["b-1"])
+        ]
+        var progress = PlayerProgress()
+        progress.complete("a-1", in: regions)
+
+        #expect(progress.status(of: "b-1", in: regions) == .lockedByBoss(nil))
+    }
+
+    @Test("Bản đồ: trạng thái luôn khớp quyền vào, kể cả sau khi chơi lại và chèn ải")
+    func statusMatchesPermission() {
+        let newRegions = [
+            Self.makeRegion("a", levels: ["a-1", "a-moi", "a-2", "a-3"], boss: "a-3"),
+            Self.makeRegion("b", levels: ["b-1", "b-2"])
+        ]
+        var progress = PlayerProgress()
+        for levelID in ["a-1", "a-2", "a-1"] {
+            progress.complete(levelID, in: Self.regions)
+        }
+
+        #expect(progress.status(of: "a-2", in: newRegions) == .completed)
+        #expect(progress.status(of: "a-3", in: newRegions) == .open)
+        for regions in [Self.regions, newRegions] {
+            for level in regions.flatMap(\.levels) {
+                let status = progress.status(of: level.id, in: regions)
+                #expect(status?.canEnter == progress.canEnter(level.id, in: regions))
+            }
+        }
+    }
+
+    @Test("Bản đồ chọn sẵn ải nên chơi, qua hết thì chọn ải xa nhất")
+    func suggestsLevel() {
+        var progress = PlayerProgress()
+        #expect(progress.suggestedLevelID(in: Self.regions) == "a-1")
+
+        progress.complete("a-1", in: Self.regions)
+        #expect(progress.suggestedLevelID(in: Self.regions) == "a-2")
+
+        for level in Self.regions.flatMap(\.levels) {
+            progress.complete(level.id, in: Self.regions)
+        }
+        #expect(progress.suggestedLevelID(in: Self.regions) == "b-2")
     }
 
     private static func makeRegion(
@@ -104,7 +175,8 @@ struct PlayerProgressTests {
     ) -> LevelRegion {
         LevelRegion(
             id: id,
-            levels: levels.map { LevelRegion.Level(id: $0, completionUpgradeID: upgrades[$0]) },
+            name: id,
+            levels: levels.map { LevelRegion.Level(id: $0, name: $0, completionUpgradeID: upgrades[$0]) },
             bossLevelID: boss
         )
     }

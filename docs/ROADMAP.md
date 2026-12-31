@@ -340,7 +340,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 | W03 | Cổng chuyển ải · xong | Hai phòng mẫu nối được, chạm liên tiếp chỉ chuyển một lần. Đích lỗi giữ phòng cũ. Tách node của ải khỏi `GameScene` theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
 | UI01 | Cột menu dùng chung · xong | Áp dụng cho Trang chính, Tạm dừng, Hết HP, Rời lượt và Âm thanh. Đi đủ đường quay lại của U05 bằng dữ liệu mẫu |
 | Q01 | Unit test luật chơi · xong | Target `BulletSagaProTests` chạy đạt cho luật hiện có. Các mã sau thêm test cùng lúc với tính năng |
-| W04 | Bản đồ | Chọn lại ải đã mở, khu bị khóa vẫn hiện, khu chưa phát hành ẩn. Dùng dữ liệu mẫu để kiểm tra đủ ba trạng thái |
+| W04 | Bản đồ · xong | Chọn lại ải đã mở, khu bị khóa vẫn hiện, khu chưa phát hành ẩn. Dùng dữ liệu mẫu để kiểm tra đủ ba trạng thái |
 | W05 | Checkpoint | Chết ở ải dài hồi sinh đúng mốc. Chơi lại hoặc đổi ải xóa mốc của lượt cũ. Gom trạng thái một lượt vào một struct theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
 | W06 | Lưu và tiếp tục | Dùng dữ liệu mẫu kiểm tra mở lại app giữ cả vũ khí nhặt giữa ải và nâng cấp, tính đúng HP tối đa. Không lưu node |
 | W07 | Phục hồi save | File hỏng có đường phục hồi, schema mới hơn không bị ghi đè |
@@ -376,6 +376,14 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Nền Trang chính tạm là phòng đang dừng. Thêm tranh A3 ở ART01.
 - Màn Hoàn thành dùng cột chung, nút chính là Về bản đồ.
 - Tiếp tục lượt dở và Hồi sinh tại mốc chỉ có trong preview tới W05 và W06. Tùy chọn âm thanh lưu bằng UserDefaults, S01 mới phát tiếng.
+
+### Quyết định đã duyệt cho W04
+
+- Nền vẽ tạm bằng màu mực và thép. Tranh đập và nhân vật để ART03, vì tranh vẽ sẵn năm bục trong khi mới có 1-1.
+- Mỗi lần xem một khu. Nút sang khu kề có ổ khóa khi khu đó chưa mở, chỉ hiện khi có từ hai khu.
+- Khu chưa phát hành là khu không khai báo trong `LevelCatalog.regions`, không có cờ ẩn.
+- Mở Bản đồ thì chọn sẵn ải nên chơi, qua hết thì chọn ải xa nhất.
+- Tên khu và ải nằm trong danh mục, là chữ tạm tới A01.
 
 ### Kết quả xác nhận W01
 
@@ -418,6 +426,18 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Hết HP cùng lúc chạm cổng chỉ kiểm tra bằng đọc mã: ưu tiên Hết HP, không ghi tiến trình.
 - Chưa thử Giảm chuyển động, VoiceOver, hai cửa sổ iPad cùng lúc, iOS 18, 30 fps và máy thật.
 
+### Kết quả xác nhận W04
+
+- `App/Menu/MapScreen.swift` thay cột menu tạm. `PlayerProgress.status(of:in:)` trả trạng thái từng ải và dùng lại `canEnter`. `ContentView` giữ ải đang xem.
+- 63 test đạt, gồm 7 test mới. Build Debug và Release cho Simulator đạt, không có cảnh báo từ mã.
+- Phòng mẫu nay có khu 1 bốn ải, khu 2 sáu ải và một khu 3 không khai báo. Chạy với `-sampleLevels -sampleCompleted N` để coi N ải đầu là đã qua.
+- iPhone 17 Pro Simulator 26.4: N = 0, 1, 3, 10 và bản không tham số đúng trạng thái, khu 3 không hiện. Qua boss mẫu 1-4 thì khu 2 mở ngay. Ải 1-3 lỗi thì báo và ở lại, chọn ải khác thì hết báo. Vào Bản đồ từ Trang chính, Tạm dừng, Hết HP và Hoàn thành đều đúng. Chuyển app rồi quay lại vẫn giữ ải đang xem.
+- iPad Pro 13-inch (M5) Simulator 26.4: toàn màn hình và cửa sổ khoảng 600 × 485 pt đúng bố cục, cuộn ngang và căn giữa ải đang xem. Đổi cỡ, xoay dọc rồi ngang vẫn giữ ải. Qua ải ở một cửa sổ thì Bản đồ ở cửa sổ kia cập nhật.
+- Sửa khi thử: dấu ✓ làm ải đã qua bị báo là đang chọn trong cây trợ năng.
+- Rà lại mã sau khi xong: không phải sửa mã game. Test đạt trên cả iOS 26.4 và 18.6. Khu thử 40 ải mở Bản đồ căn giữa đúng ải đang xem trên cả hai bản.
+- Chạm liên tiếp hai lần vào Về bản đồ ở Tạm dừng thì dừng ở Rời lượt, không bấm lan.
+- Chưa thử bật VoiceOver, Giảm chuyển động, các luồng khác trên iOS 18 và máy thật.
+
 ### Kết quả xác nhận Q01
 
 - `BulletSagaProTests` dùng Swift Testing, có 56 test cho di chuyển, HP, súng, quái, công tắc và cửa, input, map và tiến trình. Không sửa mã game, không lộ lỗi mới.
@@ -436,7 +456,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 | A01 | Thiết kế khu 01 | Chốt chủ đề, bộ tile, quái, nhịp chơi và phần thưởng cho [5 ải](GAME_DESIGN.md#phạm-vi-nội-dung). Chỉ lên ý tưởng cho phần sau |
 | ART02 | Animation di chuyển | Đứng, chạy, nhảy và rơi không trượt chân khi chuyển trạng thái. Tách `PlayerNode` nếu ART01 chưa làm, theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
 | A01-S01 | Dựng 1-1 | Tái dùng phòng thử, bắn mở cổng và ghi hoàn thành |
-| ART03 | Tile, cổng và nền khu 01 | 1-1 dùng hình thật đúng lưới 32 px/ô, mép bục rõ, giữ 60 FPS. Phần chạy trên máy thật xác nhận ở T04 hoặc T03 |
+| ART03 | Tile, cổng và nền khu 01 | 1-1 dùng hình thật đúng lưới 32 px/ô, mép bục rõ, giữ 60 FPS. Phần chạy trên máy thật xác nhận ở T04 hoặc T03. Thay nền tạm của Bản đồ bằng tranh đập và nhân vật U09, không để lộ ải chưa phát hành |
 | T04 | Thử ải 1-1 hoàn chỉnh · bạn thử | Trả lời [phiếu T04](#phiếu-thử-trên-máy-thật). Không chặn, chưa thử thì dồn vào T03 |
 | A01-S02 | Dựng 1-2 | Qua nhóm quái mới mở cửa, quay lại từ bản đồ được |
 | C06 | Mô-đun xung | Nhặt một lần, đổi súng, phá giáp rơ-le. Giữ khi chơi lại |

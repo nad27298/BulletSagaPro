@@ -32,6 +32,31 @@ struct LevelCatalogTests {
     }
 
     /// Save dùng các ID này, đổi là người chơi mất tiến trình.
+    @Test("Mọi khu và ải có tên, khu trước khu khác phải có boss")
+    func regionsAreReadyForMap() {
+        for region in LevelCatalog.regions {
+            #expect(!region.name.isEmpty)
+            #expect(region.levels.allSatisfy { !$0.name.isEmpty })
+        }
+        #expect(LevelCatalog.regions.dropLast().allSatisfy { $0.bossLevelID != nil })
+    }
+
+    @Test("Dữ liệu mẫu có đủ ải mở, khóa, khu khóa và khu chưa phát hành")
+    func samplesCoverMapStates() {
+        let regions = SampleLevels.regions
+        let progress = SampleLevels.makeProgress(completedCount: 1)
+
+        #expect(progress.status(of: "sample-s01", in: regions) == .completed)
+        #expect(progress.status(of: "sample-s02", in: regions) == .open)
+        #expect(progress.status(of: "sample-s03", in: regions) == .lockedByLevel("sample-s02"))
+        #expect(progress.status(of: "sample-b-s01", in: regions) == .lockedByBoss("sample-s04"))
+
+        let unreleasedID = SampleLevels.unreleasedLevelID
+        #expect(SampleLevels.maps.contains { $0.id == unreleasedID })
+        #expect(progress.status(of: unreleasedID, in: regions) == nil)
+        #expect(!progress.canEnter(unreleasedID, in: regions))
+    }
+
     @Test("ID đã phát hành không đổi")
     func releasedIDsAreStable() {
         #expect(LevelCatalog.regions.first?.id == "a01")

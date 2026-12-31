@@ -23,7 +23,6 @@ struct ContentView: View {
         case audio
         case leave
         case restart
-        /// Bản đồ tạm, W04 thay.
         case map
     }
 
@@ -35,7 +34,9 @@ struct ContentView: View {
     @State private var sessionState = SessionState.home
     /// Luôn `nil` khi đang chơi.
     @State private var panel: Panel?
-    /// Lỗi của lần vào ải gần nhất, bỏ khi đổi màn.
+    /// Ải đang xem trên Bản đồ. Giữ ở đây vì xoay dọc sẽ gỡ menu khỏi cây view.
+    @State private var mapLevelID: String?
+    /// Lỗi của lần vào ải gần nhất, bỏ khi đổi màn hoặc chọn ải khác.
     @State private var startErrorMessage: String?
 
     init(progress: Binding<PlayerProgress>) {
@@ -156,11 +157,22 @@ struct ContentView: View {
                     ]
                 )
             case .map:
-                MenuColumn(
+                MapScreen(
                     layout: layout,
-                    title: "Bản đồ",
-                    message: startErrorMessage,
-                    actions: mapActions(canPlay: canPlay)
+                    regions: LevelCatalog.regions,
+                    progress: progress,
+                    selectedLevelID: mapLevelID,
+                    errorMessage: startErrorMessage,
+                    onSelect: { levelID in
+                        startErrorMessage = nil
+                        mapLevelID = levelID
+                    },
+                    onEnter: { levelID in
+                        start(levelID, canPlay: canPlay)
+                    },
+                    onHome: {
+                        show(nil)
+                    }
                 )
             }
         } else {
@@ -226,23 +238,6 @@ struct ContentView: View {
             MenuAction(title: "Bản đồ") { show(.map) },
             audio
         ]
-    }
-
-    /// Ải nên chơi đứng đầu, sau đó là các ải khác vào được.
-    private func mapActions(canPlay: Bool) -> [MenuAction] {
-        let levelIDs = progress.enterableLevelIDs(in: LevelCatalog.regions)
-        let suggestedID = progress.nextUncompletedLevelID(in: LevelCatalog.regions) ?? levelIDs.first
-        let orderedIDs = levelIDs.filter { $0 == suggestedID } + levelIDs.filter { $0 != suggestedID }
-
-        return orderedIDs.map { levelID in
-            let verb = progress.completedLevelIDs.contains(levelID) ? "Chơi lại" : "Vào ải"
-            return MenuAction(
-                title: "\(verb) \(LevelCatalog.label(for: levelID))",
-                kind: levelID == suggestedID ? .primary : .secondary
-            ) {
-                start(levelID, canPlay: canPlay)
-            }
-        } + [MenuAction(title: "Trang chính") { show(nil) }]
     }
 
     /// Phút:giây,phần mười giây. Mô phỏng chạy 60 bước/giây.
@@ -362,6 +357,9 @@ struct ContentView: View {
         }
 
         startErrorMessage = nil
+        if newPanel == .map {
+            mapLevelID = progress.suggestedLevelID(in: LevelCatalog.regions)
+        }
         panel = newPanel
     }
 

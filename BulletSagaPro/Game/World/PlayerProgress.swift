@@ -10,15 +10,32 @@ struct LevelRegion {
     struct Level {
         /// Trùng với `LevelMap.id`.
         let id: String
+        /// Tên hiện trên bản đồ.
+        let name: String
         /// Nâng cấp nhận khi hoàn thành ải, `nil` khi ải không thưởng.
         let completionUpgradeID: String?
     }
 
     let id: String
+    /// Tên hiện trên bản đồ.
+    let name: String
     /// Theo thứ tự chơi.
     let levels: [Level]
     /// Ải mở khu kế, `nil` khi boss cuối khu chưa phát hành. Không dùng cho mini boss giữa khu.
     let bossLevelID: String?
+}
+
+/// Trạng thái của một ải đã phát hành, kèm ID ải cần qua khi còn khóa.
+enum LevelStatus: Equatable {
+    case completed
+    case open
+    case lockedByLevel(String)
+    /// Cần hạ boss khu trước, `nil` khi boss đó chưa phát hành.
+    case lockedByBoss(String?)
+
+    var canEnter: Bool {
+        self == .completed || self == .open
+    }
 }
 
 /// Tiến trình vĩnh viễn của người chơi, nằm ngoài lượt chơi nên hồi sinh và chơi lại không đụng tới.
@@ -57,6 +74,33 @@ struct PlayerProgress: Equatable {
     /// Ải đầu tiên vào được nhưng chưa qua, `nil` khi đã hết nội dung.
     func nextUncompletedLevelID(in regions: [LevelRegion]) -> String? {
         enterableLevelIDs(in: regions).first { !completedLevelIDs.contains($0) }
+    }
+
+    /// Ải chọn sẵn khi mở bản đồ: ải nên chơi tiếp, hoặc ải vào được xa nhất khi đã qua hết.
+    func suggestedLevelID(in regions: [LevelRegion]) -> String? {
+        nextUncompletedLevelID(in: regions) ?? enterableLevelIDs(in: regions).last
+    }
+
+    /// Trạng thái để hiện trên bản đồ, `nil` khi ải không có trong danh mục.
+    func status(of levelID: String, in regions: [LevelRegion]) -> LevelStatus? {
+        guard let (regionIndex, levelIndex) = Self.locate(levelID, in: regions) else {
+            return nil
+        }
+
+        if completedLevelIDs.contains(levelID) {
+            return .completed
+        }
+        if canEnter(levelID, in: regions) {
+            return .open
+        }
+
+        let levels = regions[regionIndex].levels
+        let isRegionLocked = !levels.contains { canEnter($0.id, in: regions) }
+        if regionIndex > 0, levelIndex == 0 || isRegionLocked {
+            return .lockedByBoss(regions[regionIndex - 1].bossLevelID)
+        }
+        // Ải đầu khu đầu luôn vào được nên ở đây luôn có ải liền trước.
+        return .lockedByLevel(levels[levelIndex - 1].id)
     }
 
     /// Ghi ải đã qua, quyền vào ải kế và nâng cấp cùng lúc. Gọi lại không cộng dồn.

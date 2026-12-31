@@ -71,8 +71,6 @@ struct MenuColumn<Content: View>: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isWireConnected = false
-    /// Menu vừa hiện chưa nhận chạm, để chạm nhanh hai lần không bấm luôn nút của màn mới dưới ngón.
-    @State private var acceptsTouches = false
 
     init(
         layout: MenuLayout,
@@ -109,7 +107,7 @@ struct MenuColumn<Content: View>: View {
             .frame(width: layout.leading + layout.columnWidth)
             .padding(.top, layout.safeArea.top + 8)
             .padding(.bottom, layout.safeArea.bottom + 8)
-            .allowsHitTesting(acceptsTouches)
+            .modifier(MenuTouchDelay())
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .environment(\.menuScale, scale)
@@ -117,10 +115,6 @@ struct MenuColumn<Content: View>: View {
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
                 isWireConnected = true
             }
-        }
-        .task {
-            try? await Task.sleep(for: .seconds(0.3))
-            acceptsTouches = true
         }
     }
 
@@ -241,6 +235,20 @@ extension MenuColumn where Content == EmptyView {
         ) {
             EmptyView()
         }
+    }
+}
+
+/// Menu vừa hiện chưa nhận chạm, để chạm nhanh hai lần không bấm luôn nút của màn mới dưới ngón.
+struct MenuTouchDelay: ViewModifier {
+    @State private var acceptsTouches = false
+
+    func body(content: Content) -> some View {
+        content
+            .allowsHitTesting(acceptsTouches)
+            .task {
+                try? await Task.sleep(for: .seconds(0.3))
+                acceptsTouches = true
+            }
     }
 }
 

@@ -25,7 +25,9 @@ enum LevelCatalog {
     private static let releasedRegions = [
         LevelRegion(
             id: "a01",
-            levels: [LevelRegion.Level(id: a01s01.id, completionUpgradeID: nil)],
+            // Tên khu và ải là chữ tạm, A01 chốt.
+            name: "Trạm thủy điện",
+            levels: [LevelRegion.Level(id: a01s01.id, name: "Công tắc", completionUpgradeID: nil)],
             bossLevelID: nil
         )
     ]
@@ -50,7 +52,7 @@ enum LevelCatalog {
     }
 
     /// Nhãn hiện cho người chơi như `1-1`, theo thứ tự khu và ải. Tách khỏi ID.
-    static func label(for levelID: String) -> String {
+    static func label(for levelID: String, in regions: [LevelRegion] = LevelCatalog.regions) -> String {
         for (regionIndex, region) in regions.enumerated() {
             if let levelIndex = region.levels.firstIndex(where: { $0.id == levelID }) {
                 return "\(regionIndex + 1)-\(levelIndex + 1)"

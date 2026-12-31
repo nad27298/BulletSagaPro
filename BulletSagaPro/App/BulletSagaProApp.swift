@@ -10,11 +10,19 @@ import SwiftUI
 @main
 struct BulletSagaProApp: App {
     /// Giữ ở App để các cửa sổ trên iPad dùng chung một tiến trình.
-    @State private var progress = PlayerProgress()
+    @State private var progress = Self.initialProgress
 
     var body: some Scene {
         WindowGroup {
             ContentView(progress: $progress)
         }
+    }
+
+    private static var initialProgress: PlayerProgress {
+        #if DEBUG
+        return SampleLevels.initialProgress
+        #else
+        return PlayerProgress()
+        #endif
     }
 }
