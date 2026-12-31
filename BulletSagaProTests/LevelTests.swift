@@ -57,6 +57,17 @@ struct LevelCatalogTests {
         #expect(!progress.canEnter(unreleasedID, in: regions))
     }
 
+    @Test("Phòng mẫu có mốc đều hợp lệ và có phòng không mốc để đối chiếu")
+    func sampleCheckpointsAreValid() throws {
+        let maps = SampleLevels.maps.filter { $0.checkpoint != nil }
+        #expect(maps.map(\.id).contains("sample-s02"))
+        #expect(maps.map(\.id).contains("sample-b-s06"))
+        #expect(maps.count < SampleLevels.maps.count)
+        for map in maps {
+            try map.validate()
+        }
+    }
+
     @Test("ID đã phát hành không đổi")
     func releasedIDsAreStable() {
         #expect(LevelCatalog.regions.first?.id == "a01")
@@ -92,6 +103,7 @@ struct LevelMapValidationTests {
     @Test("Map mẫu hợp lệ")
     func sampleIsValid() throws {
         try makeMap().validate()
+        try makeMap(checkpoint: checkpoint()).validate()
     }
 
     @Test("Mỗi lỗi dựng map đều bị phát hiện đúng lý do")
@@ -107,7 +119,17 @@ struct LevelMapValidationTests {
             (makeMap(opensDoorID: "door-khac"), "cửa không tồn tại"),
             (makeMap(patrol: 16...17), "hẹp hơn thân quái"),
             (makeMap(patrol: 11...18), "vướng vật cản"),
-            (makeMap(gateX: 40), "gate nằm ngoài phòng")
+            (makeMap(gateX: 40), "gate nằm ngoài phòng"),
+            (makeMap(checkpoint: checkpoint(id: "")), "thiếu ID"),
+            (makeMap(checkpoint: checkpoint(id: "door")), "bị trùng"),
+            (makeMap(checkpoint: checkpoint(zoneX: 31)), "checkpoint nằm ngoài phòng"),
+            (makeMap(checkpoint: checkpoint(zoneX: 2)), "chồng lên điểm xuất hiện"),
+            (makeMap(checkpoint: checkpoint(respawn: tile(-3, 2))), "điểm hồi sinh nằm ngoài phòng"),
+            (makeMap(checkpoint: checkpoint(respawn: tile(12, 2))), "điểm hồi sinh nằm trong vật cản"),
+            (makeMap(checkpoint: checkpoint(respawn: tile(22.5, 2))), "điểm hồi sinh nằm trong vật cản"),
+            (makeMap(checkpoint: checkpoint(respawn: tile(28, 2))), "điểm hồi sinh nằm trong vùng cổng"),
+            (makeMap(checkpoint: checkpoint(respawn: tile(8, 5))), "điểm hồi sinh không có mặt đỡ"),
+            (makeMap(checkpoint: checkpoint(respawn: tile(17, 2))), "điểm hồi sinh nằm trong vùng tuần tra")
         ]
 
         for (map, reason) in cases {
@@ -122,13 +144,26 @@ struct LevelMapValidationTests {
         LevelMap.tilePoint(x: x, y: y)
     }
 
+    private func checkpoint(
+        id: String = "checkpoint",
+        zoneX: CGFloat = 7,
+        respawn: CGPoint = LevelMap.tilePoint(x: 8, y: 2)
+    ) -> LevelMap.Checkpoint {
+        LevelMap.Checkpoint(
+            id: id,
+            rect: LevelMap.tileRect(x: zoneX, y: 2, width: 2, height: 12),
+            respawnPoint: respawn
+        )
+    }
+
     /// Phòng 32 × 14 ô có một bục, đơn vị là ô trừ `spawn`.
     private func makeMap(
         spawn: CGPoint = LevelMap.tilePoint(x: 3, y: 2),
         switchID: String = "switch",
         opensDoorID: String = "door",
         patrol: ClosedRange<CGFloat> = 15...20,
-        gateX: CGFloat = 27
+        gateX: CGFloat = 27,
+        checkpoint: LevelMap.Checkpoint? = nil
     ) -> LevelMap {
         LevelMap(
             id: "test",
@@ -158,7 +193,8 @@ struct LevelMapValidationTests {
                 id: "gate",
                 rect: LevelMap.tileRect(x: gateX, y: 2, width: 4, height: 12),
                 lampBase: LevelMap.tilePoint(x: 27.5, y: 2)
-            )
+            ),
+            checkpoint: checkpoint
         )
     }
 }

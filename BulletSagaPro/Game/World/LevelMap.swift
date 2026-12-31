@@ -36,6 +36,15 @@ struct LevelMap {
         let lampBase: CGPoint
     }
 
+    /// Mốc hồi sinh giữa ải.
+    struct Checkpoint {
+        let id: String
+        /// Chạm vào là kích hoạt, kể cả khi đang nhảy.
+        let rect: CGRect
+        /// Điểm giữa hai bàn chân khi hồi sinh, cũng là chân cột đèn mốc.
+        let respawnPoint: CGPoint
+    }
+
     static let tileSize: CGFloat = 16
 
     /// ID bền vững, không đổi khi đã dùng trong save.
@@ -50,6 +59,8 @@ struct LevelMap {
     let door: Door
     let crawler: CrawlerSpawn
     let gate: Gate
+    /// `nil` khi ải ngắn, hết HP thì về đầu ải.
+    var checkpoint: Checkpoint?
 
     /// Hình chữ nhật tính theo ô.
     static func tileRect(x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) -> CGRect {
@@ -71,15 +82,26 @@ struct LevelMap {
         where !bounds.contains(rect) {
             throw makeError("\(objectID) nằm ngoài phòng")
         }
+
+        try validateCheckpoint()
     }
 
     private var bounds: CGRect {
         CGRect(origin: .zero, size: size)
     }
 
+    private var patrolRect: CGRect {
+        CGRect(
+            x: crawler.patrolMinX,
+            y: groundY,
+            width: crawler.patrolMaxX - crawler.patrolMinX,
+            height: Crawler.size.height
+        )
+    }
+
     private func validateIDs() throws(LevelMapError) {
         var usedIDs = Set<String>()
-        for objectID in [exitSwitch.id, door.id, crawler.id, gate.id] {
+        for objectID in [exitSwitch.id, door.id, crawler.id, gate.id] + [checkpoint?.id].compactMap({ $0 }) {
             guard !objectID.isEmpty else {
                 throw makeError("có vật thiếu ID")
             }
@@ -94,22 +116,44 @@ struct LevelMap {
     }
 
     private func validateSpawn() throws(LevelMapError) {
-        let frame = PlayerBody(position: spawnPoint).frame
+        try validateStandingPoint(spawnPoint, name: "điểm xuất hiện")
+    }
+
+    /// Gọi sau `validateCrawler()` vì cần vùng tuần tra hợp lệ.
+    private func validateCheckpoint() throws(LevelMapError) {
+        guard let checkpoint else {
+            return
+        }
+        guard bounds.contains(checkpoint.rect) else {
+            throw makeError("\(checkpoint.id) nằm ngoài phòng")
+        }
+        guard !checkpoint.rect.overlaps(PlayerBody(position: spawnPoint).frame) else {
+            throw makeError("vùng của \(checkpoint.id) chồng lên điểm xuất hiện")
+        }
+
+        try validateStandingPoint(checkpoint.respawnPoint, name: "điểm hồi sinh")
+        guard !patrolRect.overlaps(PlayerBody(position: checkpoint.respawnPoint).frame) else {
+            throw makeError("điểm hồi sinh nằm trong vùng tuần tra của \(crawler.id)")
+        }
+    }
+
+    private func validateStandingPoint(_ point: CGPoint, name: String) throws(LevelMapError) {
+        let frame = PlayerBody(position: point).frame
         guard bounds.contains(frame) else {
-            throw makeError("điểm xuất hiện nằm ngoài phòng")
+            throw makeError("\(name) nằm ngoài phòng")
         }
         guard !isBlocked(frame) else {
-            throw makeError("điểm xuất hiện nằm trong vật cản")
+            throw makeError("\(name) nằm trong vật cản")
         }
         guard !gate.rect.overlaps(frame) else {
-            throw makeError("điểm xuất hiện nằm trong vùng cổng")
+            throw makeError("\(name) nằm trong vùng cổng")
         }
 
         let hasSupport = solids.contains {
             $0.maxY == frame.minY && $0.minX < frame.maxX && $0.maxX > frame.minX
         }
         guard hasSupport else {
-            throw makeError("điểm xuất hiện không có mặt đỡ")
+            throw makeError("\(name) không có mặt đỡ")
         }
     }
 
@@ -119,12 +163,6 @@ struct LevelMap {
             throw makeError("vùng tuần tra của \(crawler.id) hẹp hơn thân quái")
         }
 
-        let patrolRect = CGRect(
-            x: crawler.patrolMinX,
-            y: groundY,
-            width: crawler.patrolMaxX - crawler.patrolMinX,
-            height: Crawler.size.height
-        )
         guard bounds.contains(patrolRect), !isBlocked(patrolRect) else {
             throw makeError("vùng tuần tra của \(crawler.id) vướng vật cản hoặc ra ngoài phòng")
         }

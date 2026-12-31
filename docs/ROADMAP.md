@@ -341,8 +341,8 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 | UI01 | Cột menu dùng chung · xong | Áp dụng cho Trang chính, Tạm dừng, Hết HP, Rời lượt và Âm thanh. Đi đủ đường quay lại của U05 bằng dữ liệu mẫu |
 | Q01 | Unit test luật chơi · xong | Target `BulletSagaProTests` chạy đạt cho luật hiện có. Các mã sau thêm test cùng lúc với tính năng |
 | W04 | Bản đồ · xong | Chọn lại ải đã mở, khu bị khóa vẫn hiện, khu chưa phát hành ẩn. Dùng dữ liệu mẫu để kiểm tra đủ ba trạng thái |
-| W05 | Checkpoint | Chết ở ải dài hồi sinh đúng mốc. Chơi lại hoặc đổi ải xóa mốc của lượt cũ. Gom trạng thái một lượt vào một struct theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
-| W06 | Lưu và tiếp tục | Dùng dữ liệu mẫu kiểm tra mở lại app giữ cả vũ khí nhặt giữa ải và nâng cấp, tính đúng HP tối đa. Không lưu node |
+| W05 | Checkpoint · xong | Chết ở ải dài hồi sinh đúng mốc. Chơi lại hoặc đổi ải xóa mốc của lượt cũ. Gom trạng thái một lượt vào một struct theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
+| W06 | Lưu và tiếp tục | Dùng dữ liệu mẫu kiểm tra mở lại app giữ cả vũ khí nhặt giữa ải và nâng cấp, tính đúng HP tối đa. Không lưu node. Bản đồ cảnh báo trước khi bỏ mốc của lượt đã lưu, theo [quyết định W05](#quyết-định-đã-duyệt-cho-w05) |
 | W07 | Phục hồi save | File hỏng có đường phục hồi, schema mới hơn không bị ghi đè |
 | FX03 | Hiệu ứng chuyển ải | Mờ vào/ra dùng chung, pause giữa chừng không kẹt cổng |
 | S01 | Âm thanh thao tác | Bắn, trúng đòn và mở cổng có âm thanh phân biệt, tắt được |
@@ -384,6 +384,14 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Khu chưa phát hành là khu không khai báo trong `LevelCatalog.regions`, không có cờ ẩn.
 - Mở Bản đồ thì chọn sẵn ải nên chơi, qua hết thì chọn ải xa nhất.
 - Tên khu và ải nằm trong danh mục, là chữ tạm tới A01.
+
+### Quyết định đã duyệt cho W05
+
+- Mỗi ải có tối đa một mốc. Chạm vùng mốc là kích hoạt, kể cả khi đang nhảy.
+- Hồi sinh giữ công tắc đã bắn, cổng đã tới và thời gian lượt. Quái, súng, HP và camera về đầu.
+- Đã có mốc thì Thử lại từ Tạm dừng và Hết HP về mốc. Thử lại từ Hoàn thành về đầu ải.
+- Hết HP cùng bước chạm mốc hoặc cổng thì không ghi nhận mốc hoặc cổng đó.
+- W05 cảnh báo mất mốc ở Rời lượt. Cảnh báo trên Bản đồ làm ở W06, vì trước đó tới Bản đồ thì lượt đã bị bỏ hoặc đã xong.
 
 ### Kết quả xác nhận W01
 
@@ -438,13 +446,25 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Chạm liên tiếp hai lần vào Về bản đồ ở Tạm dừng thì dừng ở Rời lượt, không bấm lan.
 - Chưa thử bật VoiceOver, Giảm chuyển động, các luồng khác trên iOS 18 và máy thật.
 
+### Kết quả xác nhận W05
+
+- `LevelRun.swift` giữ trạng thái một lượt. `GameScene` vẫn giữ vòng lặp frame, thứ tự mô phỏng và input. `LevelMap.checkpoint` tùy chọn, có kiểm tra khi đọc map.
+- 74 test đạt trên iPhone 17 Pro Simulator 26.4, gồm 11 test mới. Có test gọi thẳng `GameScene.update(_:)` cho hết HP, hồi sinh, chơi lại, đổi ải, tới cổng và giật dài.
+- Phòng mẫu 1-2 có mốc trước công tắc, các phòng khu 2 có mốc sau cửa.
+- Build Debug và Release cho Simulator đạt, không có cảnh báo từ mã. Bản Release bỏ qua `-sampleLevels`, 1-1 vào được và không có đèn mốc.
+- iPhone 17 Pro Simulator 26.4, phòng mẫu 1-2: hồi sinh từ Tạm dừng và Hết HP đúng mốc, đầy HP, quái có lại, cửa đã mở vẫn mở. Đích lỗi và chuyển app giữ mốc. Tới cổng rồi quay lại chết vẫn về mốc, 1-2 vẫn tính đã qua. Rời lượt xóa mốc. Chết khi chưa có mốc thì về đầu ải.
+- Khu mẫu 2: sang 2-2 mất mốc của 2-1. Hoàn thành 2-6 rồi Thử lại thì về đầu ải, cửa đóng, đèn mốc tắt.
+- iPad Pro 13-inch (M5) Simulator 26.4: cửa sổ nhỏ, đổi cỡ và xoay lúc Hết HP rồi hồi sinh, toàn màn hình đều đúng camera và HUD.
+- Sửa khi thử: đèn mốc cao bằng đầu người nên lúc hồi sinh trông như cái mũ, nâng cột từ 24 lên 38 đơn vị.
+- Chưa thử: giữ ngón qua lúc hết HP rồi hồi sinh, hai cửa sổ iPad cùng lúc, chơi hết 1-1 sau thay đổi này, VoiceOver, Giảm chuyển động, iOS 18 và máy thật.
+
 ### Kết quả xác nhận Q01
 
 - `BulletSagaProTests` dùng Swift Testing, có 56 test cho di chuyển, HP, súng, quái, công tắc và cửa, input, map và tiến trình. Không sửa mã game, không lộ lỗi mới.
 - Ải mới thêm vào danh mục tự được kiểm tra map. ID ải đã phát hành có test giữ cố định.
 - Chạy đạt trên iPhone 17 Pro Simulator 26.4, khoảng 25 giây khi đã build sẵn. Build Release vẫn đạt và không kèm test.
 - Trên bản sao tạm, làm hỏng 16 luật, mỗi file luật hai chỗ: test bắt được cả 16.
-- Chưa phủ `GameScene`: thứ tự một bước mô phỏng, hết HP cùng lúc chạm cổng, camera. Xem lại phần này ở W05 khi trạng thái một lượt được gom vào struct.
+- Chưa phủ `GameScene`: thứ tự một bước mô phỏng, hết HP cùng lúc chạm cổng, camera. W05 đã phủ một phần, xem [kết quả W05](#kết-quả-xác-nhận-w05).
 - Quy tắc chạy test ghi trong `AGENTS.md`.
 
 ## Khu 01 · MVP năm ải

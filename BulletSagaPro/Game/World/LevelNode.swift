@@ -13,6 +13,8 @@ final class LevelNode: SKNode {
     /// Phần sàn và tường vẽ thêm ngoài phòng, chỉ để nhìn khi camera lùi qua mép.
     private static let outerExtension = 12 * LevelMap.tileSize
     private static let goalLampHeight: CGFloat = 24
+    /// Cao hơn đầu người vì lúc hồi sinh người đứng ngay trước cột đèn.
+    private static let checkpointLampHeight: CGFloat = 38
     private static let amber = SKColor(red: 1, green: 0.72, blue: 0.25, alpha: 1)
     private static let steel = SKColor(red: 0.36, green: 0.46, blue: 0.54, alpha: 1)
     private static let ink = SKColor(red: 0.08, green: 0.11, blue: 0.15, alpha: 1)
@@ -20,6 +22,8 @@ final class LevelNode: SKNode {
     private let switchDoorNode: SwitchDoorNode
     // Vòng rỗng khi chưa tới, đĩa đặc khi tới.
     private let goalLamp = SKShapeNode(circleOfRadius: 5)
+    // Vuông để phân biệt với đèn đích, `nil` khi ải không có mốc.
+    private let checkpointLamp: SKShapeNode?
     private let crawlerNode = CrawlerNode()
     private let defeatBurst = DefeatBurst()
 
@@ -30,6 +34,9 @@ final class LevelNode: SKNode {
             floorY: map.groundY,
             signPoint: map.door.signPoint
         )
+        checkpointLamp = map.checkpoint.map { _ in
+            SKShapeNode(rectOf: CGSize(width: 9, height: 9))
+        }
         super.init()
 
         for rect in map.solids {
@@ -40,7 +47,10 @@ final class LevelNode: SKNode {
         switchDoorNode.zPosition = 0.25
         addChild(switchDoorNode)
 
-        buildGoalLamp(at: map.gate.lampBase)
+        buildLamp(goalLamp, at: map.gate.lampBase, height: Self.goalLampHeight)
+        if let checkpoint = map.checkpoint, let checkpointLamp {
+            buildLamp(checkpointLamp, at: checkpoint.respawnPoint, height: Self.checkpointLampHeight)
+        }
 
         // Dưới tường để dáng lùi lấy đà và lao không vẽ đè lên bục.
         crawlerNode.zPosition = -0.5
@@ -55,9 +65,10 @@ final class LevelNode: SKNode {
     }
 
     /// Gọi một lần mỗi frame, sau khi mô phỏng xong. `crawler` là `nil` khi đã bị loại.
-    func render(switchDoor: SwitchDoor, crawler: Crawler?, isGoalLit: Bool) {
+    func render(switchDoor: SwitchDoor, crawler: Crawler?, isGoalLit: Bool, isCheckpointLit: Bool) {
         switchDoorNode.render(switchDoor)
         goalLamp.fillColor = isGoalLit ? Self.amber : Self.ink
+        checkpointLamp?.fillColor = isCheckpointLit ? Self.amber : Self.ink
         crawlerNode.isHidden = crawler == nil
         if let crawler {
             crawlerNode.render(crawler)
@@ -85,19 +96,19 @@ final class LevelNode: SKNode {
         defeatBurst.play(at: point)
     }
 
-    /// Đèn đích bằng hình khối tạm, không cản đường.
-    private func buildGoalLamp(at base: CGPoint) {
-        let post = SKSpriteNode(color: Self.steel, size: CGSize(width: 3, height: Self.goalLampHeight))
-        post.position = CGPoint(x: base.x, y: base.y + Self.goalLampHeight / 2)
+    /// Cột đèn bằng hình khối tạm, không cản đường.
+    private func buildLamp(_ lamp: SKShapeNode, at base: CGPoint, height: CGFloat) {
+        let post = SKSpriteNode(color: Self.steel, size: CGSize(width: 3, height: height))
+        post.position = CGPoint(x: base.x, y: base.y + height / 2)
         post.zPosition = 0.25
         addChild(post)
 
-        goalLamp.position = CGPoint(x: base.x, y: base.y + Self.goalLampHeight)
-        goalLamp.fillColor = Self.ink
-        goalLamp.strokeColor = Self.amber
-        goalLamp.lineWidth = 1.5
-        goalLamp.zPosition = 0.35
-        addChild(goalLamp)
+        lamp.position = CGPoint(x: base.x, y: base.y + height)
+        lamp.fillColor = Self.ink
+        lamp.strokeColor = Self.amber
+        lamp.lineWidth = 1.5
+        lamp.zPosition = 0.35
+        addChild(lamp)
     }
 
     /// Kéo dài khối chạm mép trái, phải hoặc đáy phòng ra ngoài. Va chạm vẫn dùng khối gốc.

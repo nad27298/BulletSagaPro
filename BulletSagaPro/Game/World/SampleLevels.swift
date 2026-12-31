@@ -74,7 +74,9 @@ enum SampleLevels {
             patrol: 15...21,
             switchX: 30,
             doorX: 34,
-            gateX: 39
+            gateX: 39,
+            // Giữa quái và công tắc, để thử hồi sinh khi cửa còn đóng và đã mở.
+            checkpointX: 26
         ),
         // Cố ý sai: xuất hiện trong tường trái, để thử cổng có đích lỗi.
         makeRoom(
@@ -90,7 +92,10 @@ enum SampleLevels {
         makeStandardRoom(id: "sample-s04")
     ]
 
-    private static let secondRegionMaps = (1...6).map { makeStandardRoom(id: "sample-b-s0\($0)") }
+    private static let secondRegionMaps = (1...6).map {
+        // Sau cửa, để thử sang ải và hoàn thành khi đã có mốc.
+        makeStandardRoom(id: "sample-b-s0\($0)", checkpointX: 23)
+    }
 
     private static func makeLevels(_ maps: [LevelMap]) -> [LevelRegion.Level] {
         maps.enumerated().map { index, map in
@@ -98,7 +103,7 @@ enum SampleLevels {
         }
     }
 
-    private static func makeStandardRoom(id: String) -> LevelMap {
+    private static func makeStandardRoom(id: String, checkpointX: CGFloat? = nil) -> LevelMap {
         makeRoom(
             id: id,
             width: 32,
@@ -106,11 +111,13 @@ enum SampleLevels {
             patrol: 10...16,
             switchX: 18,
             doorX: 22,
-            gateX: 27
+            gateX: 27,
+            checkpointX: checkpointX
         )
     }
 
-    /// Phòng cao 14 ô, mọi thứ trên mặt đất, cổng kéo tới tường phải. Đơn vị là ô, trừ `spawn` và `platforms`.
+    /// Phòng cao 14 ô, mọi thứ trên mặt đất, cổng kéo tới tường phải.
+    /// Vùng mốc rộng 2 ô, hồi sinh ở giữa. Đơn vị là ô, trừ `spawn` và `platforms`.
     private static func makeRoom(
         id: String,
         width: CGFloat,
@@ -119,7 +126,8 @@ enum SampleLevels {
         patrol: ClosedRange<CGFloat>,
         switchX: CGFloat,
         doorX: CGFloat,
-        gateX: CGFloat
+        gateX: CGFloat,
+        checkpointX: CGFloat? = nil
     ) -> LevelMap {
         LevelMap(
             id: id,
@@ -151,7 +159,14 @@ enum SampleLevels {
                 id: "gate-exit",
                 rect: LevelMap.tileRect(x: gateX, y: 2, width: width - 1 - gateX, height: 12),
                 lampBase: LevelMap.tilePoint(x: gateX + 0.5, y: 2)
-            )
+            ),
+            checkpoint: checkpointX.map { x in
+                LevelMap.Checkpoint(
+                    id: "checkpoint-01",
+                    rect: LevelMap.tileRect(x: x, y: 2, width: 2, height: 12),
+                    respawnPoint: LevelMap.tilePoint(x: x + 1, y: 2)
+                )
+            }
         )
     }
 }

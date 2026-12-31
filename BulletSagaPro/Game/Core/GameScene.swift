@@ -24,13 +24,8 @@ final class GameScene: SKScene {
     private static let muzzleHeight: CGFloat = 13
     private static let tracerDuration: TimeInterval = 0.05
 
-    /// Việc ở cổng xử lý sau khi mô phỏng xong frame.
-    private enum GateEvent {
-        case reached
-        case travel
-    }
-
-    private var map: LevelMap
+    /// Trạng thái của lượt đang chơi, thay cả giá trị khi chơi lại hoặc đổi ải.
+    private(set) var levelRun: LevelRun
     /// Đích của cổng, `nil` khi đây là ải cuối hiện có.
     private var nextLevelID: String?
     /// Hình của ải hiện tại, thay cả node khi đổi ải.
@@ -41,18 +36,6 @@ final class GameScene: SKScene {
     // Nhóm thân, đầu và mắt để nhấp nháy mà không làm mờ chớp nòng.
     private let playerBodyNode = SKNode()
     private let playerHitFlash = HitFlash(size: PlayerBody.size)
-    private var playerBody: PlayerBody
-    private var playerHealth = PlayerHealth()
-    private lazy var cameraFollow = CameraFollow(position: playerBody.position)
-    /// `nil` khi đã bị loại.
-    private var crawler: Crawler?
-    private var gun = BasicGun()
-    private var switchDoor = SwitchDoor()
-    /// Đã chạm đất trong vùng cổng ở lượt này, giữ nguyên khi rời cổng.
-    private var hasReachedGate = false
-    private var gateEvent: GateEvent?
-    /// Lần sang ải gần nhất bị lỗi, bỏ khi rời vùng cổng.
-    private var hasTravelFailed = false
     // Tia và dấu trúng tạm, dựng một lần rồi dùng lại.
     private let tracerNode = SKSpriteNode(color: .white, size: CGSize(width: 1, height: 1))
     private let hitNode = SKSpriteNode(color: .orange, size: CGSize(width: 4, height: 4))
@@ -61,8 +44,6 @@ final class GameScene: SKScene {
     private var lastUpdateTime: TimeInterval?
     private(set) var frameDelta: TimeInterval = 0
     private var accumulatedTime: TimeInterval = 0
-    /// Số bước của lượt hiện tại, cũng là thời gian chơi. Về 0 khi chơi lại, đứng yên khi pause.
-    private var stepCount = 0
 
     private var input = GameInput()
     private let hud = GameHUD()
@@ -71,7 +52,7 @@ final class GameScene: SKScene {
     var onComplete: ((String) -> Void)?
     /// Gọi khi tới cổng của ải cuối hiện có, sau khi scene đã tự dừng. Tham số là số bước của lượt.
     var onFinish: ((Int) -> Void)?
-    /// Gọi một lần khi hết HP, sau khi scene đã tự dừng. Phòng giữ nguyên tới khi `restart()` hoặc `enter(_:)`.
+    /// Gọi một lần khi hết HP, sau khi scene đã tự dừng. Phòng giữ nguyên tới khi `respawn()`, `restart()` hoặc `enter(_:)`.
     var onDeplete: (() -> Void)?
     /// Gọi khi chạm Tương tác ở cổng. Trả về map đã kiểm tra của ải có ID này, `nil` thì ở lại ải cũ.
     var onTravel: ((String) -> LevelMap?)?
@@ -90,8 +71,8 @@ final class GameScene: SKScene {
             lastUpdateTime = nil
             frameDelta = 0
             accumulatedTime = 0
-            playerBody.clearBufferedJump()
-            gun.clearBufferedPress()
+            levelRun.playerBody.clearBufferedJump()
+            levelRun.gun.clearBufferedPress()
             clearInputAndEffects()
             updateInputDisplay()
             isPaused = !isRunning
@@ -102,13 +83,20 @@ final class GameScene: SKScene {
         map.id
     }
 
+    /// Lượt này đã chạm mốc hồi sinh.
+    var hasCheckpoint: Bool {
+        levelRun.activeCheckpoint != nil
+    }
+
+    private var map: LevelMap {
+        levelRun.map
+    }
+
     /// `map` phải là map đã kiểm tra từ `LevelCatalog`.
     init(map: LevelMap) {
-        self.map = map
+        levelRun = LevelRun(map: map)
         nextLevelID = LevelCatalog.nextLevelID(after: map.id)
         levelNode = LevelNode(map: map)
-        playerBody = PlayerBody(position: map.spawnPoint)
-        crawler = Self.makeCrawler(in: map)
         super.init(size: map.size)
     }
 
@@ -178,7 +166,7 @@ final class GameScene: SKScene {
         renderRoom()
         updateInputDisplay()
 
-        if playerHealth.isDepleted {
+        if levelRun.playerHealth.isDepleted {
             isRunning = false
             onDeplete?()
             return
@@ -187,25 +175,33 @@ final class GameScene: SKScene {
         handleGateEvent()
     }
 
-    /// Đưa ải hiện tại về đầu lượt. Phòng vẫn dừng tới khi `isRunning` được bật.
+    /// Đưa ải hiện tại về đầu lượt và bỏ mốc. Phòng vẫn dừng tới khi `isRunning` được bật.
     func restart() {
-        resetRoom()
+        levelRun = LevelRun(map: map)
+        clearPreviousRun()
         // Cập nhật node ngay, không chờ `update(_:)` kế tiếp mới bỏ hình của lượt cũ.
         renderRoom()
     }
 
+    /// Hồi sinh tại mốc của lượt này, chưa có mốc thì như `restart()`. Phòng vẫn dừng tới khi `isRunning` được bật.
+    func respawn() {
+        levelRun.respawn()
+        clearPreviousRun()
+        renderRoom()
+    }
+
     private func handleGateEvent() {
-        guard let event = gateEvent else {
+        guard let event = levelRun.gateEvent else {
             return
         }
 
-        gateEvent = nil
+        levelRun.gateEvent = nil
         switch event {
         case .reached:
             onComplete?(map.id)
             if nextLevelID == nil {
                 isRunning = false
-                onFinish?(stepCount)
+                onFinish?(levelRun.stepCount)
             }
         case .travel:
             travel()
@@ -215,7 +211,7 @@ final class GameScene: SKScene {
     /// Sang ải kế ngay trong frame này. Đích lỗi thì giữ nguyên ải cũ và lượt đang chơi.
     private func travel() {
         guard let nextLevelID, let nextMap = onTravel?(nextLevelID) else {
-            hasTravelFailed = true
+            levelRun.hasTravelFailed = true
             updateInputDisplay()
             return
         }
@@ -226,12 +222,12 @@ final class GameScene: SKScene {
     /// Thay ải trong cùng scene và đặt về đầu lượt, không đổi `isRunning`. `newMap` phải là map đã kiểm tra.
     func enter(_ newMap: LevelMap) {
         levelNode.removeFromParent()
-        map = newMap
+        levelRun = LevelRun(map: newMap)
         nextLevelID = LevelCatalog.nextLevelID(after: newMap.id)
         levelNode = LevelNode(map: newMap)
         addLevelNode()
 
-        resetRoom()
+        clearPreviousRun()
         // Frame kế chỉ đặt mốc để thời gian dựng ải không tính vào lượt mới.
         lastUpdateTime = nil
         accumulatedTime = 0
@@ -248,7 +244,12 @@ final class GameScene: SKScene {
     }
 
     private func renderLevel() {
-        levelNode.render(switchDoor: switchDoor, crawler: crawler, isGoalLit: hasReachedGate)
+        levelNode.render(
+            switchDoor: levelRun.switchDoor,
+            crawler: levelRun.crawler,
+            isGoalLit: levelRun.hasReachedGate,
+            isCheckpointLit: hasCheckpoint
+        )
     }
 
     private func advanceSimulation(by delta: TimeInterval) {
@@ -259,16 +260,16 @@ final class GameScene: SKScene {
         var stepsThisFrame = 0
         while accumulatedTime >= Self.fixedStep,
               stepsThisFrame < Self.maxStepsPerFrame,
-              !playerHealth.isDepleted,
-              gateEvent == nil {
+              !levelRun.playerHealth.isDepleted,
+              levelRun.gateEvent == nil {
             step()
             accumulatedTime -= Self.fixedStep
             stepsThisFrame += 1
         }
 
         // Bỏ các bước còn lại của frame. Hết HP được ưu tiên khi chạm cổng ở cùng bước.
-        if playerHealth.isDepleted {
-            gateEvent = nil
+        if levelRun.playerHealth.isDepleted {
+            levelRun.gateEvent = nil
             // Khung dừng không kẹt ở hình chớp trắng.
             playerHitFlash.stop()
             accumulatedTime = 0
@@ -281,18 +282,8 @@ final class GameScene: SKScene {
         }
     }
 
-    /// Đưa phòng về trạng thái lúc mở app. Ngón đang giữ phải chạm lại.
-    private func resetRoom() {
-        playerBody = PlayerBody(position: map.spawnPoint)
-        playerHealth = PlayerHealth()
-        crawler = Self.makeCrawler(in: map)
-        gun = BasicGun()
-        cameraFollow = CameraFollow(position: map.spawnPoint)
-        stepCount = 0
-        hasReachedGate = false
-        gateEvent = nil
-        hasTravelFailed = false
-        switchDoor = SwitchDoor()
+    /// Xóa thao tác và hiệu ứng của lượt cũ. Ngón đang giữ phải chạm lại.
+    private func clearPreviousRun() {
         clearInputAndEffects()
         // Chỉ reset mới xóa, pause giữ nguyên hiệu ứng trúng đòn.
         playerHitFlash.stop()
@@ -305,80 +296,67 @@ final class GameScene: SKScene {
         muzzleFlash.stop()
     }
 
-    private static func makeCrawler(in map: LevelMap) -> Crawler {
-        Crawler(
-            patrolMinX: map.crawler.patrolMinX,
-            patrolMaxX: map.crawler.patrolMaxX,
-            floorY: map.groundY
-        )
-    }
-
-    /// Vật cản hiện tại cho người, quái và đạn.
-    private var activeSolids: [CGRect] {
-        switchDoor.isOpen ? map.solids : map.solids + [map.door.rect]
-    }
-
     /// Đã tới cổng, còn ải kế và đang đứng trong vùng cổng.
     private var canTravel: Bool {
-        hasReachedGate && nextLevelID != nil && playerBody.frame.overlaps(map.gate.rect)
+        levelRun.hasReachedGate && nextLevelID != nil && levelRun.isInGate
     }
 
     private func step() {
-        stepCount += 1
-        playerHealth.step()
+        levelRun.stepCount += 1
+        levelRun.playerHealth.step()
         let command = input.consumeStep()
-        playerBody.step(
+        // Lấy trước, vì đọc `levelRun` trong lúc đang sửa quái của nó là truy cập chồng nhau.
+        let solids = levelRun.activeSolids
+        levelRun.playerBody.step(
             direction: command.direction,
             jumpPressed: command.jumpPressed,
-            solids: activeSolids,
+            solids: solids,
             deltaTime: CGFloat(Self.fixedStep)
         )
         // Trước khi bắn để súng luôn thấy vị trí mới nhất của quái.
-        crawler?.step(
-            playerFrame: playerBody.frame,
-            solids: activeSolids,
+        let playerFrame = levelRun.playerBody.frame
+        levelRun.crawler?.step(
+            playerFrame: playerFrame,
+            solids: solids,
             deltaTime: CGFloat(Self.fixedStep)
         )
         // Tăng tuổi trước khi bắn để phát mới bắt đầu ở tuổi 0.
         muzzleFlash.step()
         playerHitFlash.step()
         levelNode.stepEffects()
-        switchDoor.step()
-        if gun.step(isFiring: command.isFiring, firePressed: command.firePressed) {
+        levelRun.switchDoor.step()
+        if levelRun.gun.step(isFiring: command.isFiring, firePressed: command.firePressed) {
             fire()
         }
         // Sau khi bắn để quái bị hạ ở bước này không kịp gây hại.
-        if let crawler, crawler.isHarmful, crawler.frame.overlaps(playerBody.frame) {
-            if playerHealth.takeHit() {
+        if let crawler = levelRun.crawler, crawler.isHarmful, crawler.frame.overlaps(levelRun.playerBody.frame) {
+            if levelRun.playerHealth.takeHit() {
                 playerHitFlash.play()
             }
         }
-        cameraFollow.step(
-            position: playerBody.position,
-            isGrounded: playerBody.isGrounded,
+        levelRun.cameraFollow.step(
+            position: levelRun.playerBody.position,
+            isGrounded: levelRun.playerBody.isGrounded,
             deltaTime: CGFloat(Self.fixedStep)
         )
-        // Chờ chạm đất để lượt không kết thúc khi người đang lơ lửng.
-        if !hasReachedGate, playerBody.isGrounded, playerBody.frame.overlaps(map.gate.rect) {
-            hasReachedGate = true
-            gateEvent = .reached
-        } else if command.interactPressed, canTravel {
-            gateEvent = .travel
+        levelRun.updateObjectives()
+        if levelRun.gateEvent == nil, command.interactPressed, canTravel {
+            levelRun.gateEvent = .travel
         }
     }
 
     private func fire() {
         // Công tắc đứng đầu nên chỉ số 0 là công tắc, còn lại là quái.
-        let targets = [map.exitSwitch.rect] + [crawler?.frame].compactMap { $0 }
+        let targets = [map.exitSwitch.rect] + [levelRun.crawler?.frame].compactMap { $0 }
         let shot = BasicGun.shoot(
-            from: playerBody.position,
-            facing: playerBody.facing,
-            solids: activeSolids,
+            from: levelRun.playerBody.position,
+            facing: levelRun.playerBody.facing,
+            solids: levelRun.activeSolids,
             targets: targets
         )
         if case .target(let index) = shot.hit {
             if index == 0 {
-                switchDoor.activate()
+                levelRun.switchDoor.activate()
             } else {
                 hitCrawler()
             }
@@ -389,11 +367,11 @@ final class GameScene: SKScene {
 
     private func hitCrawler() {
         levelNode.playCrawlerHit()
-        guard let frame = crawler?.frame, crawler?.takeDamage(BasicGun.damage) == true else {
+        guard let frame = levelRun.crawler?.frame, levelRun.crawler?.takeDamage(BasicGun.damage) == true else {
             return
         }
 
-        crawler = nil
+        levelRun.crawler = nil
         levelNode.playCrawlerDefeat(at: CGPoint(x: frame.midX, y: frame.midY))
     }
 
@@ -429,9 +407,9 @@ final class GameScene: SKScene {
     }
 
     private func updatePlayerNode() {
-        playerNode.position = playerBody.position
-        playerNode.xScale = CGFloat(playerBody.facing)
-        playerBodyNode.alpha = playerHealth.isBlinkDimmed ? 0.35 : 1
+        playerNode.position = levelRun.playerBody.position
+        playerNode.xScale = CGFloat(levelRun.playerBody.facing)
+        playerBodyNode.alpha = levelRun.playerHealth.isBlinkDimmed ? 0.35 : 1
     }
 
     private func updateCamera() {
@@ -445,13 +423,13 @@ final class GameScene: SKScene {
         let clearance = max(Self.minFeetClearance, Self.minFeetClearancePoints * scale)
         roomCamera.position = CGPoint(
             x: Self.cameraCenter(
-                cameraFollow.focus.x,
+                levelRun.cameraFollow.focus.x,
                 visible: size.width * scale,
                 from: -Self.wallOverscan(safeInset: safeAreaInsets.left * scale),
                 to: map.size.width + Self.wallOverscan(safeInset: safeAreaInsets.right * scale)
             ),
             y: Self.cameraCenter(
-                cameraFollow.focus.y + Self.visibleHeight / 2 - clearance,
+                levelRun.cameraFollow.focus.y + Self.visibleHeight / 2 - clearance,
                 visible: Self.visibleHeight,
                 from: map.groundY - clearance,
                 to: map.size.height
@@ -492,13 +470,13 @@ final class GameScene: SKScene {
         hud.isHidden = !isRunning
         input.isInteractEnabled = canTravel
         if !canTravel {
-            hasTravelFailed = false
+            levelRun.hasTravelFailed = false
         }
         hud.render(
             input: input,
-            health: playerHealth.current,
-            stepCount: stepCount,
-            showsTravelError: hasTravelFailed
+            health: levelRun.playerHealth.current,
+            stepCount: levelRun.stepCount,
+            showsTravelError: levelRun.hasTravelFailed
         )
     }
 

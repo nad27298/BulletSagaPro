@@ -1,0 +1,290 @@
+//
+//  LevelRunTests.swift
+//  BulletSagaProTests
+//
+//  Created by DaoNA3 on 31/12/2026.
+//
+
+import CoreGraphics
+import Foundation
+import Testing
+@testable import BulletSagaPro
+
+struct LevelRunTests {
+    @Test("Chạm mốc khi đang nhảy vẫn kích hoạt")
+    func activatesInMidair() {
+        var run = LevelRun(map: makeRunMap())
+        run.updateObjectives()
+        #expect(run.activeCheckpoint == nil)
+
+        run.playerBody = PlayerBody(position: LevelMap.tilePoint(x: 14, y: 6))
+        run.updateObjectives()
+        #expect(!run.playerBody.isGrounded)
+        #expect(run.activeCheckpoint?.id == "checkpoint")
+
+        // Rời vùng thì vẫn giữ mốc.
+        run.playerBody = PlayerBody(position: run.map.spawnPoint)
+        run.updateObjectives()
+        #expect(run.activeCheckpoint?.id == "checkpoint")
+    }
+
+    @Test("Hồi sinh giữ công tắc, cổng và thời gian, còn lại như lúc vào ải")
+    func respawnKeepsOnlyProgress() {
+        var run = LevelRun(map: makeRunMap())
+        run.playerBody = PlayerBody(position: LevelMap.tilePoint(x: 14, y: 2))
+        run.updateObjectives()
+        reachGate(&run)
+        #expect(run.hasReachedGate)
+
+        openDoor(&run)
+        run.stepCount = 500
+        run.crawler = nil
+        run.gateEvent = .travel
+        run.hasTravelFailed = true
+        _ = run.gun.step(isFiring: true, firePressed: false)
+        deplete(&run)
+        run.respawn()
+
+        #expect(run.activeCheckpoint?.id == "checkpoint")
+        #expect(run.switchDoor.isOpen)
+        #expect(run.hasReachedGate)
+        #expect(run.stepCount == 500)
+
+        #expect(run.playerBody.position == LevelMap.tilePoint(x: 15, y: 2))
+        #expect(run.cameraFollow.focus == CameraFollow(position: LevelMap.tilePoint(x: 15, y: 2)).focus)
+        #expect(run.playerHealth.current == PlayerHealth.maximum)
+        #expect(!run.playerHealth.isInvulnerable)
+        #expect(run.crawler?.health == 3)
+        #expect(run.gateEvent == nil)
+        #expect(!run.hasTravelFailed)
+        // Súng mới thì bắn được ngay.
+        let canFire = run.gun.step(isFiring: true, firePressed: false)
+        #expect(canFire)
+    }
+
+    @Test("Chưa có mốc thì hồi sinh là lượt mới từ đầu ải")
+    func respawnWithoutCheckpointStartsOver() {
+        var run = LevelRun(map: makeRunMap())
+        openDoor(&run)
+        run.stepCount = 500
+        deplete(&run)
+        run.respawn()
+
+        #expect(run.playerBody.position == run.map.spawnPoint)
+        #expect(!run.switchDoor.isActivated)
+        #expect(run.stepCount == 0)
+        #expect(run.playerHealth.current == PlayerHealth.maximum)
+    }
+
+    @Test("Hết HP cùng bước chạm mốc thì không tính mốc")
+    func depletedDoesNotActivateCheckpoint() {
+        var run = LevelRun(map: makeRunMap())
+        run.playerBody = PlayerBody(position: LevelMap.tilePoint(x: 14, y: 2))
+        deplete(&run)
+        run.updateObjectives()
+        #expect(run.activeCheckpoint == nil)
+    }
+
+    @Test("Hết HP cùng bước chạm cổng thì không tính, hồi sinh rồi tới cổng vẫn được ghi")
+    func depletedAtGateCanReachItAgain() {
+        var run = LevelRun(map: makeRunMap())
+        run.playerBody = PlayerBody(position: LevelMap.tilePoint(x: 14, y: 2))
+        run.updateObjectives()
+
+        deplete(&run)
+        reachGate(&run)
+        #expect(!run.hasReachedGate)
+        #expect(run.gateEvent == nil)
+
+        run.respawn()
+        reachGate(&run)
+        #expect(run.hasReachedGate)
+        #expect(run.gateEvent == .reached)
+
+        // Chỉ báo một lần mỗi lượt.
+        run.gateEvent = nil
+        run.updateObjectives()
+        #expect(run.gateEvent == nil)
+    }
+
+    /// Đứng trên đất trong vùng cổng rồi xét mục tiêu.
+    private func reachGate(_ run: inout LevelRun) {
+        run.playerBody = PlayerBody(position: LevelMap.tilePoint(x: 28, y: 2))
+        run.playerBody.step(direction: 0, jumpPressed: false, solids: run.activeSolids, deltaTime: 1.0 / 60)
+        #expect(run.playerBody.isGrounded)
+        run.updateObjectives()
+    }
+
+    private func openDoor(_ run: inout LevelRun) {
+        run.switchDoor.activate()
+        for _ in 0..<60 {
+            run.switchDoor.step()
+        }
+        #expect(run.switchDoor.isOpen)
+    }
+
+    private func deplete(_ run: inout LevelRun) {
+        for _ in 0..<1000 where !run.playerHealth.isDepleted {
+            run.playerHealth.step()
+            _ = run.playerHealth.takeHit()
+        }
+        #expect(run.playerHealth.isDepleted)
+    }
+}
+
+/// Gọi thẳng `update(_:)` với thời gian giả, không cần SKView.
+struct GameSceneTests {
+    @Test("Hết HP thì tự dừng và báo một lần, hồi sinh về mốc")
+    func depletesOnceThenRespawns() {
+        // Đứng yên trong vùng mốc và vùng tuần tra để quái tự hạ.
+        let scene = GameScene(map: makeRunMap(spawnX: 14, patrol: 10...18))
+        var depleteCount = 0
+        scene.onDeplete = {
+            depleteCount += 1
+        }
+
+        var time = runUntilStopped(scene)
+        #expect(depleteCount == 1)
+        #expect(scene.levelRun.playerHealth.isDepleted)
+        #expect(scene.hasCheckpoint)
+
+        for _ in 0..<10 {
+            time += GameScene.fixedStep
+            scene.update(time)
+        }
+        #expect(depleteCount == 1)
+
+        let steps = scene.levelRun.stepCount
+        scene.respawn()
+        #expect(!scene.isRunning)
+        #expect(scene.levelRun.playerBody.position == LevelMap.tilePoint(x: 15, y: 2))
+        #expect(scene.levelRun.playerHealth.current == PlayerHealth.maximum)
+        #expect(scene.levelRun.stepCount == steps)
+
+        // Vẫn hết HP và báo được ở lần sau.
+        runUntilStopped(scene)
+        #expect(depleteCount == 2)
+    }
+
+    @Test("Chơi lại và đổi ải đều xóa mốc")
+    func restartAndEnterDropCheckpoint() {
+        let map = makeRunMap(spawnX: 14)
+        let scene = GameScene(map: map)
+        activateCheckpoint(in: scene)
+        scene.restart()
+        #expect(!scene.hasCheckpoint)
+        #expect(scene.levelRun.playerBody.position == map.spawnPoint)
+        #expect(scene.levelRun.stepCount == 0)
+
+        activateCheckpoint(in: scene)
+        let otherMap = makeRunMap(id: "other", spawnX: 4)
+        scene.enter(otherMap)
+        #expect(!scene.hasCheckpoint)
+        #expect(scene.levelID == "other")
+        #expect(scene.levelRun.playerBody.position == otherMap.spawnPoint)
+    }
+
+    @Test("Tạm dừng rồi tiếp tục giữ mốc và vị trí")
+    func pauseKeepsCheckpoint() {
+        let scene = GameScene(map: makeRunMap(spawnX: 14))
+        activateCheckpoint(in: scene)
+        let position = scene.levelRun.playerBody.position
+        scene.isRunning = true
+        #expect(scene.hasCheckpoint)
+        #expect(scene.levelRun.playerBody.position == position)
+    }
+
+    @Test("Tới cổng của ải cuối thì báo hoàn thành rồi kết thúc, mỗi việc một lần")
+    func finishesOnce() {
+        let scene = GameScene(map: makeRunMap(spawnX: 28))
+        var events: [String] = []
+        scene.onComplete = { events.append("complete \($0)") }
+        scene.onFinish = { _ in events.append("finish") }
+
+        var time = runUntilStopped(scene)
+        for _ in 0..<10 {
+            time += GameScene.fixedStep
+            scene.update(time)
+        }
+        #expect(events == ["complete test", "finish"])
+    }
+
+    @Test("Frame đầu chỉ đặt mốc thời gian, giật dài chạy tối đa 4 bước")
+    func longFrameIsCapped() {
+        let scene = GameScene(map: makeRunMap())
+        scene.isRunning = true
+        scene.update(100)
+        #expect(scene.levelRun.stepCount == 0)
+        scene.update(101)
+        #expect(scene.levelRun.stepCount == 4)
+        scene.update(101 + GameScene.fixedStep)
+        #expect(scene.levelRun.stepCount <= 6)
+    }
+
+    /// Trả về thời điểm của frame cuối.
+    @discardableResult
+    private func runUntilStopped(_ scene: GameScene) -> TimeInterval {
+        var time: TimeInterval = 100
+        scene.isRunning = true
+        for _ in 0..<6000 where scene.isRunning {
+            scene.update(time)
+            time += GameScene.fixedStep
+        }
+        #expect(!scene.isRunning)
+        return time
+    }
+
+    /// Dùng với map xuất hiện ngay trong vùng mốc, xong thì scene đang dừng.
+    private func activateCheckpoint(in scene: GameScene) {
+        scene.isRunning = true
+        scene.update(100)
+        scene.update(100 + GameScene.fixedStep)
+        scene.isRunning = false
+        #expect(scene.hasCheckpoint)
+    }
+}
+
+/// Phòng 32 × 14 ô phẳng, vùng mốc x = 13…17, hồi sinh x = 15, cổng x = 27…31. Đơn vị là ô.
+/// Không qua `validate()` để đặt được điểm xuất hiện ngay trong vùng cần thử.
+private func makeRunMap(
+    id: String = "test",
+    spawnX: CGFloat = 3,
+    patrol: ClosedRange<CGFloat> = 20...23
+) -> LevelMap {
+    LevelMap(
+        id: id,
+        size: CGSize(width: 32 * LevelMap.tileSize, height: 14 * LevelMap.tileSize),
+        groundY: 2 * LevelMap.tileSize,
+        spawnPoint: LevelMap.tilePoint(x: spawnX, y: 2),
+        solids: [
+            LevelMap.tileRect(x: 0, y: 0, width: 32, height: 2),
+            LevelMap.tileRect(x: 0, y: 2, width: 1, height: 12),
+            LevelMap.tileRect(x: 31, y: 2, width: 1, height: 12)
+        ],
+        exitSwitch: LevelMap.ExitSwitch(
+            id: "switch",
+            rect: LevelMap.tileRect(x: 24, y: 2.5, width: 1, height: 1),
+            opensDoorID: "door"
+        ),
+        door: LevelMap.Door(
+            id: "door",
+            rect: LevelMap.tileRect(x: 25, y: 2, width: 1, height: 12),
+            signPoint: LevelMap.tilePoint(x: 12, y: 8)
+        ),
+        crawler: LevelMap.CrawlerSpawn(
+            id: "crawler",
+            patrolMinX: patrol.lowerBound * LevelMap.tileSize,
+            patrolMaxX: patrol.upperBound * LevelMap.tileSize
+        ),
+        gate: LevelMap.Gate(
+            id: "gate",
+            rect: LevelMap.tileRect(x: 27, y: 2, width: 4, height: 12),
+            lampBase: LevelMap.tilePoint(x: 27.5, y: 2)
+        ),
+        checkpoint: LevelMap.Checkpoint(
+            id: "checkpoint",
+            rect: LevelMap.tileRect(x: 13, y: 2, width: 4, height: 12),
+            respawnPoint: LevelMap.tilePoint(x: 15, y: 2)
+        )
+    )
+}

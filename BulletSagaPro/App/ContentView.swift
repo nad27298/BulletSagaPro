@@ -127,6 +127,7 @@ struct ContentView: View {
     @ViewBuilder
     private func menu(scene: GameScene, layout: MenuLayout, canPlay: Bool) -> some View {
         let levelLabel = LevelCatalog.label(for: scene.levelID)
+        let hasCheckpoint = scene.hasCheckpoint
 
         if let panel {
             switch panel {
@@ -137,9 +138,9 @@ struct ContentView: View {
             case .leave:
                 MenuColumn(
                     layout: layout,
-                    eyebrow: levelLabel,
+                    eyebrow: hasCheckpoint ? "\(levelLabel) · Mốc giữa ải" : levelLabel,
                     title: "Rời lượt?",
-                    message: "Lần sau bạn sẽ chơi từ đầu ải.",
+                    message: hasCheckpoint ? "Bạn sẽ mất mốc của lượt này." : "Lần sau bạn sẽ chơi từ đầu ải.",
                     actions: [
                         MenuAction(title: "Ở lại", kind: .primary) { show(nil) },
                         MenuAction(title: "Rời lượt", kind: .warning) { returnToMap() }
@@ -150,7 +151,7 @@ struct ContentView: View {
                     layout: layout,
                     eyebrow: levelLabel,
                     title: "Thử lại?",
-                    message: "Bạn sẽ chơi lại từ đầu ải.",
+                    message: hasCheckpoint ? "Bạn sẽ trở lại mốc giữa ải." : "Bạn sẽ chơi lại từ đầu ải.",
                     actions: [
                         MenuAction(title: "Ở lại", kind: .primary) { show(nil) },
                         MenuAction(title: "Thử lại", kind: .warning) { retry(canPlay: canPlay) }
@@ -204,8 +205,14 @@ struct ContentView: View {
                     layout: layout,
                     eyebrow: levelLabel,
                     title: "Hết HP",
+                    message: hasCheckpoint ? "Đã đến mốc giữa ải." : nil,
                     actions: [
-                        MenuAction(title: "Thử lại từ đầu ải", kind: .primary) { retry(canPlay: canPlay) },
+                        MenuAction(
+                            title: hasCheckpoint ? "Hồi sinh tại mốc" : "Thử lại từ đầu ải",
+                            kind: .primary
+                        ) {
+                            retry(canPlay: canPlay)
+                        },
                         MenuAction(title: "Về bản đồ") { show(.leave) }
                     ]
                 )
@@ -377,7 +384,7 @@ struct ContentView: View {
         runFadingMenu(gameScene)
     }
 
-    /// Bỏ lượt hiện tại, giữ tiến trình.
+    /// Bỏ lượt hiện tại cùng mốc, giữ tiến trình.
     private func returnToMap() {
         guard let gameScene else {
             return
@@ -393,6 +400,7 @@ struct ContentView: View {
         }
     }
 
+    /// Lượt còn dở thì về mốc nếu có, lượt đã hoàn thành thì luôn về đầu ải.
     private func retry(canPlay: Bool) {
         guard canPlay, let gameScene else {
             return
@@ -401,7 +409,10 @@ struct ContentView: View {
         switch sessionState {
         case .home, .playing:
             return
-        case .paused, .outOfHealth, .finished:
+        case .paused, .outOfHealth:
+            gameScene.respawn()
+            runFadingMenu(gameScene)
+        case .finished:
             gameScene.restart()
             runFadingMenu(gameScene)
         }
