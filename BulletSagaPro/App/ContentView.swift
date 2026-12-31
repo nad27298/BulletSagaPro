@@ -33,6 +33,7 @@ struct ContentView: View {
     }
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.displayScale) private var displayScale
     @State private var gameScene: GameScene?
     /// Khác `nil` khi map không dựng được, lúc đó không có scene.
     @State private var loadErrorMessage: String?
@@ -119,6 +120,9 @@ struct ContentView: View {
                 }
                 .onChange(of: hudInsets) { _, insets in
                     gameScene?.safeAreaInsets = uiEdgeInsets(insets)
+                }
+                .onChange(of: displayScale) { _, scale in
+                    gameScene?.displayScale = scale
                 }
             }
             .ignoresSafeArea()
@@ -393,6 +397,7 @@ struct ContentView: View {
 
         if gameScene == nil {
             scene.safeAreaInsets = uiEdgeInsets(safeAreaInsets)
+            scene.displayScale = displayScale
             // Chỉ giữ binding của trạng thái, không giữ State chứa scene để tránh vòng tham chiếu.
             scene.onComplete = { [store, weak scene] levelID in
                 guard let scene else {

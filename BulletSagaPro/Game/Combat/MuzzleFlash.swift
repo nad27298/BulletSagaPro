@@ -7,16 +7,12 @@
 
 import SpriteKit
 
-/// Chớp nòng ba hình khối tạm, đếm tuổi theo bước mô phỏng. Gốc node đặt tại nòng, chớp mọc theo trục x dương.
+/// Chớp nòng ba hình, đếm tuổi theo bước mô phỏng. Gốc node đặt tại nòng, chớp mọc theo trục x dương.
 final class MuzzleFlash: SKNode {
     /// Hình hiện ở từng tuổi, theo nhịp 1, 2, 1.
     private static let frameByAge = [0, 1, 1, 2]
 
-    private let frames = [
-        MuzzleFlash.makeFrame(red: 255, green: 182, blue: 66, size: CGSize(width: 19, height: 9), x: 0),
-        MuzzleFlash.makeFrame(red: 255, green: 243, blue: 207, size: CGSize(width: 12, height: 6), x: 0),
-        MuzzleFlash.makeFrame(red: 196, green: 100, blue: 24, size: CGSize(width: 4, height: 4), x: 10)
-    ]
+    private let frames = ["muzzle_00", "muzzle_01", "muzzle_02"].map { MuzzleFlash.makeFrame($0) }
     private var age: Int?
     // Phát mới luôn hiện hình đầu một lần, kể cả khi một frame chạy nhiều bước.
     private var isNew = false
@@ -71,11 +67,10 @@ final class MuzzleFlash: SKNode {
         }
     }
 
-    private static func makeFrame(red: CGFloat, green: CGFloat, blue: CGFloat, size: CGSize, x: CGFloat) -> SKSpriteNode {
-        let color = SKColor(red: red / 255, green: green / 255, blue: blue / 255, alpha: 1)
-        let frame = SKSpriteNode(color: color, size: size)
-        frame.anchorPoint = CGPoint(x: 0, y: 0.5)
-        frame.position = CGPoint(x: x, y: 0)
+    private static func makeFrame(_ name: String) -> SKSpriteNode {
+        let frame = SKSpriteNode(pixelArt: .pixelArt(name))
+        // Nòng nằm ở (0, 11) trên khung 40 × 24 px, gốc trên trái.
+        frame.anchorPoint = CGPoint(x: 0, y: 13.0 / 24)
         return frame
     }
 }

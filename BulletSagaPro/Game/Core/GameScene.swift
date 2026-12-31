@@ -9,8 +9,6 @@ import SpriteKit
 
 final class GameScene: SKScene {
     private static let tileSize = LevelMap.tileSize
-    /// Số ô camera thấy theo chiều dọc, chiều ngang theo tỉ lệ khung.
-    private static let visibleHeight = 12 * tileSize
     /// Khoảng từ chân tới đáy khung để nút và ngón tay không che chân: ít nhất 2 ô và 124 pt.
     private static let minFeetClearance = 2 * tileSize
     private static let minFeetClearancePoints: CGFloat = 124
@@ -18,10 +16,6 @@ final class GameScene: SKScene {
     static let fixedStep: TimeInterval = 1.0 / 60
     private static let maxStepsPerFrame = 4
     private static let snapTolerance: TimeInterval = 0.001
-    /// Khoảng cách ngang từ tâm thân tới nòng, dùng tạm khi chưa có hình súng.
-    private static let muzzleDistance: CGFloat = 13
-    /// Độ cao nòng trên chân, chỉ dùng cho hình.
-    private static let muzzleHeight: CGFloat = 13
     private static let tracerDuration: TimeInterval = 0.05
 
     /// Trạng thái của lượt đang chơi, thay cả giá trị khi chơi lại hoặc đổi ải.
@@ -36,15 +30,11 @@ final class GameScene: SKScene {
     private let transitionCover = SKSpriteNode(color: .black, size: .zero)
     private let world = SKNode()
     private let roomCamera = SKCameraNode()
-    private let playerNode = SKNode()
-    // Nhóm thân, đầu và mắt để nhấp nháy mà không làm mờ chớp nòng.
-    private let playerBodyNode = SKNode()
-    private let playerHitFlash = HitFlash(size: PlayerBody.size)
+    private let playerNode = PlayerNode()
     // Tia và dấu trúng tạm, dựng một lần rồi dùng lại.
     private let tracerNode = SKSpriteNode(color: .white, size: CGSize(width: 1, height: 1))
     private let hitNode = SKSpriteNode(color: .orange, size: CGSize(width: 4, height: 4))
     private var tracerRemaining: TimeInterval = 0
-    private let muzzleFlash = MuzzleFlash()
     private var lastUpdateTime: TimeInterval?
     private(set) var frameDelta: TimeInterval = 0
     private var accumulatedTime: TimeInterval = 0
@@ -74,6 +64,13 @@ final class GameScene: SKScene {
         didSet {
             updateCamera()
             updateControls()
+        }
+    }
+
+    /// Số pixel màn hình trên một pt, để căn hình theo pixel.
+    var displayScale: CGFloat = 1 {
+        didSet {
+            updateCamera()
         }
     }
 
@@ -313,7 +310,7 @@ final class GameScene: SKScene {
         addLevelNode()
 
         // Không xóa input: `enter` đã bỏ ngón của ải cũ, ngón đặt xuống lúc mờ ra dùng cho ải mới.
-        playerHitFlash.stop()
+        playerNode.hitFlash.stop()
         // Frame kế chỉ đặt mốc để thời gian dựng ải không tính vào lượt mới.
         lastUpdateTime = nil
         accumulatedTime = 0
@@ -324,8 +321,8 @@ final class GameScene: SKScene {
     private func renderRoom() {
         updatePlayerNode()
         renderLevel()
-        muzzleFlash.render()
-        playerHitFlash.render()
+        playerNode.muzzleFlash.render()
+        playerNode.hitFlash.render()
         updateCamera()
     }
 
@@ -357,7 +354,7 @@ final class GameScene: SKScene {
         if levelRun.playerHealth.isDepleted {
             levelRun.gateEvent = nil
             // Khung dừng không kẹt ở hình chớp trắng.
-            playerHitFlash.stop()
+            playerNode.hitFlash.stop()
             accumulatedTime = 0
             return
         }
@@ -372,14 +369,14 @@ final class GameScene: SKScene {
     private func clearPreviousRun() {
         clearInputAndEffects()
         // Chỉ reset mới xóa, pause giữ nguyên hiệu ứng trúng đòn.
-        playerHitFlash.stop()
+        playerNode.hitFlash.stop()
         levelNode.stopEffects()
     }
 
     private func clearInputAndEffects() {
         input.reset()
         hideTracer()
-        muzzleFlash.stop()
+        playerNode.muzzleFlash.stop()
     }
 
     /// Đã tới cổng, còn ải kế, đang đứng trong vùng cổng và chưa bắt đầu sang ải.
@@ -407,8 +404,8 @@ final class GameScene: SKScene {
             deltaTime: CGFloat(Self.fixedStep)
         )
         // Tăng tuổi trước khi bắn để phát mới bắt đầu ở tuổi 0.
-        muzzleFlash.step()
-        playerHitFlash.step()
+        playerNode.muzzleFlash.step()
+        playerNode.hitFlash.step()
         levelNode.stepEffects()
         if levelRun.stepSwitchDoor() {
             frameSounds.insert(.doorOpen)
@@ -419,7 +416,7 @@ final class GameScene: SKScene {
         // Sau khi bắn để quái bị hạ ở bước này không kịp gây hại.
         if let crawler = levelRun.crawler, crawler.isHarmful, crawler.frame.overlaps(levelRun.playerBody.frame) {
             if levelRun.playerHealth.takeHit() {
-                playerHitFlash.play()
+                playerNode.hitFlash.play()
                 frameSounds.insert(.playerHit)
             }
         }
@@ -453,7 +450,7 @@ final class GameScene: SKScene {
             }
         }
         showTracer(for: shot)
-        muzzleFlash.play()
+        playerNode.muzzleFlash.play()
         frameSounds.insert(.shoot)
     }
 
@@ -470,11 +467,11 @@ final class GameScene: SKScene {
 
     private func showTracer(for shot: Shot) {
         // Điểm trúng không xa hơn nòng thì bỏ tia để không vẽ ngược, chỉ còn dấu trúng.
-        let length = shot.distance - Self.muzzleDistance
+        let length = shot.distance - PlayerNode.muzzleOffset.x
         tracerNode.isHidden = length <= 0
         if length > 0 {
             tracerNode.size.width = length
-            tracerNode.position = shot.point(at: Self.muzzleDistance + length / 2)
+            tracerNode.position = shot.point(at: PlayerNode.muzzleOffset.x + length / 2)
         }
 
         hitNode.isHidden = shot.hit == .nothing
@@ -499,10 +496,12 @@ final class GameScene: SKScene {
         hitNode.isHidden = true
     }
 
+    /// Vị trí do `updateCamera()` đặt vì phải căn theo pixel màn hình.
     private func updatePlayerNode() {
-        playerNode.position = levelRun.playerBody.position
-        playerNode.xScale = CGFloat(levelRun.playerBody.facing)
-        playerBodyNode.alpha = levelRun.playerHealth.isBlinkDimmed ? 0.35 : 1
+        playerNode.render(
+            facing: levelRun.playerBody.facing,
+            isDimmed: levelRun.playerHealth.isBlinkDimmed
+        )
     }
 
     private func updateCamera() {
@@ -511,10 +510,12 @@ final class GameScene: SKScene {
         }
 
         // Giới hạn tại đây để đổi kích thước lúc đang dừng vẫn không lộ ra ngoài phòng.
-        let scale = Self.visibleHeight / size.height
+        let grid = PixelGrid(viewHeight: size.height, displayScale: displayScale)
+        let visibleHeight = grid.visibleHeight
+        let scale = visibleHeight / size.height
         roomCamera.setScale(scale)
         let clearance = max(Self.minFeetClearance, Self.minFeetClearancePoints * scale)
-        roomCamera.position = CGPoint(
+        let center = CGPoint(
             x: Self.cameraCenter(
                 levelRun.cameraFollow.focus.x,
                 visible: size.width * scale,
@@ -522,12 +523,18 @@ final class GameScene: SKScene {
                 to: map.size.width + Self.wallOverscan(safeInset: safeAreaInsets.right * scale)
             ),
             y: Self.cameraCenter(
-                levelRun.cameraFollow.focus.y + Self.visibleHeight / 2 - clearance,
-                visible: Self.visibleHeight,
+                levelRun.cameraFollow.focus.y + visibleHeight / 2 - clearance,
+                visible: visibleHeight,
                 from: map.groundY - clearance,
                 to: map.size.height
             )
         )
+        roomCamera.position = grid.snappedCenter(
+            center,
+            visibleSize: CGSize(width: size.width * scale, height: visibleHeight)
+        )
+        // Ở đây để đổi kích thước lúc đang dừng thì người vẫn khớp lưới mới.
+        playerNode.position = grid.snapped(levelRun.playerBody.position)
     }
 
     /// Phần lùi qua mép phòng để mặt trong của tường nằm trong vùng an toàn, Dynamic Island không che người.
@@ -585,12 +592,15 @@ final class GameScene: SKScene {
     }
 
     private func buildRoom() {
-        backgroundColor = SKColor(red: 0.08, green: 0.11, blue: 0.15, alpha: 1)
+        // Màu tạm tới khi có tranh nền, đủ sáng để thấy chân và viền tối của người.
+        backgroundColor = SKColor(red: 24 / 255, green: 58 / 255, blue: 70 / 255, alpha: 1)
         addChild(world)
 
         addLevelNode()
         renderLevel()
-        buildPlayer()
+        playerNode.zPosition = 1
+        world.addChild(playerNode)
+        updatePlayerNode()
 
         for node in [tracerNode, hitNode] {
             node.zPosition = 2
@@ -602,44 +612,5 @@ final class GameScene: SKScene {
     /// Luôn là con đầu tiên để người và tia bắn cùng lớp vẽ đè lên.
     private func addLevelNode() {
         world.insertChild(levelNode, at: 0)
-    }
-
-    // Gốc của playerNode ở giữa hai bàn chân, hình khớp với PlayerBody.size.
-    private func buildPlayer() {
-        playerNode.zPosition = 1
-        world.addChild(playerNode)
-        playerNode.addChild(playerBodyNode)
-
-        let torso = SKShapeNode(rectOf: CGSize(width: PlayerBody.size.width, height: 18), cornerRadius: 4)
-        torso.fillColor = SKColor(red: 0.29, green: 0.76, blue: 0.68, alpha: 1)
-        torso.strokeColor = .clear
-        torso.position = CGPoint(x: 0, y: 9)
-        playerBodyNode.addChild(torso)
-
-        let head = SKShapeNode(circleOfRadius: 5)
-        head.fillColor = SKColor(red: 1, green: 0.84, blue: 0.65, alpha: 1)
-        head.strokeColor = .clear
-        head.position = CGPoint(x: 0, y: 21)
-        head.zPosition = 1
-        playerBodyNode.addChild(head)
-
-        // Mắt lệch về trước, lật theo xScale của playerNode.
-        let eye = SKShapeNode(circleOfRadius: 1.2)
-        eye.fillColor = SKColor(red: 0.08, green: 0.11, blue: 0.15, alpha: 1)
-        eye.strokeColor = .clear
-        eye.position = CGPoint(x: 2.5, y: 22)
-        eye.zPosition = 2
-        playerBodyNode.addChild(eye)
-
-        // Ngoài playerBodyNode để chớp trắng không bị mờ theo nhịp nhấp nháy.
-        playerHitFlash.zPosition = 2.2
-        playerNode.addChild(playerHitFlash)
-
-        // Con của playerNode nên đi theo người và lật theo hướng súng.
-        muzzleFlash.position = CGPoint(x: Self.muzzleDistance, y: Self.muzzleHeight)
-        muzzleFlash.zPosition = 2
-        playerNode.addChild(muzzleFlash)
-
-        updatePlayerNode()
     }
 }

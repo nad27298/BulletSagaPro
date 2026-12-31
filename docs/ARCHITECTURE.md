@@ -36,10 +36,10 @@ Trạng thái hiện tại nằm ở [App](../BulletSagaPro/App/BulletSagaProApp
 - iPhone chỉ hỗ trợ ngang trái/phải. iPad giữ bốn hướng. Khi cửa sổ vuông hoặc dọc, chặn chơi và hướng dẫn xoay máy hoặc mở rộng cửa sổ.
 - Mở app vào Trang chính, lượt mới chỉ bắt đầu khi người chơi chọn. Menu phủ lên cùng một `GameScene` đang dừng, không gỡ hoặc tạo lại scene. Màn nền và lớp mở trên nó là hai giá trị riêng, đóng lớp là về đúng nơi mở. Khi hết HP, scene tự dừng và chờ chọn. Khi đang chơi mà mất active, mất khung hợp lệ hoặc người chơi bấm Tạm dừng, xóa input, dừng mô phỏng, âm thanh và hiệu ứng. Khi active và khung hợp lệ trở lại, chờ người chơi bấm Tiếp tục. Khi tiếp tục, đặt lại mốc thời gian và phần dư. Nút tiếp tục thuộc SwiftUI để vẫn nhận được chạm khi SpriteView dừng.
 - Bật [đa chạm](https://developer.apple.com/documentation/uikit/uiview/ismultipletouchenabled) trên SKView lúc scene gắn vào view. Theo dõi từng touch, xử lý cả ended và cancelled. Nút chơi thuộc cùng scene, không để lớp SwiftUI trong suốt chặn input. Giữ HUD tần suất cao trong SpriteKit.
-- Thử `.resizeFill`, cập nhật camera và vùng chạm khi kích thước hoặc safe area thay đổi. SwiftUI truyền vùng an toàn theo hệ tọa độ của view, chuyển sang hệ HUD một lần. World dùng 16 đơn vị/ô. Camera thấy khoảng 12 ô dọc ở landscape, mở rộng chiều ngang theo tỉ lệ thật. Ở ART01, thử 11,5–13 ô để mỗi pixel hình khớp số nguyên pixel màn hình rồi mới chốt. HUD gắn camera, dùng thẳng đơn vị pt vì con của camera không chịu scale của camera.
+- Thử `.resizeFill`, cập nhật camera và vùng chạm khi kích thước hoặc safe area thay đổi. SwiftUI truyền vùng an toàn theo hệ tọa độ của view, chuyển sang hệ HUD một lần. World dùng 16 đơn vị/ô. Camera thấy 11,5–13,75 ô dọc ở landscape, mở rộng chiều ngang theo tỉ lệ thật. `PixelGrid` chọn số ô để mỗi pixel hình khớp số nguyên pixel màn hình, cửa sổ không có mức khớp thì dùng 12 ô. HUD gắn camera, dùng thẳng đơn vị pt vì con của camera không chịu scale của camera.
 - **Camera chừa chỗ cho tay · U09 đã duyệt, xong ở HUD01.** Khoảng từ chân tới đáy khung là số lớn hơn giữa 2 ô và 124 pt đổi ra ô. `CameraFollow` chỉ giữ độ cao chân đã làm mượt, `GameScene.updateCamera()` cộng khoảng chừa theo khung hiện tại và hạ giới hạn dưới của phòng tương ứng. Thân sàn vẽ thêm dưới y = 0. Camera hạ 16 ô/s, lên 8 ô/s. Ở hai biên, camera lùi qua mép phòng để mặt trong của tường nằm trong vùng an toàn, tránh Dynamic Island. Cảnh nâng khoảng 1,7 ô trên iPhone, 1,1 ô trên iPad hẹp và 0 trên iPad rộng. Kiểm tra lại trần và đỉnh nhảy ở bậc cao nhất.
 - Menu và bản đồ ở SwiftUI, dùng `Shape` vát góc, `fontWidth` và ảnh nền. Một cột menu chung cho Trang chính, Tạm dừng, Âm thanh, Hết HP và Rời lượt.
-- Camera có vùng chết ngang ±1,5 ô, nhìn trước 2 ô theo hướng chạy, ít bám theo cú nhảy ngắn. Giới hạn theo nửa khung nhìn. Căn giữa khi map nhỏ hơn viewport. Thử lọc nearest và căn pixel tại bước vẽ, không làm tròn tọa độ mô phỏng.
+- Camera có vùng chết ngang ±1,5 ô, nhìn trước 2 ô theo hướng chạy, ít bám theo cú nhảy ngắn. Giới hạn theo nửa khung nhìn. Căn giữa khi map nhỏ hơn viewport. Camera và người chơi được căn theo pixel màn hình tại bước vẽ, không làm tròn tọa độ mô phỏng.
 
 ## Một frame
 
@@ -55,7 +55,7 @@ Theo [chu trình SpriteKit](https://developer.apple.com/documentation/spritekit/
 
 - World giữ 16 đơn vị/ô. Sprite 32 px/ô đặt kích thước node bằng nửa số pixel, nền 16 px/ô đặt bằng số pixel. Cả hai lọc nearest.
 - Nhân vật gồm node thân và node súng con, neo theo bảng dáng trong [source.zip](design/U09/source.zip). Khung chạy lấy từ quãng đường đã đi, không dùng SKAction lặp theo thời gian.
-- Tối đa ba lớp trong suốt phủ toàn màn. Đo ở ART01, bỏ tia nắng động trước nếu vượt 16,7 ms/frame.
+- Tối đa ba lớp trong suốt phủ toàn màn. Đo ở ART03 khi có nền thật, bỏ tia nắng động trước nếu vượt 16,7 ms/frame.
 
 ## Khu vực và ải
 

@@ -346,7 +346,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 | W07 | Phục hồi save · xong | File hỏng có đường phục hồi, schema mới hơn không bị ghi đè |
 | FX03 | Hiệu ứng chuyển ải · xong | Mờ vào/ra dùng chung, pause giữa chừng không kẹt cổng |
 | S01 | Âm thanh thao tác · xong | Bắn, trúng đòn và mở cổng có âm thanh phân biệt, tắt được |
-| ART01 | Bộ hình mẫu khu 01 | Một đoạn sàn và nhân vật đứng đủ rõ, đủ nhanh ở lưới 32 px/ô. Phần nhìn trên máy thật xác nhận ở T02. Nguồn hình đã chốt là A3, theo [Hình và tiếng](GAME_DESIGN.md#hình-và-tiếng). Nếu thay hình nhân vật ở mã này, tách `PlayerNode` theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
+| ART01 | Bộ hình mẫu khu 01 · xong | Sàn, bục và nhân vật đứng đủ rõ, đủ nhanh ở lưới 32 px/ô. Phần nhìn trên máy thật xác nhận ở T02. Nguồn hình đã chốt là A3, theo [Hình và tiếng](GAME_DESIGN.md#hình-và-tiếng) |
 | T02 | Thử cảm giác chơi · bạn thử | Trả lời [phiếu T02](#phiếu-thử-trên-máy-thật) trên phòng thử. Đạt rồi mới thiết kế và dựng 5 ải |
 
 ### Quyết định đã duyệt cho D03
@@ -373,7 +373,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 
 - Về bản đồ mở màn Bản đồ tạm dùng cột menu chung, liệt kê các ải vào được. W04 thay màn này.
 - Thử lại từ Tạm dừng thì hỏi trước. Thử lại từ Hết HP và Hoàn thành thì không.
-- Nền Trang chính tạm là phòng đang dừng. Thêm tranh A3 ở ART01.
+- Nền Trang chính tạm là phòng đang dừng. Tranh A3 dời sang ART03 theo [quyết định ART01](#quyết-định-đã-duyệt-cho-art01).
 - Màn Hoàn thành dùng cột chung, nút chính là Về bản đồ.
 - Tiếp tục lượt dở và Hồi sinh tại mốc chỉ có trong preview tới W05 và W06. Tùy chọn âm thanh lưu bằng UserDefaults, S01 mới phát tiếng.
 
@@ -426,6 +426,14 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Mỗi loại chỉ một tiếng tại một thời điểm, các loại khác nhau được chồng.
 - Âm lượng bằng bình phương của mức, mặc định 8/10. Tắt tất cả giữ mức cũ.
 - Chưa làm tiếng quái báo đòn, âm nền, tiếng menu, tiếng sang ải và nghe thử trong bảng Âm thanh.
+
+### Quyết định đã duyệt cho ART01
+
+- Dùng tile cho sàn và mọi bục. Tường, công tắc, cửa, đèn, quái, tia và mảnh vỡ giữ hình khối tạm.
+- Chỉ có dáng đứng, nên người trượt khi chạy tới ART02.
+- Camera thấy 11,5–13,75 ô dọc, vì dải 11,5–13 không có mức khớp cho iPhone Air, Plus, Pro Max và iPad Pro 11.
+- Tranh A3 ở Trang chính dời sang ART03.
+- Mặt đáp không có vệt nắng vàng và không dùng tấm có sọc hổ phách, để không lẫn với mạch điện. Nền phòng tạm nâng lên `#183A46` vì chân nhân vật rất tối.
 
 ### Kết quả xác nhận W01
 
@@ -531,6 +539,18 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Tiếng súng dùng bản thu của Vincent Sevedge, coi như CC BY 3.0. Trước khi phát hành phải ghi công trong app hoặc trang giới thiệu, hoặc thay bản thu. Xem [CREDITS](../ArtSource/Audio/CREDITS.md).
 - Chưa có kết quả riêng trên máy thật cho nút im lặng, nhạc app khác, cuộc gọi, rút tai nghe và độ trễ khi giữ Bắn 30 giây. Nếu khựng thì xét `AVAudioEngine` thành thay đổi riêng.
 
+### Kết quả xác nhận ART01
+
+- `ArtSource/Area01/export.py` xuất bốn atlas `Runner`, `Weapons`, `Effects`, `Area01`. `PlayerNode` giữ thân, súng và hai hiệu ứng, neo nòng (13, 13,5). `PixelGrid` chọn số ô camera và căn pixel. Mô phỏng và đường đạn không đổi.
+- 114 unit test đạt, gồm 5 test mới. Build Debug, iPhone 17 Pro Simulator 26.4.
+- Ảnh chụp gốc: mọi mép pixel của sàn và người nằm trên lưới 3 px. Chân chạm mép sàn và mép bục. Quay trái, quay phải và sát tường trái, phải đều đúng.
+- Video: chớp nòng ra từ nòng khi đứng, chạy và nhảy, cách đều 12 khung. Chớp trúng đòn 4 khung theo đúng dáng, sau đó nhấp nháy. Hết HP, thử lại, qua cổng và Tạm dừng ở phòng mẫu đều đúng.
+- Khi sát bục, đầu súng và chớp vẽ đè lên bục như đã nêu trong plan.
+- Review sau khi code: khối cao 4 ô cuối ải nay có đủ hai hàng tấm thay vì nửa dưới tối trơn, bỏ một lần gán vị trí người thừa.
+- iPhone 17 Pro Max: thấy 13,75 ô, chơi từ đầu ải tới khi mở cửa, quay đầu liên tục khi giữ Bắn thì súng và chớp lật đúng hướng, Tạm dừng khi đang giữ Bắn không để lại chớp.
+- iPad Pro 13: cửa sổ nhỏ gần vuông, kéo rộng khi đang chơi rồi phóng toàn màn hình đều đúng khung. Mép pixel của sàn nằm trên lưới 5 px ở toàn màn hình, 3 px ở cửa sổ vừa.
+- Chưa thử iPad mini, iPad Pro 11, quay đầu trúng đúng khung đang chớp, iOS 18, máy thật. Chưa đo FPS, số node và draw call.
+
 ### Kết quả xác nhận Q01
 
 - `BulletSagaProTests` dùng Swift Testing, có 56 test cho di chuyển, HP, súng, quái, công tắc và cửa, input, map và tiến trình. Không sửa mã game, không lộ lỗi mới.
@@ -547,9 +567,9 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 | Mã | Việc duy nhất | Điểm dừng |
 |---|---|---|
 | A01 | Thiết kế khu 01 | Chốt chủ đề, bộ tile, quái, nhịp chơi và phần thưởng cho [5 ải](GAME_DESIGN.md#phạm-vi-nội-dung). Chỉ lên ý tưởng cho phần sau |
-| ART02 | Animation di chuyển | Đứng, chạy, nhảy và rơi không trượt chân khi chuyển trạng thái. Tách `PlayerNode` nếu ART01 chưa làm, theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
+| ART02 | Animation di chuyển | Đứng, chạy, nhảy và rơi không trượt chân khi chuyển trạng thái. Dùng `PlayerNode` và bảng neo trong `ArtSource/Area01/source/sockets.csv` |
 | A01-S01 | Dựng 1-1 | Tái dùng phòng thử, bắn mở cổng và ghi hoàn thành |
-| ART03 | Tile, cổng và nền khu 01 | 1-1 dùng hình thật đúng lưới 32 px/ô, mép bục rõ, giữ 60 FPS. Phần chạy trên máy thật xác nhận ở T04 hoặc T03. Thay nền tạm của Bản đồ bằng tranh đập và nhân vật U09, không để lộ ải chưa phát hành |
+| ART03 | Tile, cổng và nền khu 01 | 1-1 dùng hình thật đúng lưới 32 px/ô, mép bục rõ, giữ 60 FPS. Phần chạy trên máy thật xác nhận ở T04 hoặc T03. Thay nền tạm của Bản đồ bằng tranh đập và nhân vật U09, không để lộ ải chưa phát hành. Thêm tranh A3 cho Trang chính |
 | T04 | Thử ải 1-1 hoàn chỉnh · bạn thử | Trả lời [phiếu T04](#phiếu-thử-trên-máy-thật). Không chặn, chưa thử thì dồn vào T03 |
 | A01-S02 | Dựng 1-2 | Qua nhóm quái mới mở cửa, quay lại từ bản đồ được |
 | C06 | Mô-đun xung | Nhặt một lần, đổi súng, phá giáp rơ-le. Giữ khi chơi lại |

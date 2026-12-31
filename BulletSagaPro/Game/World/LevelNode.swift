@@ -7,7 +7,7 @@
 
 import SpriteKit
 
-/// Hình khối tạm của một ải: địa hình, công tắc, cửa, đèn đích và quái. Đổi ải thì thay cả node.
+/// Hình của một ải. Sàn và bục dùng tile, còn tường, công tắc, cửa, đèn và quái là hình khối tạm. Đổi ải thì thay cả node.
 /// Chỉ vẽ theo trạng thái được truyền vào, không giữ trạng thái chơi.
 final class LevelNode: SKNode {
     /// Phần sàn và tường vẽ thêm ngoài phòng, chỉ để nhìn khi camera lùi qua mép.
@@ -18,6 +18,10 @@ final class LevelNode: SKNode {
     private static let amber = SKColor(red: 1, green: 0.72, blue: 0.25, alpha: 1)
     private static let steel = SKColor(red: 0.36, green: 0.46, blue: 0.54, alpha: 1)
     private static let ink = SKColor(red: 0.08, green: 0.11, blue: 0.15, alpha: 1)
+    /// Phần thân sàn sâu dưới hàng tấm thép.
+    private static let deepFloor = SKColor(red: 7 / 255, green: 19 / 255, blue: 28 / 255, alpha: 1)
+    /// Tấm thép 2 × 2 ô, lặp theo thứ tự này.
+    private static let panelNames = ["panel_seam", "panel_plain", "panel_vent", "panel_plain"]
 
     private let switchDoorNode: SwitchDoorNode
     // Vòng rỗng khi chưa tới, đĩa đặc khi tới.
@@ -40,7 +44,13 @@ final class LevelNode: SKNode {
         super.init()
 
         for rect in map.solids {
-            addChild(Self.makeBlock(Self.drawnRect(for: rect, roomSize: map.size)))
+            let drawnRect = Self.drawnRect(for: rect, roomSize: map.size)
+            // Khối hẹp hơn 2 ô là tường.
+            if rect.width < 2 * LevelMap.tileSize {
+                addChild(Self.makeBlock(drawnRect))
+            } else {
+                addChild(Self.makeFloor(drawnRect, panelRows: Int(rect.height / (2 * LevelMap.tileSize))))
+            }
         }
 
         // Trên địa hình vì cửa đứng trên khối, dưới người chơi.
@@ -122,6 +132,48 @@ final class LevelNode: SKNode {
             width: rect.width + left + right,
             height: rect.height + bottom
         )
+    }
+
+    /// Mép trên của mặt đáp trùng mép va chạm. Phần kéo dài ra ngoài đáy phòng là một màu để ít node.
+    private static func makeFloor(_ rect: CGRect, panelRows: Int) -> SKNode {
+        let tile = LevelMap.tileSize
+        let floor = SKNode()
+        let base = SKSpriteNode(color: deepFloor, size: rect.size)
+        base.position = CGPoint(x: rect.midX, y: rect.midY)
+        floor.addChild(base)
+
+        func add(_ texture: SKTexture, x: CGFloat, top: CGFloat = rect.maxY, zPosition: CGFloat) {
+            let sprite = SKSpriteNode(pixelArt: texture)
+            sprite.anchorPoint = CGPoint(x: 0, y: 1)
+            sprite.position = CGPoint(x: x, y: top)
+            sprite.zPosition = zPosition
+            floor.addChild(sprite)
+        }
+
+        func addPanels(_ texture: SKTexture, x: CGFloat) {
+            for row in 0..<panelRows {
+                add(texture, x: x, top: rect.maxY - CGFloat(row) * 2 * tile, zPosition: 0.05)
+            }
+        }
+
+        let cap = SKTexture.pixelArt("floor_cap")
+        let panels = panelNames.map { SKTexture.pixelArt($0) }
+        let columns = Int((rect.width / tile).rounded())
+        for pair in 0..<(columns / 2) {
+            let x = rect.minX + CGFloat(pair) * 2 * tile
+            addPanels(panels[pair % panels.count], x: x)
+            add(cap, x: x, zPosition: 0.1)
+        }
+
+        // Bề rộng lẻ thì ô cuối dùng tấm hẹp và nửa mặt đáp.
+        if !columns.isMultiple(of: 2) {
+            let x = rect.maxX - tile
+            addPanels(.pixelArt("panel_narrow"), x: x)
+            let halfCap = SKTexture(rect: CGRect(x: 0, y: 0, width: 0.5, height: 1), in: cap)
+            halfCap.filteringMode = .nearest
+            add(halfCap, x: x, zPosition: 0.1)
+        }
+        return floor
     }
 
     private static func makeBlock(_ rect: CGRect) -> SKNode {

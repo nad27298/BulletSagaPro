@@ -7,7 +7,7 @@
 
 import SpriteKit
 
-/// Khối trắng phủ lên thân khi trúng đòn, người và quái dùng chung. Gốc node ở giữa đáy thân.
+/// Hình trắng phủ lên thân khi trúng đòn, người và quái dùng chung. Gốc node ở giữa đáy thân.
 /// Đếm tuổi theo bước mô phỏng nên pause thì đứng hình.
 final class HitFlash: SKNode {
     private static let duration = 4
@@ -16,17 +16,21 @@ final class HitFlash: SKNode {
     // Đòn mới luôn hiện một lần, kể cả khi một frame chạy nhiều bước.
     private var isNew = false
 
-    init(size: CGSize) {
+    init(shape: SKNode) {
         super.init()
+        addChild(shape)
+        stop()
+    }
 
+    /// Khối bo góc, dùng khi chưa có hình thật.
+    convenience init(size: CGSize) {
         let shape = SKShapeNode(
             rect: CGRect(x: -size.width / 2, y: 0, width: size.width, height: size.height),
             cornerRadius: 5
         )
         shape.fillColor = .white
         shape.strokeColor = .clear
-        addChild(shape)
-        stop()
+        self.init(shape: shape)
     }
 
     required init?(coder aDecoder: NSCoder) {
