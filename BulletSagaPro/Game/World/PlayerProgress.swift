@@ -49,6 +49,16 @@ struct PlayerProgress: Equatable {
         return true
     }
 
+    /// Các ải vào được, theo thứ tự chơi.
+    func enterableLevelIDs(in regions: [LevelRegion]) -> [String] {
+        regions.flatMap(\.levels).map(\.id).filter { canEnter($0, in: regions) }
+    }
+
+    /// Ải đầu tiên vào được nhưng chưa qua, `nil` khi đã hết nội dung.
+    func nextUncompletedLevelID(in regions: [LevelRegion]) -> String? {
+        enterableLevelIDs(in: regions).first { !completedLevelIDs.contains($0) }
+    }
+
     /// Ghi ải đã qua, quyền vào ải kế và nâng cấp cùng lúc. Gọi lại không cộng dồn.
     /// Trả về ID nâng cấp vừa nhận, `nil` nếu ải không thưởng hoặc đã nhận trước đó.
     @discardableResult

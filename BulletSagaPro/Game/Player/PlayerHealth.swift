@@ -20,10 +20,10 @@ struct PlayerHealth {
         invulnerabilityRemaining > 0
     }
 
-    /// Pha mờ khi nhấp nháy lúc miễn thương. Bắt đầu mờ và kết thúc ở pha rõ.
+    /// Pha mờ khi nhấp nháy lúc miễn thương. Bắt đầu mờ và kết thúc ở pha rõ. Hết máu thì luôn rõ.
     var isBlinkDimmed: Bool {
         let elapsed = Self.invulnerabilitySteps - invulnerabilityRemaining
-        return isInvulnerable && (elapsed / Self.blinkSteps).isMultiple(of: 2)
+        return isInvulnerable && !isDepleted && (elapsed / Self.blinkSteps).isMultiple(of: 2)
     }
 
     var isDepleted: Bool {

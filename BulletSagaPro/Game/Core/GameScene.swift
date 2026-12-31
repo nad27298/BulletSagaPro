@@ -71,6 +71,8 @@ final class GameScene: SKScene {
     var onComplete: ((String) -> Void)?
     /// Gọi khi tới cổng của ải cuối hiện có, sau khi scene đã tự dừng. Tham số là số bước của lượt.
     var onFinish: ((Int) -> Void)?
+    /// Gọi một lần khi hết HP, sau khi scene đã tự dừng. Phòng giữ nguyên tới khi `restart()` hoặc `enter(_:)`.
+    var onDeplete: (() -> Void)?
     /// Gọi khi chạm Tương tác ở cổng. Trả về map đã kiểm tra của ải có ID này, `nil` thì ở lại ải cũ.
     var onTravel: ((String) -> LevelMap?)?
 
@@ -94,6 +96,10 @@ final class GameScene: SKScene {
             updateInputDisplay()
             isPaused = !isRunning
         }
+    }
+
+    var levelID: String {
+        map.id
     }
 
     /// `map` phải là map đã kiểm tra từ `LevelCatalog`.
@@ -172,10 +178,16 @@ final class GameScene: SKScene {
         renderRoom()
         updateInputDisplay()
 
+        if playerHealth.isDepleted {
+            isRunning = false
+            onDeplete?()
+            return
+        }
+
         handleGateEvent()
     }
 
-    /// Chơi lại từ đầu sau khi tới đích. Phòng vẫn dừng tới khi `isRunning` được bật.
+    /// Đưa ải hiện tại về đầu lượt. Phòng vẫn dừng tới khi `isRunning` được bật.
     func restart() {
         resetRoom()
         // Cập nhật node ngay, không chờ `update(_:)` kế tiếp mới bỏ hình của lượt cũ.
@@ -211,8 +223,8 @@ final class GameScene: SKScene {
         enter(nextMap)
     }
 
-    /// Thay ải trong cùng scene và bắt đầu lượt mới. `map` phải là map đã kiểm tra.
-    private func enter(_ newMap: LevelMap) {
+    /// Thay ải trong cùng scene và đặt về đầu lượt, không đổi `isRunning`. `newMap` phải là map đã kiểm tra.
+    func enter(_ newMap: LevelMap) {
         levelNode.removeFromParent()
         map = newMap
         nextLevelID = LevelCatalog.nextLevelID(after: newMap.id)
@@ -254,9 +266,11 @@ final class GameScene: SKScene {
             stepsThisFrame += 1
         }
 
-        // Bỏ các bước còn lại của frame để phòng mới bắt đầu từ đúng trạng thái đầu.
+        // Bỏ các bước còn lại của frame. Hết HP được ưu tiên khi chạm cổng ở cùng bước.
         if playerHealth.isDepleted {
-            resetRoom()
+            gateEvent = nil
+            // Khung dừng không kẹt ở hình chớp trắng.
+            playerHitFlash.stop()
             accumulatedTime = 0
             return
         }
@@ -474,6 +488,8 @@ final class GameScene: SKScene {
     }
 
     private func updateInputDisplay() {
+        // Lúc dừng, cột menu nằm trên chỗ của HP và cụm hướng.
+        hud.isHidden = !isRunning
         input.isInteractEnabled = canTravel
         if !canTravel {
             hasTravelFailed = false

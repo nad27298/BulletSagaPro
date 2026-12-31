@@ -49,6 +49,16 @@ enum LevelCatalog {
         return nil
     }
 
+    /// Nhãn hiện cho người chơi như `1-1`, theo thứ tự khu và ải. Tách khỏi ID.
+    static func label(for levelID: String) -> String {
+        for (regionIndex, region) in regions.enumerated() {
+            if let levelIndex = region.levels.firstIndex(where: { $0.id == levelID }) {
+                return "\(regionIndex + 1)-\(levelIndex + 1)"
+            }
+        }
+        return levelID
+    }
+
     /// Chỉ trả về map đã qua kiểm tra.
     static func loadMap(id: String) throws(LevelMapError) -> LevelMap {
         let matches = maps.filter { $0.id == id }

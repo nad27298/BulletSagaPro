@@ -11,10 +11,20 @@ import SwiftUI
 
 struct ContentView: View {
     private enum SessionState: Equatable {
-        case waitingToStart
+        case home
         case playing
         case paused
+        case outOfHealth
         case finished(steps: Int)
+    }
+
+    /// Lớp nằm trên màn của `SessionState`. Đóng lớp là về đúng nơi đã mở.
+    private enum Panel {
+        case audio
+        case leave
+        case restart
+        /// Bản đồ tạm, W04 thay.
+        case map
     }
 
     @Environment(\.scenePhase) private var scenePhase
@@ -22,7 +32,11 @@ struct ContentView: View {
     @State private var gameScene: GameScene?
     /// Khác `nil` khi map không dựng được, lúc đó không có scene.
     @State private var loadErrorMessage: String?
-    @State private var sessionState = SessionState.waitingToStart
+    @State private var sessionState = SessionState.home
+    /// Luôn `nil` khi đang chơi.
+    @State private var panel: Panel?
+    /// Lỗi của lần vào ải gần nhất, bỏ khi đổi màn.
+    @State private var startErrorMessage: String?
 
     init(progress: Binding<PlayerProgress>) {
         _progress = progress
@@ -42,6 +56,8 @@ struct ContentView: View {
                     if let gameScene {
                         SpriteView(scene: gameScene)
                             .allowsHitTesting(isRunning)
+                            // Hết HP thì cảnh mất màu như bị cắt điện.
+                            .saturation(sessionState == .outOfHealth ? 0 : 1)
                     }
 
                     if !isLandscape {
@@ -64,20 +80,15 @@ struct ContentView: View {
                             .padding(.top, GameHUD.topMargin(safeInset: hudInsets.top))
                             .padding(.trailing, GameHUD.sideMargin(safeInset: hudInsets.trailing))
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                    } else if canPlay && sessionState == .paused {
-                        Color.black.opacity(0.6)
-                        Button("Tiếp tục") {
-                            resume(canPlay: canPlay)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                    } else if canPlay, case .finished(let steps) = sessionState {
-                        ZStack {
-                            // Không nhận chạm để ngón đặt xuống nút chơi lúc đang mờ dần không bị nuốt.
-                            Color.black.opacity(0.6)
-                                .allowsHitTesting(false)
-                            resultPanel(steps: steps, canPlay: canPlay)
-                        }
+                    } else if let gameScene, sessionState != .playing {
+                        menu(
+                            scene: gameScene,
+                            layout: MenuLayout(size: size, safeArea: hudInsets),
+                            canPlay: canPlay
+                        )
+                        .transition(
+                            .modifier(active: MenuFade(isHidden: true), identity: MenuFade(isHidden: false))
+                        )
                         // Giữ lớp phủ trên SpriteView trong lúc mờ dần, nếu không nó bị xếp ra sau.
                         .zIndex(1)
                     }
@@ -112,19 +123,126 @@ struct ContentView: View {
         .buttonStyle(.plain)
     }
 
-    private func resultPanel(steps: Int, canPlay: Bool) -> some View {
-        VStack(spacing: 16) {
-            Text("Hoàn thành")
-                .font(.title.bold())
-            Text("Thời gian \(Self.timeText(steps: steps))")
-                .font(.title3.monospacedDigit())
-            Button("Thử lại") {
-                retry(canPlay: canPlay)
+    @ViewBuilder
+    private func menu(scene: GameScene, layout: MenuLayout, canPlay: Bool) -> some View {
+        let levelLabel = LevelCatalog.label(for: scene.levelID)
+
+        if let panel {
+            switch panel {
+            case .audio:
+                AudioPanel(layout: layout) {
+                    show(nil)
+                }
+            case .leave:
+                MenuColumn(
+                    layout: layout,
+                    eyebrow: levelLabel,
+                    title: "Rời lượt?",
+                    message: "Lần sau bạn sẽ chơi từ đầu ải.",
+                    actions: [
+                        MenuAction(title: "Ở lại", kind: .primary) { show(nil) },
+                        MenuAction(title: "Rời lượt", kind: .warning) { returnToMap() }
+                    ]
+                )
+            case .restart:
+                MenuColumn(
+                    layout: layout,
+                    eyebrow: levelLabel,
+                    title: "Thử lại?",
+                    message: "Bạn sẽ chơi lại từ đầu ải.",
+                    actions: [
+                        MenuAction(title: "Ở lại", kind: .primary) { show(nil) },
+                        MenuAction(title: "Thử lại", kind: .warning) { retry(canPlay: canPlay) }
+                    ]
+                )
+            case .map:
+                MenuColumn(
+                    layout: layout,
+                    title: "Bản đồ",
+                    message: startErrorMessage,
+                    actions: mapActions(canPlay: canPlay)
+                )
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+        } else {
+            switch sessionState {
+            case .home:
+                MenuColumn(
+                    layout: layout,
+                    message: startErrorMessage,
+                    actions: homeActions(canPlay: canPlay)
+                ) {
+                    MenuLogo(leading: layout.leading)
+                }
+            case .playing:
+                EmptyView()
+            case .paused:
+                MenuColumn(
+                    layout: layout,
+                    title: "Tạm dừng",
+                    message: "Ải \(levelLabel)",
+                    actions: [
+                        MenuAction(title: "Tiếp tục", kind: .primary) { resume(canPlay: canPlay) },
+                        MenuAction(title: "Thử lại") { show(.restart) },
+                        MenuAction(title: "Âm thanh") { show(.audio) },
+                        MenuAction(title: "Về bản đồ") { show(.leave) }
+                    ]
+                )
+            case .outOfHealth:
+                MenuColumn(
+                    layout: layout,
+                    eyebrow: levelLabel,
+                    title: "Hết HP",
+                    actions: [
+                        MenuAction(title: "Thử lại từ đầu ải", kind: .primary) { retry(canPlay: canPlay) },
+                        MenuAction(title: "Về bản đồ") { show(.leave) }
+                    ]
+                )
+            case .finished(let steps):
+                MenuColumn(
+                    layout: layout,
+                    eyebrow: levelLabel,
+                    title: "Hoàn thành",
+                    message: "Thời gian \(Self.timeText(steps: steps))",
+                    actions: [
+                        MenuAction(title: "Về bản đồ", kind: .primary) { returnToMap() },
+                        MenuAction(title: "Thử lại") { retry(canPlay: canPlay) }
+                    ]
+                )
+            }
         }
-        .foregroundStyle(.white)
+    }
+
+    /// Khi đã qua hết nội dung, nút chính là Bản đồ.
+    private func homeActions(canPlay: Bool) -> [MenuAction] {
+        let audio = MenuAction(title: "Âm thanh") { show(.audio) }
+        guard let levelID = progress.nextUncompletedLevelID(in: LevelCatalog.regions) else {
+            return [MenuAction(title: "Bản đồ", kind: .primary) { show(.map) }, audio]
+        }
+
+        return [
+            MenuAction(title: "Bắt đầu \(LevelCatalog.label(for: levelID))", kind: .primary) {
+                start(levelID, canPlay: canPlay)
+            },
+            MenuAction(title: "Bản đồ") { show(.map) },
+            audio
+        ]
+    }
+
+    /// Ải nên chơi đứng đầu, sau đó là các ải khác vào được.
+    private func mapActions(canPlay: Bool) -> [MenuAction] {
+        let levelIDs = progress.enterableLevelIDs(in: LevelCatalog.regions)
+        let suggestedID = progress.nextUncompletedLevelID(in: LevelCatalog.regions) ?? levelIDs.first
+        let orderedIDs = levelIDs.filter { $0 == suggestedID } + levelIDs.filter { $0 != suggestedID }
+
+        return orderedIDs.map { levelID in
+            let verb = progress.completedLevelIDs.contains(levelID) ? "Chơi lại" : "Vào ải"
+            return MenuAction(
+                title: "\(verb) \(LevelCatalog.label(for: levelID))",
+                kind: levelID == suggestedID ? .primary : .secondary
+            ) {
+                start(levelID, canPlay: canPlay)
+            }
+        } + [MenuAction(title: "Trang chính") { show(nil) }]
     }
 
     /// Phút:giây,phần mười giây. Mô phỏng chạy 60 bước/giây.
@@ -169,6 +287,9 @@ struct ContentView: View {
             scene.onFinish = { [sessionState = $sessionState] steps in
                 sessionState.wrappedValue = .finished(steps: steps)
             }
+            scene.onDeplete = { [sessionState = $sessionState] in
+                sessionState.wrappedValue = .outOfHealth
+            }
             scene.onTravel = { [progress = $progress] levelID in
                 Self.loadDestination(levelID, progress: progress.wrappedValue)
             }
@@ -177,8 +298,6 @@ struct ContentView: View {
 
         if !canPlay {
             pause()
-        } else if sessionState == .waitingToStart {
-            run(scene)
         }
     }
 
@@ -204,7 +323,7 @@ struct ContentView: View {
         }
     }
 
-    /// Map của ải kế, `nil` khi chưa được vào hoặc map sai.
+    /// Map của ải muốn vào, `nil` khi chưa được vào hoặc map sai.
     private static func loadDestination(_ levelID: String, progress: PlayerProgress) -> LevelMap? {
         guard progress.canEnter(levelID, in: LevelCatalog.regions) else {
             Logger().error("Chưa được vào ải \(levelID, privacy: .public).")
@@ -229,28 +348,90 @@ struct ContentView: View {
     }
 
     private func resume(canPlay: Bool) {
-        guard canPlay, sessionState == .paused, let gameScene else {
+        guard canPlay, sessionState == .paused, panel == nil, let gameScene else {
             return
         }
 
         run(gameScene)
     }
 
-    private func retry(canPlay: Bool) {
-        guard canPlay, case .finished = sessionState, let gameScene else {
+    /// Mở một lớp trên màn hiện tại, `nil` để quay về màn đó.
+    private func show(_ newPanel: Panel?) {
+        guard sessionState != .playing else {
             return
         }
 
-        gameScene.restart()
-        // Lớp phủ mờ dần để che khung cũ: SpriteKit hiện phòng mới chậm hơn SwiftUI một khung.
+        startErrorMessage = nil
+        panel = newPanel
+    }
+
+    /// Vào ải từ Trang chính hoặc Bản đồ. Lỗi thì ở lại menu.
+    private func start(_ levelID: String, canPlay: Bool) {
+        guard canPlay, sessionState == .home, let gameScene else {
+            return
+        }
+        guard let map = Self.loadDestination(levelID, progress: progress) else {
+            startErrorMessage = "Không vào được ải \(LevelCatalog.label(for: levelID)). Hãy thử lại."
+            return
+        }
+
+        gameScene.enter(map)
+        runFadingMenu(gameScene)
+    }
+
+    /// Bỏ lượt hiện tại, giữ tiến trình.
+    private func returnToMap() {
+        guard let gameScene else {
+            return
+        }
+
+        switch sessionState {
+        case .home, .playing:
+            return
+        case .paused, .outOfHealth, .finished:
+            gameScene.restart()
+            sessionState = .home
+            show(.map)
+        }
+    }
+
+    private func retry(canPlay: Bool) {
+        guard canPlay, let gameScene else {
+            return
+        }
+
+        switch sessionState {
+        case .home, .playing:
+            return
+        case .paused, .outOfHealth, .finished:
+            gameScene.restart()
+            runFadingMenu(gameScene)
+        }
+    }
+
+    /// Menu mờ dần để che khung cũ: SpriteKit hiện phòng mới chậm hơn SwiftUI một khung.
+    private func runFadingMenu(_ scene: GameScene) {
         withAnimation(.easeOut(duration: 0.15)) {
-            run(gameScene)
+            run(scene)
         }
     }
 
     private func run(_ scene: GameScene) {
         scene.isRunning = true
         sessionState = .playing
+        panel = nil
+        startErrorMessage = nil
+    }
+}
+
+/// Menu đang mờ dần không nhận chạm, để ngón đặt xuống nút chơi có tác dụng ngay.
+private struct MenuFade: ViewModifier {
+    let isHidden: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isHidden ? 0 : 1)
+            .allowsHitTesting(!isHidden)
     }
 }
 

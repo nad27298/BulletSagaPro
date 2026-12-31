@@ -19,7 +19,8 @@ Tạo dần dưới [BulletSagaPro/](../BulletSagaPro/) khi có tính năng. Tro
 
 | Vị trí dự kiến | Trách nhiệm |
 |---|---|
-| `App/ContentView.swift` | Giữ một `GameScene` ổn định bằng SwiftUI State cho mỗi lượt. Hiển thị SpriteView và lớp menu/pause. Chuyển trạng thái ứng dụng cho scene |
+| `App/ContentView.swift` | Giữ một `GameScene` ổn định bằng SwiftUI State cho mỗi cửa sổ. Hiển thị SpriteView, giữ trạng thái màn và lớp menu. Chuyển trạng thái ứng dụng cho scene |
+| `App/Menu/` | Cột menu dùng chung và bảng Âm thanh. Chỉ nhận dữ liệu và hành động, không giữ trạng thái phiên |
 | `Game/Core/GameScene.swift` | Điều phối frame, world node, camera và ánh xạ touch. Dựng node một lần. Không tạo lại scene khi SwiftUI vẽ lại |
 | `Game/Core/GameHUD.swift` | Vẽ nút chơi, HP và tính vùng chạm theo khung, vùng an toàn. Không giữ trạng thái chơi |
 | `Game/Player/`, `Game/Combat/`, `Game/Enemies/` | Giá trị Swift cho vị trí, vận tốc, HP, thời gian chờ và quy tắc va chạm. Node chỉ thể hiện kết quả |
@@ -33,7 +34,7 @@ Trạng thái hiện tại nằm ở [App](../BulletSagaPro/App/BulletSagaProApp
 
 - Dùng [scenePhase](https://developer.apple.com/documentation/swiftui/scenephase) tại view chứa game. Trạng thái phiên gồm đang chơi, tạm dừng, chuyển ải và kết thúc. Giữ lý do ứng dụng không hoạt động riêng để khi active lại không tự bỏ pause của người chơi.
 - iPhone chỉ hỗ trợ ngang trái/phải. iPad giữ bốn hướng. Khi cửa sổ vuông hoặc dọc, chặn chơi và hướng dẫn xoay máy hoặc mở rộng cửa sổ.
-- Lượt mới tự bắt đầu đúng một lần khi active và khung rộng hơn cao. Khi đang chơi mà mất active, mất khung hợp lệ hoặc người chơi bấm Tạm dừng, xóa input, dừng mô phỏng, âm thanh và hiệu ứng. Khi active và khung hợp lệ trở lại, chờ người chơi bấm Tiếp tục. Khi tiếp tục, đặt lại mốc thời gian và phần dư. Nút tiếp tục thuộc SwiftUI để vẫn nhận được chạm khi SpriteView dừng.
+- Mở app vào Trang chính, lượt mới chỉ bắt đầu khi người chơi chọn. Menu phủ lên cùng một `GameScene` đang dừng, không gỡ hoặc tạo lại scene. Màn nền và lớp mở trên nó là hai giá trị riêng, đóng lớp là về đúng nơi mở. Khi hết HP, scene tự dừng và chờ chọn. Khi đang chơi mà mất active, mất khung hợp lệ hoặc người chơi bấm Tạm dừng, xóa input, dừng mô phỏng, âm thanh và hiệu ứng. Khi active và khung hợp lệ trở lại, chờ người chơi bấm Tiếp tục. Khi tiếp tục, đặt lại mốc thời gian và phần dư. Nút tiếp tục thuộc SwiftUI để vẫn nhận được chạm khi SpriteView dừng.
 - Bật [đa chạm](https://developer.apple.com/documentation/uikit/uiview/ismultipletouchenabled) trên SKView lúc scene gắn vào view. Theo dõi từng touch, xử lý cả ended và cancelled. Nút chơi thuộc cùng scene, không để lớp SwiftUI trong suốt chặn input. Giữ HUD tần suất cao trong SpriteKit.
 - Thử `.resizeFill`, cập nhật camera và vùng chạm khi kích thước hoặc safe area thay đổi. SwiftUI truyền vùng an toàn theo hệ tọa độ của view, chuyển sang hệ HUD một lần. World dùng 16 đơn vị/ô. Camera thấy khoảng 12 ô dọc ở landscape, mở rộng chiều ngang theo tỉ lệ thật. Ở ART01, thử 11,5–13 ô để mỗi pixel hình khớp số nguyên pixel màn hình rồi mới chốt. HUD gắn camera, dùng thẳng đơn vị pt vì con của camera không chịu scale của camera.
 - **Camera chừa chỗ cho tay · U09 đã duyệt, xong ở HUD01.** Khoảng từ chân tới đáy khung là số lớn hơn giữa 2 ô và 124 pt đổi ra ô. `CameraFollow` chỉ giữ độ cao chân đã làm mượt, `GameScene.updateCamera()` cộng khoảng chừa theo khung hiện tại và hạ giới hạn dưới của phòng tương ứng. Thân sàn vẽ thêm dưới y = 0. Camera hạ 16 ô/s, lên 8 ô/s. Ở hai biên, camera lùi qua mép phòng để mặt trong của tường nằm trong vùng an toàn, tránh Dynamic Island. Cảnh nâng khoảng 1,7 ô trên iPhone, 1,1 ô trên iPad hẹp và 0 trên iPad rộng. Kiểm tra lại trần và đỉnh nhảy ở bậc cao nhất.

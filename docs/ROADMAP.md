@@ -338,7 +338,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 | W01 | Đọc một map · xong | Dựng lại phòng từ dữ liệu. Báo được lỗi spawn hoặc ID sai |
 | W02 | Tiến trình · xong | Qua ải mở ải kế. Nhận nâng cấp theo ID một lần, chơi lại không cộng dồn. Chỉ boss cuối khu mở khu kế |
 | W03 | Cổng chuyển ải · xong | Hai phòng mẫu nối được, chạm liên tiếp chỉ chuyển một lần. Đích lỗi giữ phòng cũ. Tách node của ải khỏi `GameScene` theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
-| UI01 | Cột menu dùng chung | Áp dụng cho Trang chính, Tạm dừng, Hết HP, Rời lượt và Âm thanh. Đi đủ đường quay lại của U05 bằng dữ liệu mẫu |
+| UI01 | Cột menu dùng chung · xong | Áp dụng cho Trang chính, Tạm dừng, Hết HP, Rời lượt và Âm thanh. Đi đủ đường quay lại của U05 bằng dữ liệu mẫu |
 | W04 | Bản đồ | Chọn lại ải đã mở, khu bị khóa vẫn hiện, khu chưa phát hành ẩn. Dùng dữ liệu mẫu để kiểm tra đủ ba trạng thái |
 | W05 | Checkpoint | Chết ở ải dài hồi sinh đúng mốc. Chơi lại hoặc đổi ải xóa mốc của lượt cũ. Gom trạng thái một lượt vào một struct theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
 | W06 | Lưu và tiếp tục | Dùng dữ liệu mẫu kiểm tra mở lại app giữ cả vũ khí nhặt giữa ải và nâng cấp, tính đúng HP tối đa. Không lưu node |
@@ -367,6 +367,14 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Sang ải là lượt mới: đầy HP, ngón đang giữ phải chạm lại. Điểm xuất hiện không được nằm trong vùng cổng.
 - 1-1: khối cuối kéo tới x=63 để bỏ hố. Vùng cổng x=59…63, y=6…14.
 - Phòng mẫu trong `SampleLevels.swift`, chỉ có ở bản Debug, bật bằng tham số chạy `-sampleLevels`. Phòng 3 cố ý lỗi.
+
+### Quyết định đã duyệt cho UI01
+
+- Về bản đồ mở màn Bản đồ tạm dùng cột menu chung, liệt kê các ải vào được. W04 thay màn này.
+- Thử lại từ Tạm dừng thì hỏi trước. Thử lại từ Hết HP và Hoàn thành thì không.
+- Nền Trang chính tạm là phòng đang dừng. Thêm tranh A3 ở ART01.
+- Màn Hoàn thành dùng cột chung, nút chính là Về bản đồ.
+- Tiếp tục lượt dở và Hồi sinh tại mốc chỉ có trong preview tới W05 và W06. Tùy chọn âm thanh lưu bằng UserDefaults, S01 mới phát tiếng.
 
 ### Kết quả xác nhận W01
 
@@ -397,6 +405,17 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Sửa sau khi xem trên máy ảo: nền thông báo đậm hơn vì dây sáng phía sau lẫn vào chữ.
 - Màn hình đen trên iPad Simulator 26.4 khi tắt cưỡng bức rồi mở lại app ngay lúc cửa sổ vừa phóng to: không do mã game. Một app chỉ có nền đỏ cũng bị khi làm cùng chuỗi. Lúc đó game vẫn chạy đủ khung hình nhưng hệ thống không hiện cửa sổ. Chờ 5 giây rồi mở lại thì bình thường. Không sửa mã, để ý khi thử iPad thật.
 - Chưa thử hai cửa sổ iPad cùng lúc, chuyển app đúng lúc sang phòng, iOS 18 và máy thật.
+
+### Kết quả xác nhận UI01
+
+- `App/Menu/` giữ cột menu và bảng Âm thanh. `ContentView` giữ màn hiện tại và lớp mở trên nó. Mở app vào Trang chính, không tự chạy.
+- Build Debug và Release cho Simulator đạt, không có cảnh báo từ mã. Bản Release bỏ qua `-sampleLevels`.
+- iPhone 17 Pro Simulator 26.4: đủ đường quay lại của Trang chính, Tạm dừng, Hết HP, Rời lượt, Âm thanh và Hoàn thành. Mở menu rồi quay lại không đổi vị trí người và quái. Chuyển app ở từng màn đó thì vẫn ở đúng màn, đang chơi thì chờ ở Tạm dừng. Mức âm còn sau khi mở lại app.
+- Phòng mẫu: Bản đồ liệt kê đúng ải vào được. Ải 1-3 lỗi thì báo và ở lại menu, từ cả Bản đồ và Trang chính. Cổng có đích lỗi vẫn như W03.
+- iPad Pro 13-inch (M5) Simulator 26.4: toàn màn hình và cửa sổ khoảng 580 × 475 pt đúng bố cục. Xoay dọc rồi ngang lúc chơi thì chờ ở Tạm dừng, ở bảng Âm thanh thì vẫn ở đó.
+- Sửa khi thử: bộ lọc mất màu của SpriteKit làm trống cảnh lúc hết HP nên chuyển sang SwiftUI. Mặt nút không còn biến mất vài khung khi nhả. Menu vừa hiện không nhận chạm trong 0,3 giây, vì chạm nhanh hai lần vào Về bản đồ từng bấm luôn Rời lượt.
+- Hết HP cùng lúc chạm cổng chỉ kiểm tra bằng đọc mã: ưu tiên Hết HP, không ghi tiến trình.
+- Chưa thử Giảm chuyển động, VoiceOver, hai cửa sổ iPad cùng lúc, iOS 18, 30 fps và máy thật.
 
 ## Khu 01 · MVP năm ải
 
