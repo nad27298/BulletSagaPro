@@ -193,6 +193,66 @@ struct LevelRunTests {
         expectFreshCrawlers(LevelRun(map: run.map, maximumHealth: 5, restoring: checkpoint))
     }
 
+    @Test("Chạm gói nhận một lần, nguồn đã nhặt hoặc đang có gói thì không rơi thêm")
+    func collectsEachSourceOnce() {
+        var run = LevelRun(map: makeRunMap())
+        run.dropParts(sourceID: "crawler-01", at: LevelMap.tilePoint(x: 21, y: 2))
+        run.dropParts(sourceID: "crawler-01", at: LevelMap.tilePoint(x: 8, y: 2))
+        #expect(run.drops.map(\.id) == ["test/crawler-01"])
+        #expect(run.collectDrops() == 0)
+
+        run.playerBody = PlayerBody(position: LevelMap.tilePoint(x: 21, y: 2))
+        #expect(run.collectDrops() == 5)
+        #expect(run.collectDrops() == 0)
+        run.dropParts(sourceID: "crawler-01", at: LevelMap.tilePoint(x: 21, y: 2))
+        #expect(run.drops.isEmpty)
+        #expect(run.parts == 5)
+        #expect(run.collectedItemIDs == ["test/crawler-01"])
+    }
+
+    @Test("Hai gói độc lập, chạm cùng bước thì cộng cả hai")
+    func collectsDropsIndependently() {
+        var run = LevelRun(map: makeRunMap())
+        run.dropParts(sourceID: "crawler-01", at: LevelMap.tilePoint(x: 8, y: 2))
+        run.dropParts(sourceID: "crawler-02", at: LevelMap.tilePoint(x: 21, y: 2))
+        run.dropParts(sourceID: "crawler-03", at: LevelMap.tilePoint(x: 21.5, y: 2))
+
+        run.playerBody = PlayerBody(position: LevelMap.tilePoint(x: 21, y: 2))
+        #expect(run.collectDrops() == 10)
+        #expect(run.drops.map(\.id) == ["test/crawler-01"])
+        #expect(run.parts == 10)
+    }
+
+    @Test("Hết HP cùng bước chạm gói thì không nhận")
+    func depletedDoesNotCollect() {
+        var run = LevelRun(map: makeRunMap())
+        run.dropParts(sourceID: "crawler-01", at: run.map.spawnPoint)
+        deplete(&run)
+        #expect(run.collectDrops() == 0)
+        #expect(run.parts == 0)
+        #expect(run.drops.count == 1)
+    }
+
+    // P03 sẽ đổi trường hợp có mốc: giữ phần đã nhặt trước mốc.
+    @Test("Hồi sinh bỏ gói và phần nhặt tạm, quái rơi lại được", arguments: [false, true])
+    func respawnClearsParts(hasCheckpoint: Bool) {
+        var run = LevelRun(map: makeRunMap())
+        run.playerBody = PlayerBody(position: LevelMap.tilePoint(x: 14, y: 2))
+        run.dropParts(sourceID: "crawler-01", at: LevelMap.tilePoint(x: 14, y: 2))
+        run.dropParts(sourceID: "crawler-02", at: LevelMap.tilePoint(x: 21, y: 2))
+        #expect(run.collectDrops() == 5)
+        if hasCheckpoint {
+            run.updateObjectives()
+        }
+        run.respawn(maximumHealth: PlayerHealth.baseMaximum)
+
+        #expect((run.activeCheckpoint != nil) == hasCheckpoint)
+        #expect(run.drops.isEmpty)
+        #expect(run.parts == 0)
+        run.dropParts(sourceID: "crawler-01", at: LevelMap.tilePoint(x: 14, y: 2))
+        #expect(run.drops.count == 1)
+    }
+
     /// Hạ con đầu, con thứ hai mất 1 máu và đã rời chỗ xuất phát.
     private func damageCrawlers(_ run: inout LevelRun) {
         run.crawlers.removeFirst()
@@ -501,6 +561,49 @@ struct GameSceneTests {
         #expect(scene.levelRun.playerHealth.isDepleted)
         #expect(scene.frameSounds.contains(.playerHit))
         #expect(hitCount == PlayerHealth.baseMaximum)
+    }
+
+    @Test("Bắn hạ quái thì rơi gói, pause giữ nguyên, chạy tới thì nhận, chơi lại hoặc đổi ải thì về 0")
+    func dropsAndCollectsParts() throws {
+        let scene = GameScene(map: makeRunMap(spawnX: 18))
+        scene.safeAreaInsets = .zero
+        scene.isRunning = true
+        let fireFinger = NSObject()
+        let fireZone = scene.input.layout.fireZone
+        scene.input.began(ObjectIdentifier(fireFinger), at: CGPoint(x: fireZone.midX, y: fireZone.midY))
+        var time: TimeInterval = 100
+        for _ in 0..<60 where !scene.levelRun.crawlers.isEmpty {
+            scene.update(time)
+            time += GameScene.fixedStep
+        }
+        scene.input.ended(ObjectIdentifier(fireFinger))
+        let drop = try #require(scene.levelRun.drops.first)
+        #expect(drop.id == "test/crawler-01")
+        #expect(scene.levelRun.parts == 0)
+
+        scene.isRunning = false
+        scene.isRunning = true
+        #expect(scene.levelRun.drops.map(\.position) == [drop.position])
+
+        let moveFinger = NSObject()
+        let moveZone = scene.input.layout.moveZone
+        scene.input.began(ObjectIdentifier(moveFinger), at: CGPoint(x: moveZone.maxX - 10, y: moveZone.midY))
+        for _ in 0..<60 {
+            scene.update(time)
+            time += GameScene.fixedStep
+        }
+        #expect(scene.levelRun.drops.isEmpty)
+        #expect(scene.levelRun.parts == 5)
+
+        scene.isRunning = false
+        #expect(scene.levelRun.parts == 5)
+        let collectedRun = scene.levelRun
+        scene.restart()
+        #expect(scene.levelRun.parts == 0)
+        #expect(scene.levelRun.collectedItemIDs.isEmpty)
+
+        enterAndStop(collectedRun.map, in: scene)
+        #expect(scene.levelRun.parts == 0)
     }
 
     private func isPatrolling(_ crawler: Crawler) -> Bool {

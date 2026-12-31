@@ -589,6 +589,17 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Chủ dự án xác nhận P01 đạt ngày 31/12/2026.
 - Chưa thử cài đè trên máy thật, iPad và iOS 18.
 
+### Kết quả xác nhận P02
+
+- `LevelRun` giữ gói đang rơi, ID đã nhặt và linh kiện tạm. ID dạng `a01-s01/crawler-01`, mỗi nguồn nhận một lần. Hết HP cùng bước chạm gói thì không nhận.
+- `PartsDrop` đặt gói ở điểm gần nhất mà **người đứng được**, cùng mặt sàn với quái và không bị tường hay cửa đóng ngăn. Lý do: khe cao 1 ô dưới P4 của 1-2 quái chui vừa còn người thì không.
+- `+5` hiện khoảng 0,75 giây trên chỗ nhặt, ẩn khi chồng dấu `!`. Tổng tạm nằm cạnh HP. Gói và bánh răng là hình tạm, chờ ART04.
+- Để lại cho P03: mức đã nhặt còn 1, giữ phần tạm tại mốc, hút gói ở cổng và cộng kho. Hiện hồi sinh, sang ải hoặc rời lượt đều về 0, nên chưa phát hành P02 riêng.
+- 150 unit test đạt trên iPhone 17 Pro Simulator 26.4, gồm 11 test mới. Build Debug đạt. Review sau khi code không thấy lỗi phải sửa.
+- Simulator 26.4: iPhone 17 Pro chơi 1-1 tới Hoàn thành, `sample-s02` nhặt hai gói, tạm dừng và thử lại tại mốc. iPad Pro 13 toàn màn hình và cửa sổ khoảng 590 pt không chồng nút.
+- Chủ dự án xác nhận P02 đạt ngày 31/12/2026.
+- Chưa thử máy thật, iOS 18 và Giảm chuyển động. Chỗ rơi dưới bục thấp mới kiểm bằng unit test vì chưa có map nào như vậy.
+
 ### Kết quả T02
 
 - Chủ dự án thử ngày 31/12/2026 trên iPhone 16 Pro Max, iOS 27.3. Cả 15 câu đã trả lời, không có câu “chưa”, vui 4/5.
@@ -672,7 +683,7 @@ Kiểm tra món nhặt được ở cỡ trong trận và trên menu. Chưa thay
 | ART02 | Animation di chuyển · xong | Đứng, chạy, nhảy và rơi không trượt chân khi chuyển trạng thái. Dùng `PlayerNode` và bảng neo trong `ArtSource/Area01/source/sockets.csv` |
 | C09 | Nhiều quái trong ải · xong | `LevelMap` khai báo danh sách quái, mỗi con có ID cố định. `LevelRun` chạy, reset và hồi sinh từng con độc lập. 1-1 chơi như cũ. Có test |
 | P01 | Kho linh kiện và save v2 · xong | Đọc file v1 thật bằng `decodeIfPresent`, gồm save có checkpoint, rồi ghi lại với `schema = 2`. Giữ quyền và tiến trình, không cấp bù, không báo hỏng. Tách save mẫu và thật. Có test bằng file v1 mẫu |
-| P02 | Rơi và nhặt linh kiện | Quái rơi gói ở chỗ an toàn, chạm nhận một lần theo ID nguồn, hiện số cộng và tổng tạm |
+| P02 | Rơi và nhặt linh kiện · xong | Quái rơi gói ở chỗ an toàn, chạm nhận một lần theo ID nguồn, hiện số cộng và tổng tạm |
 | P03 | Chốt thưởng và checkpoint | Chạm cổng tự hút gói đang rơi và cộng kho một lần, sau cổng nhặt là cộng ngay. Nguồn chưa nhặt giữ mức đầy đủ khi chơi lại, nguồn đã nhặt còn 20%. Bỏ lượt mất phần tạm. Hồi sinh và mở lại đúng mốc, hai cửa sổ không nhận trùng mức đầy đủ của một nguồn |
 | P04 | Luật nâng súng và giáp | Mỗi nhánh giá 5 rồi 25. Liên thanh 12, 10, 8 bước, chuẩn bị sẵn hồi xung 48, 42, 36 bước cho C06. Lệnh mua kèm cấp đích, gọi hai lần chỉ mua một cấp. Áp dụng ở lần vào ải hoặc hồi sinh kế tiếp. Súng cấp 3 có vệt đạn và chớp nòng riêng |
 | P05 | Màn Nâng cấp | Mở từ Bản đồ, Tạm dừng mọi lúc và Hết HP, đóng về đúng chỗ. Chấm báo khi mua được. Khóa nút ít nhất 0,3 giây sau khi mua. Đủ trạng thái mua, thiếu, tối đa, đang ghi và thử lưu lại không trừ tiền lần nữa |

@@ -7,7 +7,7 @@
 
 import SpriteKit
 
-/// Hình của một ải. Sàn và bục dùng tile, còn tường, công tắc, cửa, đèn và quái là hình khối tạm. Đổi ải thì thay cả node.
+/// Hình của một ải. Sàn và bục dùng tile, còn tường, công tắc, cửa, đèn, quái và gói linh kiện là hình khối tạm. Đổi ải thì thay cả node.
 /// Chỉ vẽ theo trạng thái được truyền vào, không giữ trạng thái chơi.
 final class LevelNode: SKNode {
     /// Hình và hiệu ứng riêng của một quái, giữ tới khi đổi ải để hồi sinh dùng lại.
@@ -36,6 +36,8 @@ final class LevelNode: SKNode {
     // Vuông để phân biệt với đèn đích, `nil` khi ải không có mốc.
     private let checkpointLamp: SKShapeNode?
     private let crawlerVisuals: [CrawlerVisual]
+    /// Hình của các gói đang nằm trong ải, theo ID nguồn.
+    private var dropNodes: [String: PartsNode] = [:]
 
     init(map: LevelMap) {
         switchDoorNode = SwitchDoorNode(
@@ -85,7 +87,13 @@ final class LevelNode: SKNode {
     }
 
     /// Gọi một lần mỗi frame, sau khi mô phỏng xong. `crawlers` chỉ gồm con còn sống.
-    func render(switchDoor: SwitchDoor, crawlers: [Crawler], isGoalLit: Bool, isCheckpointLit: Bool) {
+    func render(
+        switchDoor: SwitchDoor,
+        crawlers: [Crawler],
+        drops: [PartsDrop],
+        isGoalLit: Bool,
+        isCheckpointLit: Bool
+    ) {
         switchDoorNode.render(switchDoor)
         goalLamp.fillColor = isGoalLit ? Self.amber : Self.ink
         checkpointLamp?.fillColor = isCheckpointLit ? Self.amber : Self.ink
@@ -98,6 +106,7 @@ final class LevelNode: SKNode {
             visual.node.hitFlash.render()
             visual.defeatBurst.render()
         }
+        renderDrops(drops)
     }
 
     /// Gọi đúng một lần mỗi bước, trước khi có thể phát hiệu ứng mới ở bước đó.
@@ -121,6 +130,28 @@ final class LevelNode: SKNode {
 
     func playCrawlerDefeat(id: String, at point: CGPoint) {
         visual(of: id)?.defeatBurst.play(at: point)
+    }
+
+    private func renderDrops(_ drops: [PartsDrop]) {
+        let currentIDs = Set(drops.map(\.id))
+        for (id, node) in dropNodes where !currentIDs.contains(id) {
+            node.removeFromParent()
+            dropNodes[id] = nil
+        }
+
+        for drop in drops {
+            let node = dropNodes[drop.id] ?? makeDropNode(id: drop.id)
+            node.position = CGPoint(x: drop.frame.midX, y: drop.frame.midY)
+        }
+    }
+
+    private func makeDropNode(id: String) -> PartsNode {
+        let node = PartsNode(diameter: PartsDrop.size.height)
+        // Trên địa hình và đèn, dưới người chơi.
+        node.zPosition = 0.5
+        addChild(node)
+        dropNodes[id] = node
+        return node
     }
 
     private func visual(of crawlerID: String) -> CrawlerVisual? {

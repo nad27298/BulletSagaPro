@@ -34,6 +34,7 @@ final class GameScene: SKScene {
     // Tia và dấu trúng tạm, dựng một lần rồi dùng lại.
     private let tracerNode = SKSpriteNode(color: .white, size: CGSize(width: 1, height: 1))
     private let hitNode = SKSpriteNode(color: .orange, size: CGSize(width: 4, height: 4))
+    private let partsPopup = PartsPopup()
     private var tracerRemaining: TimeInterval = 0
     private var lastUpdateTime: TimeInterval?
     private(set) var frameDelta: TimeInterval = 0
@@ -312,6 +313,7 @@ final class GameScene: SKScene {
         // Không xóa input: `enter` đã bỏ ngón của ải cũ, ngón đặt xuống lúc mờ ra dùng cho ải mới.
         playerNode.resetAnimation()
         playerNode.hitFlash.stop()
+        partsPopup.stop()
         // Frame kế chỉ đặt mốc để thời gian dựng ải không tính vào lượt mới.
         lastUpdateTime = nil
         accumulatedTime = 0
@@ -324,6 +326,7 @@ final class GameScene: SKScene {
         renderLevel()
         playerNode.muzzleFlash.render()
         playerNode.hitFlash.render()
+        partsPopup.render(warnings: levelRun.crawlers.compactMap { CrawlerNode.warningFrame(of: $0) })
         updateCamera()
     }
 
@@ -331,6 +334,7 @@ final class GameScene: SKScene {
         levelNode.render(
             switchDoor: levelRun.switchDoor,
             crawlers: levelRun.crawlers,
+            drops: levelRun.drops,
             isGoalLit: levelRun.hasReachedGate,
             isCheckpointLit: hasCheckpoint
         )
@@ -372,6 +376,7 @@ final class GameScene: SKScene {
         playerNode.resetAnimation()
         // Chỉ reset mới xóa, pause giữ nguyên hiệu ứng trúng đòn.
         playerNode.hitFlash.stop()
+        partsPopup.stop()
         levelNode.stopEffects()
     }
 
@@ -415,6 +420,7 @@ final class GameScene: SKScene {
         // Tăng tuổi trước khi bắn để phát mới bắt đầu ở tuổi 0.
         playerNode.muzzleFlash.step()
         playerNode.hitFlash.step()
+        partsPopup.step()
         levelNode.stepEffects()
         if levelRun.stepSwitchDoor() {
             frameSounds.insert(.doorOpen)
@@ -427,6 +433,10 @@ final class GameScene: SKScene {
         if isTouched, levelRun.playerHealth.takeHit() {
             playerNode.hitFlash.play()
             frameSounds.insert(.playerHit)
+        }
+        let collectedParts = levelRun.collectDrops()
+        if collectedParts > 0 {
+            partsPopup.play(amount: collectedParts, above: levelRun.playerBody.position)
         }
         levelRun.cameraFollow.step(
             position: levelRun.playerBody.position,
@@ -471,6 +481,7 @@ final class GameScene: SKScene {
         }
 
         levelRun.crawlers.remove(at: index)
+        levelRun.dropParts(sourceID: crawler.id, at: crawler.position)
         levelNode.playCrawlerDefeat(id: crawler.id, at: CGPoint(x: crawler.frame.midX, y: crawler.frame.midY))
     }
 
@@ -587,6 +598,7 @@ final class GameScene: SKScene {
             input: input,
             health: levelRun.playerHealth.current,
             maximumHealth: levelRun.playerHealth.maximum,
+            parts: levelRun.parts,
             stepCount: levelRun.stepCount,
             showsTravelError: levelRun.hasTravelFailed
         )
@@ -617,6 +629,8 @@ final class GameScene: SKScene {
             world.addChild(node)
         }
         hideTracer()
+        partsPopup.zPosition = 3
+        world.addChild(partsPopup)
     }
 
     /// Luôn là con đầu tiên để người và tia bắn cùng lớp vẽ đè lên.

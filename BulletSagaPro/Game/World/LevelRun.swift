@@ -21,6 +21,12 @@ struct LevelRun {
     var playerHealth: PlayerHealth
     /// Quái còn sống, theo thứ tự trong map.
     var crawlers: [Crawler]
+    /// Gói linh kiện chưa nhặt trong ải.
+    private(set) var drops: [PartsDrop] = []
+    /// Linh kiện nhặt trong lượt, chưa vào kho.
+    private(set) var parts = 0
+    /// Nguồn đã nhặt trong lượt, cùng dạng ID với `PartsDrop.id`.
+    private(set) var collectedItemIDs: Set<String> = []
     var gun = BasicGun()
     private(set) var switchDoor = SwitchDoor()
     var cameraFollow: CameraFollow
@@ -104,6 +110,37 @@ struct LevelRun {
 
         needsSave = activeCheckpoint != nil
         return true
+    }
+
+    /// Thả gói của quái vừa bị hạ, `point` là điểm giữa đáy của nó. Mỗi nguồn chỉ cho một gói mỗi lượt.
+    mutating func dropParts(sourceID: String, at point: CGPoint) {
+        let id = "\(map.id)/\(sourceID)"
+        guard !collectedItemIDs.contains(id), !drops.contains(where: { $0.id == id }) else {
+            return
+        }
+
+        let position = PartsDrop.landingPoint(near: point, solids: activeSolids, roomSize: map.size)
+        drops.append(PartsDrop(id: id, amount: PartsDrop.enemyAmount, position: position))
+    }
+
+    /// Nhặt mọi gói đang chạm người và trả về số linh kiện vừa cộng.
+    /// Gọi sau khi đã xét mất máu, trước `updateObjectives()`. Hết HP thì không nhặt.
+    mutating func collectDrops() -> Int {
+        guard !drops.isEmpty, !playerHealth.isDepleted else {
+            return 0
+        }
+
+        let playerFrame = playerBody.frame
+        let touched = drops.filter { $0.frame.overlaps(playerFrame) }
+        guard !touched.isEmpty else {
+            return 0
+        }
+
+        drops.removeAll { $0.frame.overlaps(playerFrame) }
+        collectedItemIDs.formUnion(touched.map(\.id))
+        let amount = touched.reduce(0) { $0 + $1.amount }
+        parts += amount
+        return amount
     }
 
     /// Về mốc với đầy HP và đủ quái mới, chưa có mốc thì về đầu lượt mới.

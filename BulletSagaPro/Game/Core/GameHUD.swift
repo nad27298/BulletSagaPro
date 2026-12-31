@@ -8,7 +8,7 @@
 import SpriteKit
 import UIKit
 
-/// Nút chơi và HP bằng hình khối theo U04, U09. Là con của camera nên tính bằng pt, gốc ở giữa khung.
+/// Nút chơi, HP và linh kiện của lượt bằng hình khối theo U04, U09. Là con của camera nên tính bằng pt, gốc ở giữa khung.
 /// Chỉ vẽ và tính vùng chạm, không giữ trạng thái chơi.
 final class GameHUD: SKNode {
     private static let ivory = SKColor(red: 0.98, green: 0.91, blue: 0.79, alpha: 1)
@@ -31,7 +31,9 @@ final class GameHUD: SKNode {
     private static let cellStep: CGFloat = 18
     private static let healthPadding: CGFloat = 10
     private static let healthPanelHeight = cellSize.height + 2 * healthPadding
-    /// Khung cao từ mức này (iPad rộng) thì phóng HP.
+    private static let partsPanelWidth: CGFloat = 75
+    private static let partsGap: CGFloat = 8
+    /// Khung cao từ mức này (iPad rộng) thì phóng HP và linh kiện.
     private static let largeHeight: CGFloat = 700
     private static let largeHealthScale: CGFloat = 1.35
     /// Nửa nhịp nhấp nháy khi còn 1 HP, tính theo bước mô phỏng.
@@ -87,6 +89,10 @@ final class GameHUD: SKNode {
     )
     // HP đang vẽ, chỉ đổi màu vạch khi khác.
     private var shownHealth: Int?
+    // Con của `healthNode` nên phóng to và đổi chỗ cùng HP.
+    private let partsNode = SKNode()
+    private let partsLabel = SKLabelNode()
+    private var shownParts: Int?
 
     override init() {
         super.init()
@@ -111,6 +117,7 @@ final class GameHUD: SKNode {
         lowHealthOutline.strokeColor = Self.ivory
         lowHealthOutline.lineWidth = 1.5
         addChild(healthNode)
+        buildParts()
         buildHealth(maximum: PlayerHealth.baseMaximum)
     }
 
@@ -173,7 +180,14 @@ final class GameHUD: SKNode {
         )
     }
 
-    func render(input: GameInput, health: Int, maximumHealth: Int, stepCount: Int, showsTravelError: Bool) {
+    func render(
+        input: GameInput,
+        health: Int,
+        maximumHealth: Int,
+        parts: Int,
+        stepCount: Int,
+        showsTravelError: Bool
+    ) {
         leftButton.isHeld = input.direction < 0
         rightButton.isHeld = input.direction > 0
         jumpButton.isHeld = input.isJumpHeld
@@ -185,6 +199,49 @@ final class GameHUD: SKNode {
             buildHealth(maximum: maximumHealth)
         }
         renderHealth(health, stepCount: stepCount)
+        renderParts(parts)
+    }
+
+    /// Gốc ở góc trên trái tấm nền, `buildHealth` đặt cạnh phải HP.
+    private func buildParts() {
+        let panel = SKShapeNode(
+            rect: CGRect(
+                x: 0,
+                y: -Self.healthPanelHeight,
+                width: Self.partsPanelWidth,
+                height: Self.healthPanelHeight
+            ),
+            cornerRadius: 8
+        )
+        panel.fillColor = Self.panelFill
+        panel.strokeColor = .clear
+        partsNode.addChild(panel)
+
+        let icon = PartsNode(diameter: 24)
+        icon.position = CGPoint(x: 19, y: -Self.healthPanelHeight / 2)
+        icon.zPosition = 0.1
+        partsNode.addChild(icon)
+
+        partsLabel.horizontalAlignmentMode = .left
+        partsLabel.verticalAlignmentMode = .center
+        partsLabel.position = CGPoint(x: 38, y: -Self.healthPanelHeight / 2)
+        partsLabel.zPosition = 0.1
+        partsNode.addChild(partsLabel)
+    }
+
+    private func renderParts(_ parts: Int) {
+        guard parts != shownParts else {
+            return
+        }
+
+        shownParts = parts
+        partsLabel.attributedText = NSAttributedString(
+            string: "\(parts)",
+            attributes: [
+                .font: UIFont.monospacedDigitSystemFont(ofSize: 20, weight: .semibold),
+                .foregroundColor: Self.amber
+            ]
+        )
     }
 
     /// `maximum` ít nhất là 1.
@@ -205,6 +262,8 @@ final class GameHUD: SKNode {
         panel.fillColor = Self.panelFill
         panel.strokeColor = .clear
         healthNode.addChild(panel)
+        partsNode.position.x = size.width + Self.partsGap
+        healthNode.addChild(partsNode)
 
         healthCells = (0..<maximum).map { _ in
             SKShapeNode(rectOf: Self.cellSize, cornerRadius: 3)
