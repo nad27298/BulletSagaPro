@@ -68,6 +68,21 @@ struct PlayerProgressTests {
         #expect(progress.upgradeIDs == ["gun"])
     }
 
+    @Test("Nguồn mới cộng đủ, nguồn đã chốt còn 20%")
+    func collectedSourceGivesLess() {
+        var progress = PlayerProgress()
+        progress.collect(["a-1/crawler-01": 5])
+        #expect(progress.parts == 5)
+
+        progress.collect(["a-1/crawler-01": 5, "a-1/crawler-02": 5])
+        #expect(progress.parts == 11)
+        #expect(progress.collectedItemIDs == ["a-1/crawler-01", "a-1/crawler-02"])
+
+        // Cùng ID vật ở ải khác là nguồn khác.
+        progress.collect(["a-2/crawler-01": 5])
+        #expect(progress.parts == 16)
+    }
+
     @Test("Bản sau thêm thưởng cho ải cũ thì chơi lại vẫn nhận")
     func upgradeAddedLaterIsGranted() {
         let oldRegions = [Self.makeRegion("a", levels: ["a-1"])]

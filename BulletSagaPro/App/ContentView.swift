@@ -399,11 +399,17 @@ struct ContentView: View {
             scene.safeAreaInsets = uiEdgeInsets(safeAreaInsets)
             scene.displayScale = displayScale
             // Chỉ giữ binding của trạng thái, không giữ State chứa scene để tránh vòng tham chiếu.
-            scene.onComplete = { [store, weak scene] levelID in
+            scene.onComplete = { [store, weak scene] levelID, items in
                 guard let scene else {
                     return
                 }
-                store.complete(levelID, in: LevelCatalog.regions, owner: scene)
+                store.complete(levelID, collecting: items, in: LevelCatalog.regions, owner: scene)
+            }
+            scene.onCollect = { [store] items in
+                store.updateProgress { $0.collect(items) }
+            }
+            scene.isItemCollected = { [store] itemID in
+                store.data.progress.collectedItemIDs.contains(itemID)
             }
             scene.onSaveRun = { [store, weak scene] run in
                 guard let scene else {

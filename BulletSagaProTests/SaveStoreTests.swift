@@ -115,6 +115,47 @@ struct SaveStoreTests {
         #expect(store.data.progress.completedLevelIDs == ["a-1"])
     }
 
+    @Test("Chốt ở cổng ghi kho, nguồn, ải và bỏ lượt trong một lần đổi, ghi lỗi rồi thử lại không cộng thêm")
+    func completingBanksPartsOnce() throws {
+        defer { cleanUp() }
+        let window = Window()
+        let store = SaveStore(fileURL: fileURL)
+        store.saveRun(Self.checkpointRun, owner: window)
+        store.flush()
+        try setDirectoryWritable(false)
+        let revision = store.data.revision
+        store.complete("a-1", collecting: ["a-1/x": 5, "a-1/y": 5], in: Self.regions, owner: window)
+        #expect(store.data.revision == revision + 1)
+        store.flush()
+        #expect(store.problem == .writeFailed)
+        #expect(store.hasUnsavedProgress)
+
+        try setDirectoryWritable(true)
+        store.flush()
+        store.flush()
+        let reopened = SaveStore(fileURL: fileURL)
+        #expect(reopened.data.progress.parts == 10)
+        #expect(reopened.data.progress.collectedItemIDs == ["a-1/x", "a-1/y"])
+        #expect(reopened.data.progress.completedLevelIDs == ["a-1"])
+        #expect(reopened.data.run == nil)
+    }
+
+    @Test("Hai cửa sổ chốt cùng nguồn: một bên nhận đủ, bên sau nhận 1, lượt đang lưu còn nguyên")
+    func secondWindowGetsLess() {
+        defer { cleanUp() }
+        let first = Window()
+        let second = Window()
+        let store = SaveStore(fileURL: fileURL)
+        store.saveRun(Self.checkpointRun, owner: second)
+        store.complete("a-1", collecting: ["a-1/x": 5], in: Self.regions, owner: first)
+        #expect(store.data.progress.parts == 5)
+        #expect(store.data.run == Self.checkpointRun)
+
+        store.complete("a-1", collecting: ["a-1/x": 5], in: Self.regions, owner: second)
+        #expect(store.data.progress.parts == 6)
+        #expect(store.data.run == nil)
+    }
+
     @Test("Ghi lỗi thì giữ thay đổi, lần sau ghi được")
     func retriesAfterWriteFailure() throws {
         defer { cleanUp() }

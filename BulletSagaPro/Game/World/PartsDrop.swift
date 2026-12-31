@@ -16,6 +16,7 @@ struct PartsDrop {
 
     /// ID nguồn kèm ID ải, cùng dạng với `PlayerProgress.collectedItemIDs`.
     let id: String
+    /// Mức đầy đủ, dành cho nguồn chưa chốt lần nào.
     let amount: Int
     /// Điểm giữa đáy.
     let position: CGPoint
@@ -27,6 +28,11 @@ struct PartsDrop {
             width: Self.size.width,
             height: Self.size.height
         )
+    }
+
+    /// Số linh kiện thực nhận, nguồn đã chốt trước đó chỉ còn 20%.
+    static func receivedAmount(of fullAmount: Int, isCollected: Bool) -> Int {
+        isCollected ? fullAmount / 5 : fullAmount
     }
 
     /// Chỗ gần `point` nhất mà người đứng được, cùng độ cao và không bị vật cản ngăn.

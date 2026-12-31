@@ -17,6 +17,15 @@ final class LevelNode: SKNode {
         let defeatBurst = DefeatBurst()
     }
 
+    /// Gói đã nhặt ở cổng, đang bay về người. Chỉ để nhìn.
+    private struct PulledDrop {
+        let node: PartsNode
+        let start: CGPoint
+        var age = 0
+    }
+
+    /// Số bước gói bay từ chỗ nằm tới người.
+    private static let pullDuration = 18
     /// Phần sàn và tường vẽ thêm ngoài phòng, chỉ để nhìn khi camera lùi qua mép.
     private static let outerExtension = 12 * LevelMap.tileSize
     private static let goalLampHeight: CGFloat = 24
@@ -38,6 +47,7 @@ final class LevelNode: SKNode {
     private let crawlerVisuals: [CrawlerVisual]
     /// Hình của các gói đang nằm trong ải, theo ID nguồn.
     private var dropNodes: [String: PartsNode] = [:]
+    private var pulledDrops: [PulledDrop] = []
 
     init(map: LevelMap) {
         switchDoorNode = SwitchDoorNode(
@@ -87,10 +97,12 @@ final class LevelNode: SKNode {
     }
 
     /// Gọi một lần mỗi frame, sau khi mô phỏng xong. `crawlers` chỉ gồm con còn sống.
+    /// `playerCenter` là đích của các gói đang bay.
     func render(
         switchDoor: SwitchDoor,
         crawlers: [Crawler],
         drops: [PartsDrop],
+        playerCenter: CGPoint,
         isGoalLit: Bool,
         isCheckpointLit: Bool
     ) {
@@ -107,6 +119,7 @@ final class LevelNode: SKNode {
             visual.defeatBurst.render()
         }
         renderDrops(drops)
+        renderPulledDrops(to: playerCenter)
     }
 
     /// Gọi đúng một lần mỗi bước, trước khi có thể phát hiệu ứng mới ở bước đó.
@@ -115,6 +128,9 @@ final class LevelNode: SKNode {
             visual.node.hitFlash.step()
             visual.defeatBurst.step()
         }
+        for index in pulledDrops.indices {
+            pulledDrops[index].age += 1
+        }
     }
 
     func stopEffects() {
@@ -122,6 +138,10 @@ final class LevelNode: SKNode {
             visual.node.hitFlash.stop()
             visual.defeatBurst.stop()
         }
+        for drop in pulledDrops {
+            drop.node.removeFromParent()
+        }
+        pulledDrops = []
     }
 
     func playCrawlerHit(id: String) {
@@ -130,6 +150,32 @@ final class LevelNode: SKNode {
 
     func playCrawlerDefeat(id: String, at point: CGPoint) {
         visual(of: id)?.defeatBurst.play(at: point)
+    }
+
+    /// Cho các gói vừa được hút ở cổng bay về người.
+    func playPull(_ drops: [PartsDrop]) {
+        for drop in drops {
+            // Gói vừa rơi ở chính bước này thì chưa có node.
+            let node = dropNodes[drop.id] ?? makeDropNode(id: drop.id)
+            dropNodes[drop.id] = nil
+            pulledDrops.append(PulledDrop(node: node, start: CGPoint(x: drop.frame.midX, y: drop.frame.midY)))
+        }
+    }
+
+    private func renderPulledDrops(to target: CGPoint) {
+        for drop in pulledDrops {
+            // Chậm lúc đầu, nhanh dần khi tới gần.
+            let progress = min(1, CGFloat(drop.age) / CGFloat(Self.pullDuration))
+            let eased = progress * progress
+            drop.node.position = CGPoint(
+                x: drop.start.x + (target.x - drop.start.x) * eased,
+                y: drop.start.y + (target.y - drop.start.y) * eased
+            )
+            if drop.age >= Self.pullDuration {
+                drop.node.removeFromParent()
+            }
+        }
+        pulledDrops.removeAll { $0.age >= Self.pullDuration }
     }
 
     private func renderDrops(_ drops: [PartsDrop]) {

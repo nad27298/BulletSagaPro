@@ -47,8 +47,13 @@ final class GameScene: SKScene {
     /// Tiếng của frame gần nhất. Frame chạy nhiều bước thì mỗi loại chỉ phát một lần.
     private(set) var frameSounds: Set<SoundEffect> = []
 
-    /// Gọi một lần mỗi lượt khi tới cổng, trước `onFinish` và `onTravel`. Tham số là ID ải.
-    var onComplete: ((String) -> Void)?
+    /// Gọi một lần mỗi lượt khi tới cổng, trước `onFinish` và `onTravel`.
+    /// Tham số là ID ải và mức đầy đủ của các nguồn cần chốt, theo ID nguồn.
+    var onComplete: ((String, [String: Int]) -> Void)?
+    /// Gọi ở cuối frame vừa nhặt gói khi đã qua cổng mà còn ở lại ải. Tham số như `onComplete`.
+    var onCollect: (([String: Int]) -> Void)?
+    /// Nguồn có ID này đã chốt vào kho chưa, theo tiến trình mới nhất.
+    var isItemCollected: (String) -> Bool = { _ in false }
     /// Gọi khi tới cổng của ải cuối hiện có, sau khi scene đã tự dừng. Tham số là số bước của lượt.
     var onFinish: ((Int) -> Void)?
     /// Gọi một lần khi hết HP, sau khi scene đã tự dừng. Phòng giữ nguyên tới khi `respawn()`, `restart()` hoặc `enter(_:)`.
@@ -190,6 +195,7 @@ final class GameScene: SKScene {
         // Trừ trước khi mô phỏng để tia của phát mới luôn hiện ít nhất một frame.
         updateTracer(by: frameDelta)
         advanceSimulation(by: frameDelta)
+        bankPartsAfterGate()
         renderRoom()
         updateInputDisplay()
 
@@ -228,6 +234,19 @@ final class GameScene: SKScene {
         renderRoom()
     }
 
+    /// Chốt gói vừa nhặt khi đã qua cổng, trước khi xét hết HP vì gói đó là của người chơi ngay.
+    /// Trước khi vẽ HUD để bộ đếm không nháy số. Bước vừa tới cổng thì `onComplete` chốt.
+    private func bankPartsAfterGate() {
+        guard levelRun.hasReachedGate, levelRun.gateEvent != .reached else {
+            return
+        }
+
+        let items = levelRun.takeUnbankedParts()
+        if !items.isEmpty {
+            onCollect?(items)
+        }
+    }
+
     private func handleGateEvent() {
         guard let event = levelRun.gateEvent else {
             return
@@ -236,7 +255,9 @@ final class GameScene: SKScene {
         levelRun.gateEvent = nil
         switch event {
         case .reached:
-            onComplete?(map.id)
+            onComplete?(map.id, levelRun.takeUnbankedParts())
+            // Phần tạm vừa về 0, vẽ lại ngay để bộ đếm không nháy tổng cũ một frame.
+            updateInputDisplay()
             if nextLevelID == nil {
                 isRunning = false
                 onFinish?(levelRun.stepCount)
@@ -335,6 +356,7 @@ final class GameScene: SKScene {
             switchDoor: levelRun.switchDoor,
             crawlers: levelRun.crawlers,
             drops: levelRun.drops,
+            playerCenter: CGPoint(x: levelRun.playerBody.frame.midX, y: levelRun.playerBody.frame.midY),
             isGoalLit: levelRun.hasReachedGate,
             isCheckpointLit: hasCheckpoint
         )
@@ -434,16 +456,23 @@ final class GameScene: SKScene {
             playerNode.hitFlash.play()
             frameSounds.insert(.playerHit)
         }
-        let collectedParts = levelRun.collectDrops()
-        if collectedParts > 0 {
-            partsPopup.play(amount: collectedParts, above: levelRun.playerBody.position)
-        }
+        var collectedParts = levelRun.collectDrops(isCollected: isItemCollected)
         levelRun.cameraFollow.step(
             position: levelRun.playerBody.position,
             isGrounded: levelRun.playerBody.isGrounded,
             deltaTime: CGFloat(Self.fixedStep)
         )
         levelRun.updateObjectives()
+        if levelRun.gateEvent == .reached {
+            // Ải cuối dừng ngay ở cổng nên không có lúc để gói bay.
+            if nextLevelID != nil, !UIAccessibility.isReduceMotionEnabled {
+                levelNode.playPull(levelRun.drops)
+            }
+            collectedParts += levelRun.collectAllDrops(isCollected: isItemCollected)
+        }
+        if collectedParts > 0 {
+            partsPopup.play(amount: collectedParts, above: levelRun.playerBody.position)
+        }
         if levelRun.gateEvent == nil, command.interactPressed, canTravel {
             levelRun.gateEvent = .travel
         }

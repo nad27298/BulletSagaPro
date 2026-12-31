@@ -229,13 +229,14 @@ struct LevelRunTests {
         run.dropParts(sourceID: "crawler-01", at: run.map.spawnPoint)
         deplete(&run)
         #expect(run.collectDrops() == 0)
+        // Ở cổng cũng không hút.
+        #expect(run.collectAllDrops() == 0)
         #expect(run.parts == 0)
         #expect(run.drops.count == 1)
     }
 
-    // P03 sẽ đổi trường hợp có mốc: giữ phần đã nhặt trước mốc.
-    @Test("Hồi sinh bỏ gói và phần nhặt tạm, quái rơi lại được", arguments: [false, true])
-    func respawnClearsParts(hasCheckpoint: Bool) {
+    @Test("Hồi sinh giữ phần nhặt trước mốc, chưa có mốc thì về 0", arguments: [false, true])
+    func respawnKeepsPartsAtCheckpoint(hasCheckpoint: Bool) {
         var run = LevelRun(map: makeRunMap())
         run.playerBody = PlayerBody(position: LevelMap.tilePoint(x: 14, y: 2))
         run.dropParts(sourceID: "crawler-01", at: LevelMap.tilePoint(x: 14, y: 2))
@@ -248,9 +249,82 @@ struct LevelRunTests {
 
         #expect((run.activeCheckpoint != nil) == hasCheckpoint)
         #expect(run.drops.isEmpty)
-        #expect(run.parts == 0)
+        #expect(run.parts == (hasCheckpoint ? 5 : 0))
+        // Nguồn đã cho đồ trước mốc không cho lần nữa.
         run.dropParts(sourceID: "crawler-01", at: LevelMap.tilePoint(x: 14, y: 2))
-        #expect(run.drops.count == 1)
+        #expect(run.drops.count == (hasCheckpoint ? 0 : 1))
+    }
+
+    @Test("Nhặt trước và sau mốc: hồi sinh hoặc mở lại chỉ còn phần tại mốc", arguments: [false, true])
+    func restoresPartsAtCheckpoint(isReopened: Bool) throws {
+        var run = LevelRun(map: makeRunMap())
+        collect("crawler-01", in: &run)
+        run.updateObjectives()
+        collect("crawler-02", in: &run)
+        #expect(run.parts == 10)
+        // Bật công tắc sau mốc cũng lưu, nhưng không kéo theo phần nhặt sau mốc.
+        run.activateSwitch()
+
+        let checkpoint = try #require(run.savedRun?.checkpoint)
+        #expect(checkpoint.parts == 5)
+        #expect(checkpoint.collectedItemIDs == ["test/crawler-01"])
+
+        if isReopened {
+            run = LevelRun(map: run.map, maximumHealth: 5, restoring: checkpoint)
+        } else {
+            run.respawn(maximumHealth: 5)
+            // Hồi sinh lần nữa vẫn vậy.
+            run.respawn(maximumHealth: 5)
+        }
+        #expect(run.parts == 5)
+        #expect(run.collectedItemIDs == ["test/crawler-01"])
+        #expect(run.savedRun?.checkpoint == checkpoint)
+
+        collect("crawler-02", in: &run)
+        #expect(run.parts == 10)
+        reachGate(&run)
+        #expect(run.takeUnbankedParts() == ["test/crawler-01": 5, "test/crawler-02": 5])
+    }
+
+    @Test("Nguồn đã chốt chỉ còn 1, vẫn báo mức đầy đủ để kho tự tính")
+    func collectedSourceGivesLess() {
+        var run = LevelRun(map: makeRunMap())
+        run.dropParts(sourceID: "crawler-01", at: run.map.spawnPoint)
+        run.dropParts(sourceID: "crawler-02", at: LevelMap.tilePoint(x: 21, y: 2))
+        #expect(run.collectDrops { $0 == "test/crawler-01" } == 1)
+        #expect(run.collectAllDrops { $0 == "test/crawler-01" } == 5)
+        #expect(run.parts == 6)
+        #expect(run.drops.isEmpty)
+        #expect(run.takeUnbankedParts() == ["test/crawler-01": 5, "test/crawler-02": 5])
+    }
+
+    @Test("Mỗi nguồn chốt một lần mỗi lượt, hồi sinh sau cổng không chốt lại")
+    func banksEachSourceOnce() {
+        var run = LevelRun(map: makeRunMap())
+        collect("crawler-01", in: &run)
+        run.updateObjectives()
+        collect("crawler-02", in: &run)
+        reachGate(&run)
+        #expect(run.takeUnbankedParts().count == 2)
+        #expect(run.parts == 0)
+        #expect(run.takeUnbankedParts().isEmpty)
+
+        run.respawn(maximumHealth: 5)
+        #expect(run.parts == 0)
+        #expect(run.takeUnbankedParts().isEmpty)
+        run.dropParts(sourceID: "crawler-01", at: run.map.spawnPoint)
+        run.dropParts(sourceID: "crawler-02", at: run.map.spawnPoint)
+        #expect(run.drops.isEmpty)
+
+        collect("crawler-03", in: &run)
+        #expect(run.takeUnbankedParts() == ["test/crawler-03": 5])
+    }
+
+    /// Đứng trong vùng mốc, thả gói tại chỗ rồi nhặt.
+    private func collect(_ sourceID: String, in run: inout LevelRun) {
+        run.playerBody = PlayerBody(position: LevelMap.tilePoint(x: 14, y: 2))
+        run.dropParts(sourceID: sourceID, at: run.playerBody.position)
+        #expect(run.collectDrops() == 5)
     }
 
     /// Hạ con đầu, con thứ hai mất 1 máu và đã rời chỗ xuất phát.
@@ -459,7 +533,7 @@ struct GameSceneTests {
     func finishesOnce() {
         let scene = GameScene(map: makeRunMap(spawnX: 28))
         var events: [String] = []
-        scene.onComplete = { events.append("complete \($0)") }
+        scene.onComplete = { levelID, _ in events.append("complete \(levelID)") }
         scene.onFinish = { _ in events.append("finish") }
 
         var time = runUntilStopped(scene)
@@ -468,6 +542,72 @@ struct GameSceneTests {
             scene.update(time)
         }
         #expect(events == ["complete test", "finish"])
+    }
+
+    @Test("Chạm cổng thì hút gói sót, chốt một lần rồi mới kết thúc, bộ đếm về 0")
+    func gateCollectsRemainingDrops() {
+        // Người đứng giữa cửa và cổng. Cổng bắt đầu ở x = 27, quái bị hạ ở sâu hơn nên người tới cổng trước khi chạm gói.
+        let scene = GameScene(map: makeRunMap(spawnX: 26.5, patrols: [28...30]))
+        var events: [String] = []
+        var items: [String: Int] = [:]
+        scene.onComplete = { _, collected in
+            events.append("complete")
+            items = collected
+        }
+        scene.onCollect = { _ in events.append("collect") }
+        scene.onFinish = { _ in events.append("finish") }
+
+        defeatCrawlers(in: scene)
+        #expect(scene.levelRun.drops.count == 1)
+        #expect(events.isEmpty)
+
+        runRight(in: scene)
+        #expect(events == ["complete", "finish"])
+        #expect(items == ["test/crawler-01": 5])
+        #expect(scene.levelRun.drops.isEmpty)
+        #expect(scene.levelRun.parts == 0)
+    }
+
+    @Test("Đã qua cổng thì nhặt gói nào chốt ngay gói đó, không báo tới cổng lần nữa")
+    func collectsImmediatelyAfterGate() {
+        let scene = GameScene(map: makeRunMap(spawnX: 27.5, patrols: [29.5...30.5]))
+        var completed: [[String: Int]] = []
+        var collected: [[String: Int]] = []
+        scene.onComplete = { completed.append($1) }
+        scene.onCollect = { collected.append($0) }
+
+        // Map thử là ải cuối nên scene dừng ở cổng, chạy tiếp để thử lúc ở lại ải.
+        runUntilStopped(scene)
+        #expect(completed == [[:]])
+        defeatCrawlers(in: scene)
+        runRight(in: scene)
+        #expect(collected == [["test/crawler-01": 5]])
+        #expect(completed.count == 1)
+        #expect(scene.levelRun.parts == 0)
+    }
+
+    /// Giữ Bắn tới khi hết quái, xong thì scene đang dừng.
+    private func defeatCrawlers(in scene: GameScene) {
+        scene.safeAreaInsets = .zero
+        let fireZone = scene.input.layout.fireZone
+        hold(CGPoint(x: fireZone.midX, y: fireZone.midY), in: scene) { scene.levelRun.crawlers.isEmpty }
+        #expect(scene.levelRun.crawlers.isEmpty)
+    }
+
+    private func runRight(in scene: GameScene) {
+        let moveZone = scene.input.layout.moveZone
+        hold(CGPoint(x: moveZone.maxX - 10, y: moveZone.midY), in: scene) { false }
+    }
+
+    /// Giữ một ngón tối đa một giây, xong thì scene đang dừng.
+    private func hold(_ point: CGPoint, in scene: GameScene, until isDone: () -> Bool) {
+        scene.isRunning = true
+        let finger = NSObject()
+        scene.input.began(ObjectIdentifier(finger), at: point)
+        for frame in 0..<60 where scene.isRunning && !isDone() {
+            scene.update(100 + Double(frame) * GameScene.fixedStep)
+        }
+        scene.isRunning = false
     }
 
     @Test("Frame đầu chỉ đặt mốc thời gian, giật dài chạy tối đa 4 bước")

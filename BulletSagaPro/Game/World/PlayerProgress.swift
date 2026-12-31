@@ -62,6 +62,15 @@ struct PlayerProgress: Codable, Equatable {
         weaponIDs.insert(weaponID)
     }
 
+    /// Cộng kho và ghi các nguồn vừa chốt. `fullAmounts` là mức đầy đủ theo ID nguồn.
+    /// Mức thực nhận xét theo kho lúc này, vì cửa sổ khác có thể đã chốt nguồn đó trước.
+    mutating func collect(_ fullAmounts: [String: Int]) {
+        for (id, fullAmount) in fullAmounts {
+            let isNew = collectedItemIDs.insert(id).inserted
+            parts += PartsDrop.receivedAmount(of: fullAmount, isCollected: !isNew)
+        }
+    }
+
     /// Quy tắc vào ải dùng chung cho bản đồ, cổng và khôi phục save.
     func canEnter(_ levelID: String, in regions: [LevelRegion]) -> Bool {
         guard let (regionIndex, levelIndex) = Self.locate(levelID, in: regions) else {

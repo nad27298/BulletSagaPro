@@ -27,6 +27,11 @@ struct LevelRun {
     private(set) var parts = 0
     /// Nguồn đã nhặt trong lượt, cùng dạng ID với `PartsDrop.id`.
     private(set) var collectedItemIDs: Set<String> = []
+    /// Phần của `collectedItemIDs` đã vào kho.
+    private var bankedItemIDs: Set<String> = []
+    /// `parts` và `collectedItemIDs` tại mốc, dùng khi hồi sinh và khi lưu.
+    private var checkpointParts = 0
+    private var checkpointItemIDs: Set<String> = []
     var gun = BasicGun()
     private(set) var switchDoor = SwitchDoor()
     var cameraFollow: CameraFollow
@@ -57,6 +62,7 @@ struct LevelRun {
         activeCheckpoint = checkpoint
         switchDoor = SwitchDoor(isOpen: saved.isSwitchActivated)
         stepCount = saved.stepCount
+        restoreParts(saved.parts, itemIDs: saved.collectedItemIDs)
     }
 
     private init(map: LevelMap, position: CGPoint, maximumHealth: Int) {
@@ -90,7 +96,13 @@ struct LevelRun {
         }
 
         let checkpoint = activeCheckpoint.map {
-            SavedRun.Checkpoint(id: $0.id, isSwitchActivated: switchDoor.isActivated, stepCount: stepCount)
+            SavedRun.Checkpoint(
+                id: $0.id,
+                isSwitchActivated: switchDoor.isActivated,
+                stepCount: stepCount,
+                parts: checkpointParts,
+                collectedItemIDs: checkpointItemIDs
+            )
         }
         return SavedRun(levelID: map.id, checkpoint: checkpoint)
     }
@@ -125,22 +137,52 @@ struct LevelRun {
 
     /// Nhặt mọi gói đang chạm người và trả về số linh kiện vừa cộng.
     /// Gọi sau khi đã xét mất máu, trước `updateObjectives()`. Hết HP thì không nhặt.
-    mutating func collectDrops() -> Int {
-        guard !drops.isEmpty, !playerHealth.isDepleted else {
-            return 0
-        }
-
+    /// `isCollected` cho biết nguồn đã chốt vào kho trước đó, nguồn đó chỉ còn 20%.
+    mutating func collectDrops(isCollected: (String) -> Bool = { _ in false }) -> Int {
         let playerFrame = playerBody.frame
-        let touched = drops.filter { $0.frame.overlaps(playerFrame) }
-        guard !touched.isEmpty else {
+        return collect(drops.filter { $0.frame.overlaps(playerFrame) }, isCollected: isCollected)
+    }
+
+    /// Như `collectDrops`, nhưng nhặt mọi gói còn trong ải. Dùng ở bước vừa tới cổng.
+    mutating func collectAllDrops(isCollected: (String) -> Bool = { _ in false }) -> Int {
+        collect(drops, isCollected: isCollected)
+    }
+
+    private mutating func collect(_ picked: [PartsDrop], isCollected: (String) -> Bool) -> Int {
+        guard !picked.isEmpty, !playerHealth.isDepleted else {
             return 0
         }
 
-        drops.removeAll { $0.frame.overlaps(playerFrame) }
-        collectedItemIDs.formUnion(touched.map(\.id))
-        let amount = touched.reduce(0) { $0 + $1.amount }
+        let pickedIDs = Set(picked.map(\.id))
+        drops.removeAll { pickedIDs.contains($0.id) }
+        collectedItemIDs.formUnion(pickedIDs)
+        let amount = picked.reduce(0) {
+            $0 + PartsDrop.receivedAmount(of: $1.amount, isCollected: isCollected($1.id))
+        }
         parts += amount
         return amount
+    }
+
+    /// Lấy phần chưa vào kho để chốt, mỗi nguồn một lần mỗi lượt. Trả về mức đầy đủ theo ID nguồn.
+    /// Chỉ gọi khi đã tới cổng. Phần tạm về 0 và hồi sinh sau đó không cho lại các nguồn này.
+    mutating func takeUnbankedParts() -> [String: Int] {
+        let itemIDs = collectedItemIDs.subtracting(bankedItemIDs)
+        bankedItemIDs = collectedItemIDs
+        parts = 0
+        markPartsAtCheckpoint()
+        // Hiện mọi nguồn đều là quái thường.
+        return Dictionary(uniqueKeysWithValues: itemIDs.map { ($0, PartsDrop.enemyAmount) })
+    }
+
+    private mutating func markPartsAtCheckpoint() {
+        checkpointParts = parts
+        checkpointItemIDs = collectedItemIDs
+    }
+
+    private mutating func restoreParts(_ parts: Int, itemIDs: Set<String>) {
+        self.parts = parts
+        collectedItemIDs = itemIDs
+        markPartsAtCheckpoint()
     }
 
     /// Về mốc với đầy HP và đủ quái mới, chưa có mốc thì về đầu lượt mới.
@@ -156,6 +198,8 @@ struct LevelRun {
         next.switchDoor = switchDoor
         next.hasReachedGate = hasReachedGate
         next.stepCount = stepCount
+        next.restoreParts(checkpointParts, itemIDs: checkpointItemIDs)
+        next.bankedItemIDs = bankedItemIDs
         self = next
     }
 
@@ -170,6 +214,7 @@ struct LevelRun {
            let checkpoint = map.checkpoint,
            playerBody.frame.overlaps(checkpoint.rect) {
             activeCheckpoint = checkpoint
+            markPartsAtCheckpoint()
             needsSave = true
         }
         // Chờ chạm đất để lượt không kết thúc khi người đang lơ lửng.

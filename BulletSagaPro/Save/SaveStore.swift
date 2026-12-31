@@ -103,10 +103,17 @@ final class SaveStore {
         update { $0.run = nil }
     }
 
-    /// Ghi ải đã qua cùng thưởng và bỏ lượt của `owner` trong một lần ghi.
-    func complete(_ levelID: String, in regions: [LevelRegion], owner: AnyObject) {
+    /// Ghi ải đã qua cùng thưởng, cộng kho và bỏ lượt của `owner` trong một lần ghi.
+    /// `items` là mức đầy đủ của các nguồn cần chốt, theo ID nguồn.
+    func complete(
+        _ levelID: String,
+        collecting items: [String: Int] = [:],
+        in regions: [LevelRegion],
+        owner: AnyObject
+    ) {
         let ownsRun = runOwner === owner
         update {
+            $0.progress.collect(items)
             $0.progress.complete(levelID, in: regions)
             if ownsRun {
                 $0.run = nil
