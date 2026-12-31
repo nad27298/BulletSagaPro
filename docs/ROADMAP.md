@@ -304,15 +304,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - **Trả lời** — Mỗi câu ghi “được” hoặc “chưa”, thêm vài chữ nếu chưa. Ví dụ: `1 được, 2 chưa: hay bấm nhầm Bắn`.
 - **Sau khi thử** — Câu “chưa” thành một mã sửa riêng. Với T02, làm trước A01. Chủ dự án có thể chọn bỏ qua, ghi lại lý do.
 
-**T02 · Cảm giác chơi** — khoảng 5–10 phút, trước A01.
-
-1. Hai ngón cái với tới mọi nút mà không phải đổi cách cầm máy?
-2. Trượt từ Bắn sang Nhảy ra đúng lúc bạn muốn?
-3. Nhảy qua khoảng trống 3 ô thấy vừa sức?
-4. Khi tắt tiếng, bạn vẫn kịp thấy quái báo đòn và né được?
-5. Ngón phải không che quái, đường đạn hoặc điểm đáp?
-6. Nhân vật và sàn của ART01 nhìn rõ, chạy không khựng?
-7. Bật tiếng, phân biệt được bắn, trúng đòn và mở cổng?
+**T02 · Cảm giác chơi** — khoảng 10–15 phút, trước A01. Làm theo [phiếu T02 từng bước](PHIEU_THU_T02.md), gồm cách cài, cách chơi và 15 câu hỏi. Mục tiêu chủ dự án nêu ngày 31/12/2026: game nhẹ nhàng, dễ chơi, chơi vui. Đã giao phiếu, chờ trả lời.
 
 **T04 · Ải 1-1 hoàn chỉnh** — nên thử trước A01-S02.
 
@@ -347,7 +339,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 | FX03 | Hiệu ứng chuyển ải · xong | Mờ vào/ra dùng chung, pause giữa chừng không kẹt cổng |
 | S01 | Âm thanh thao tác · xong | Bắn, trúng đòn và mở cổng có âm thanh phân biệt, tắt được |
 | ART01 | Bộ hình mẫu khu 01 · xong | Sàn, bục và nhân vật đứng đủ rõ, đủ nhanh ở lưới 32 px/ô. Phần nhìn trên máy thật xác nhận ở T02. Nguồn hình đã chốt là A3, theo [Hình và tiếng](GAME_DESIGN.md#hình-và-tiếng) |
-| T02 | Thử cảm giác chơi · bạn thử | Trả lời [phiếu T02](#phiếu-thử-trên-máy-thật) trên phòng thử. Đạt rồi mới thiết kế và dựng 5 ải |
+| T02 | Thử cảm giác chơi · bạn thử | Trả lời [phiếu T02](PHIEU_THU_T02.md) trên ải 1-1. Đạt rồi mới thiết kế và dựng 5 ải |
 
 ### Quyết định đã duyệt cho D03
 
