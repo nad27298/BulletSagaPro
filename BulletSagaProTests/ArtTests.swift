@@ -61,7 +61,6 @@ struct PixelGridTests {
 struct ArtAssetTests {
     // Thiếu hình thì SpriteKit chỉ vẽ dấu X đỏ, không báo lỗi.
     @Test("Atlas có đủ hình đúng cỡ", arguments: [
-        ("Runner", ["runner_idle_00", "runner_idle_00_flash"], CGSize(width: 64, height: 64)),
         ("Weapons", ["weapon_gun"], CGSize(width: 64, height: 64)),
         ("Effects", ["muzzle_00", "muzzle_01", "muzzle_02"], CGSize(width: 40, height: 24)),
         ("Area01", ["panel_seam", "panel_plain", "panel_vent"], CGSize(width: 64, height: 64)),
@@ -69,6 +68,16 @@ struct ArtAssetTests {
         ("Area01", ["floor_cap"], CGSize(width: 64, height: 9))
     ])
     func hasEveryImage(atlas: String, names: [String], size: CGSize) {
+        expectImages(names, in: atlas, size: size)
+    }
+
+    @Test("Mỗi dáng người chơi có đủ thân và bóng trắng")
+    func hasEveryPose() {
+        let names = PlayerPose.allCases.flatMap { [$0.imageName, $0.imageName + "_flash"] }
+        expectImages(names, in: "Runner", size: CGSize(width: 64, height: 64))
+    }
+
+    private func expectImages(_ names: [String], in atlas: String, size: CGSize) {
         let available = Set(SKTextureAtlas(named: atlas).textureNames.map { ($0 as NSString).deletingPathExtension })
         for name in names {
             #expect(available.contains(name))
@@ -89,5 +98,20 @@ struct ArtAssetTests {
         #expect(world.convert(CGPoint.zero, from: player.muzzleFlash) == CGPoint(x: 113, y: 45.5))
         player.render(facing: -1, isDimmed: false)
         #expect(world.convert(CGPoint.zero, from: player.muzzleFlash) == CGPoint(x: 87, y: 45.5))
+    }
+
+    @Test("Chớp nòng theo dáng ở cả hai hướng, thay lượt thì về dáng đứng", arguments: [-1, 1])
+    func muzzleFollowsPose(facing: Int) {
+        let player = PlayerNode()
+        player.step(position: CGPoint(x: 0, y: 5), isGrounded: false)
+        player.step(position: .zero, isGrounded: true)
+        player.render(facing: facing, isDimmed: false)
+        let world = SKNode()
+        world.addChild(player)
+        #expect(world.convert(CGPoint.zero, from: player.muzzleFlash) == CGPoint(x: 13.5 * Double(facing), y: 11))
+
+        player.resetAnimation()
+        player.render(facing: facing, isDimmed: false)
+        #expect(world.convert(CGPoint.zero, from: player.muzzleFlash) == CGPoint(x: 13 * Double(facing), y: 13.5))
     }
 }

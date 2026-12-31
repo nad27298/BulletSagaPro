@@ -548,6 +548,21 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - iPad Pro 13: cửa sổ nhỏ gần vuông, kéo rộng khi đang chơi rồi phóng toàn màn hình đều đúng khung. Mép pixel của sàn nằm trên lưới 5 px ở toàn màn hình, 3 px ở cửa sổ vừa.
 - Chưa thử iPad mini, iPad Pro 11, quay đầu trúng đúng khung đang chớp, iOS 18, máy thật. Chưa đo FPS, số node và draw call.
 
+### Kết quả xác nhận ART02
+
+- `PlayerAnimation` chọn dáng từ vị trí và trạng thái chạm đất sau mỗi bước. `PlayerNode` đổi thân, bóng trắng, súng và nòng theo dáng. Mô phỏng và đường đạn không đổi.
+- `export.py` xuất 21 dáng kèm bóng trắng. Bỏ `idle_01`, `idle_03` vì trùng hình và `hurt_00` vì chưa dùng.
+- Bản đầu có 8 hình chạy, đổi hình mỗi 5 đơn vị. Chủ dự án thử máy thật ngày 31/12/2026 thấy hơi chậm và chưa mượt, rồi chọn bản C: 16 hình, bước ngắn còn 80%, đổi hình mỗi 2 đơn vị. Chân guồng từ 3,4 lên 4,25 vòng mỗi giây. `run_cycle.py` dựng hình từ script U09. Tốc độ chạy không đổi.
+- Đáp khi đang chạy thì chạy tiếp ngay, không khuỵu, vì khuỵu 100 ms sẽ trượt chân khoảng 0,85 ô. Đẩy vào tường thì đứng.
+- 127 unit test đạt với bản C, có test đối chiếu dáng trong mã với `sockets.csv`. Build Debug, iPhone 17 Pro Simulator 26.4.
+- Bản C trên iPhone 17 Pro Simulator 26.4: chạy hai hướng, quay đầu và bật nhảy đúng, gần như mỗi khung một hình, chân chạm sàn, chớp ở đầu nòng. Các mục xem trên app bên dưới làm với bản đầu.
+- Video 60 hình/giây: chạy hai hướng, nhảy, rơi, đáp, dừng và quay đầu đổi dáng đúng. Khuỵu đủ 6 khung khi đáp đứng yên. Chớp ra từ nòng khi chạy, rơi và khuỵu. Tạm dừng giữa lúc nhảy rồi Tiếp tục, hết HP rồi thử lại đều đúng.
+- Khi khuỵu, tia cao hơn nòng 4 px hình vì độ cao đạn cố định 13 đơn vị, đã nêu trong plan.
+- Review sau khi code: 26 hình khớp nguồn từng pixel. Trúng đòn khi đang chạy thì bóng trắng đổi theo dáng. Sang ải ở phòng mẫu giữa lúc nhảy thì về dáng đứng, không khuỵu nhầm. Mã game không phải sửa, chỉ giới hạn số bước của ba vòng lặp trong test.
+- iPad Pro 13 Simulator 26.4: toàn màn hình và cửa sổ nhỏ đều đổi dáng đúng, chân chạm sàn, chớp ở đầu nòng. Trúng đòn khi đang rơi thì bóng trắng đúng dáng rơi. Thu nhỏ cửa sổ giữa lúc nhảy, người vẫn rơi và đáp bình thường.
+- Chủ dự án thử bản C trên máy thật ngày 31/12/2026: đã mượt, ART02 đạt.
+- Bản C chưa thử trên iPad. Chưa thử iPad mini, iPad Pro 11 và iOS 18.
+
 ### Kết quả T02
 
 - Chủ dự án thử ngày 31/12/2026 trên iPhone 16 Pro Max, iOS 27.3. Cả 15 câu đã trả lời, không có câu “chưa”, vui 4/5.
@@ -628,7 +643,7 @@ Kiểm tra món nhặt được ở cỡ trong trận và trên menu. Chưa thay
 | Mã | Việc duy nhất | Điểm dừng |
 |---|---|---|
 | A01 | Thiết kế khu 01 · xong | Đã duyệt [bản 01](design/A01/README.md): tên, bộ tile, sơ đồ có tọa độ, quái, vật phẩm và ID của [5 ải](GAME_DESIGN.md#phạm-vi-nội-dung). Phần sau 1-5 chỉ là ý tưởng. Chưa triển khai |
-| ART02 | Animation di chuyển | Đứng, chạy, nhảy và rơi không trượt chân khi chuyển trạng thái. Dùng `PlayerNode` và bảng neo trong `ArtSource/Area01/source/sockets.csv` |
+| ART02 | Animation di chuyển · xong | Đứng, chạy, nhảy và rơi không trượt chân khi chuyển trạng thái. Dùng `PlayerNode` và bảng neo trong `ArtSource/Area01/source/sockets.csv` |
 | C09 | Nhiều quái trong ải | `LevelMap` khai báo danh sách quái, mỗi con có ID cố định. `LevelRun` chạy, reset và hồi sinh từng con độc lập. 1-1 chơi như cũ. Có test |
 | P01 | Kho linh kiện và save v2 | Đọc file v1 thật bằng `decodeIfPresent`, gồm save có checkpoint, rồi ghi lại với `schema = 2`. Giữ quyền và tiến trình, không cấp bù, không báo hỏng. Tách save mẫu và thật. Có test bằng file v1 mẫu |
 | P02 | Rơi và nhặt linh kiện | Quái rơi gói ở chỗ an toàn, chạm nhận một lần theo ID nguồn, hiện số cộng và tổng tạm |

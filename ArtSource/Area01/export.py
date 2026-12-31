@@ -3,6 +3,7 @@
 Chạy: python3 ArtSource/Area01/export.py
 Lưới 32 px/ô. Thân và súng cắt từ bộ mẫu U09, chớp và tile vẽ bằng script theo `scene.py` của U09.
 """
+import csv
 import json
 from pathlib import Path
 
@@ -15,7 +16,8 @@ ASSETS = ROOT / "BulletSagaPro" / "Assets.xcassets"
 INFO = {"author": "xcode", "version": 1}
 TILE = 32
 FRAME = 64
-IDLE_ORIGIN = (0, 64)  # ô idle_00 trong runner-body.png, theo sockets.csv
+# idle_01 và idle_03 trùng hình idle_00 và idle_02, hurt_00 chưa dùng.
+SKIPPED_POSES = {"idle_01", "idle_03", "hurt_00"}
 
 
 def rgb(value):
@@ -44,6 +46,24 @@ def white_silhouette(image):
     pixels = np.array(image)
     pixels[pixels[..., 3] > 0] = 255
     return Image.fromarray(pixels)
+
+
+def runner_images(gun):
+    """Thân và bóng trắng của từng dáng. Bóng gồm cả súng đã dịch theo bảng neo."""
+    sheet = Image.open(SOURCE / "runner-body.png").convert("RGBA")
+    images = {}
+    with open(SOURCE / "sockets.csv", newline="") as file:
+        for row in csv.DictReader(file):
+            if row["pose"] in SKIPPED_POSES:
+                continue
+            x, y = int(row["x"]), int(row["y"])
+            body = sheet.crop((x, y, x + FRAME, y + FRAME))
+            moved_gun = Image.new("RGBA", (FRAME, FRAME))
+            moved_gun.paste(gun, (int(row["weaponDX"]), int(row["weaponDY"])))
+            name = f"runner_{row['pose']}"
+            images[name] = body
+            images[f"{name}_flash"] = white_silhouette(Image.alpha_composite(body, moved_gun))
+    return images
 
 
 def muzzle(index):
@@ -112,13 +132,8 @@ def floor_cap(seed):
 
 
 def main():
-    x, y = IDLE_ORIGIN
-    body = Image.open(SOURCE / "runner-body.png").convert("RGBA").crop((x, y, x + FRAME, y + FRAME))
     gun = Image.open(SOURCE / "weapon-gun.png").convert("RGBA")
-    save_atlas("Runner", {
-        "runner_idle_00": body,
-        "runner_idle_00_flash": white_silhouette(Image.alpha_composite(body, gun)),
-    })
+    save_atlas("Runner", runner_images(gun))
     save_atlas("Weapons", {"weapon_gun": gun})
     save_atlas("Effects", {f"muzzle_0{index}": muzzle(index) for index in range(3)})
     save_atlas("Area01", {

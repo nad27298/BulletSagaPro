@@ -310,6 +310,7 @@ final class GameScene: SKScene {
         addLevelNode()
 
         // Không xóa input: `enter` đã bỏ ngón của ải cũ, ngón đặt xuống lúc mờ ra dùng cho ải mới.
+        playerNode.resetAnimation()
         playerNode.hitFlash.stop()
         // Frame kế chỉ đặt mốc để thời gian dựng ải không tính vào lượt mới.
         lastUpdateTime = nil
@@ -368,6 +369,7 @@ final class GameScene: SKScene {
     /// Xóa thao tác và hiệu ứng của lượt cũ. Ngón đang giữ phải chạm lại.
     private func clearPreviousRun() {
         clearInputAndEffects()
+        playerNode.resetAnimation()
         // Chỉ reset mới xóa, pause giữ nguyên hiệu ứng trúng đòn.
         playerNode.hitFlash.stop()
         levelNode.stopEffects()
@@ -395,6 +397,11 @@ final class GameScene: SKScene {
             jumpPressed: command.jumpPressed,
             solids: solids,
             deltaTime: CGFloat(Self.fixedStep)
+        )
+        // Trước khi bắn để tia và chớp ra từ nòng của dáng ở bước này.
+        playerNode.step(
+            position: levelRun.playerBody.position,
+            isGrounded: levelRun.playerBody.isGrounded
         )
         // Trước khi bắn để súng luôn thấy vị trí mới nhất của quái.
         let playerFrame = levelRun.playerBody.frame
@@ -467,11 +474,12 @@ final class GameScene: SKScene {
 
     private func showTracer(for shot: Shot) {
         // Điểm trúng không xa hơn nòng thì bỏ tia để không vẽ ngược, chỉ còn dấu trúng.
-        let length = shot.distance - PlayerNode.muzzleOffset.x
+        let muzzleX = playerNode.muzzleOffset.x
+        let length = shot.distance - muzzleX
         tracerNode.isHidden = length <= 0
         if length > 0 {
             tracerNode.size.width = length
-            tracerNode.position = shot.point(at: PlayerNode.muzzleOffset.x + length / 2)
+            tracerNode.position = shot.point(at: muzzleX + length / 2)
         }
 
         hitNode.isHidden = shot.hit == .nothing
