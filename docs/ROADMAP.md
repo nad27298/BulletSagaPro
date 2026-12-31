@@ -380,7 +380,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Mỗi lần xem một khu. Nút sang khu kề có ổ khóa khi khu đó chưa mở, chỉ hiện khi có từ hai khu.
 - Khu chưa phát hành là khu không khai báo trong `LevelCatalog.regions`, không có cờ ẩn.
 - Mở Bản đồ thì chọn sẵn ải nên chơi, qua hết thì chọn ải xa nhất.
-- Tên khu và ải nằm trong danh mục, là chữ tạm tới A01.
+- Tên khu và ải nằm trong danh mục, là chữ tạm. A01 đã chốt tên, đưa vào danh mục khi dựng từng ải.
 
 ### Quyết định đã duyệt cho W05
 
@@ -623,11 +623,11 @@ Kiểm tra món nhặt được ở cỡ trong trận và trên menu. Chưa thay
 
 ## Khu 01 · MVP năm ải
 
-[Hướng phát triển nhân vật](GAME_DESIGN.md#hướng-phát-triển-nhân-vật) đã duyệt. A01 chốt vị trí quái và đồ theo [ngân sách D04](GAME_DESIGN.md#d04--linh-kiện-và-nâng-cấp), bố trí cuộc chạm trán cho phép dùng cả hai cách đánh ở 1-4. P01–P06 có thể dùng phòng thử và hình tạm trước A01-S01.
+[Hướng phát triển nhân vật](GAME_DESIGN.md#hướng-phát-triển-nhân-vật) đã duyệt. [A01](design/A01/README.md) đã chốt vị trí quái và đồ theo [ngân sách D04](GAME_DESIGN.md#d04--linh-kiện-và-nâng-cấp), có cuộc chạm trán cho phép dùng cả hai cách đánh ở 1-4. Các mã dựng ải lấy tọa độ và ID từ đó, xem thêm [việc các mã sau cần biết](design/A01/README.md#việc-các-mã-sau-cần-biết). P01–P06 có thể dùng phòng thử và hình tạm trước A01-S01.
 
 | Mã | Việc duy nhất | Điểm dừng |
 |---|---|---|
-| A01 | Thiết kế khu 01 | Chốt chủ đề, bộ tile, quái, nhịp chơi và phần thưởng cho [5 ải](GAME_DESIGN.md#phạm-vi-nội-dung). Chỉ lên ý tưởng cho phần sau |
+| A01 | Thiết kế khu 01 · xong | Đã duyệt [bản 01](design/A01/README.md): tên, bộ tile, sơ đồ có tọa độ, quái, vật phẩm và ID của [5 ải](GAME_DESIGN.md#phạm-vi-nội-dung). Phần sau 1-5 chỉ là ý tưởng. Chưa triển khai |
 | ART02 | Animation di chuyển | Đứng, chạy, nhảy và rơi không trượt chân khi chuyển trạng thái. Dùng `PlayerNode` và bảng neo trong `ArtSource/Area01/source/sockets.csv` |
 | C09 | Nhiều quái trong ải | `LevelMap` khai báo danh sách quái, mỗi con có ID cố định. `LevelRun` chạy, reset và hồi sinh từng con độc lập. 1-1 chơi như cũ. Có test |
 | P01 | Kho linh kiện và save v2 | Đọc file v1 thật bằng `decodeIfPresent`, gồm save có checkpoint, rồi ghi lại với `schema = 2`. Giữ quyền và tiến trình, không cấp bù, không báo hỏng. Tách save mẫu và thật. Có test bằng file v1 mẫu |
@@ -636,22 +636,22 @@ Kiểm tra món nhặt được ở cỡ trong trận và trên menu. Chưa thay
 | P04 | Luật nâng súng và giáp | Mỗi nhánh giá 5 rồi 25. Liên thanh 12, 10, 8 bước, chuẩn bị sẵn hồi xung 48, 42, 36 bước cho C06. Lệnh mua kèm cấp đích, gọi hai lần chỉ mua một cấp. Áp dụng ở lần vào ải hoặc hồi sinh kế tiếp. Súng cấp 3 có vệt đạn và chớp nòng riêng |
 | P05 | Màn Nâng cấp | Mở từ Bản đồ, Tạm dừng mọi lúc và Hết HP, đóng về đúng chỗ. Chấm báo khi mua được. Khóa nút ít nhất 0,3 giây sau khi mua. Đủ trạng thái mua, thiếu, tối đa, đang ghi và thử lưu lại không trừ tiền lần nữa |
 | P06 | Vật phẩm riêng và Bản đồ | Đánh dấu ải còn món, chốt cầu chì và tụ điện một lần tại cổng. Báo thưởng giữa ải, thông báo không chồng bộ đếm ở 8 HP. Giày, xung và lõi lần lượt ở C08, C06 và P07 |
-| A01-S01 | Dựng 1-1 | Bắn mở cổng, ghi hoàn thành, quái rơi linh kiện. Thấy cầu chì trên cao, đường chính chỉ cần nhảy một lần |
+| A01-S01 | Dựng 1-1 | Giữ địa hình hiện có, thêm bục cầu chì. Bắn mở cổng, ghi hoàn thành, quái rơi linh kiện. Thấy cầu chì trên cao, đường chính chỉ cần nhảy một lần |
 | ART03 | Tile, cổng và nền khu 01 | 1-1 dùng hình thật đúng lưới 32 px/ô, mép bục rõ, giữ 60 FPS. Phần chạy trên máy thật xác nhận ở T04 hoặc T03. Thay nền tạm của Bản đồ bằng tranh đập và nhân vật U09, không để lộ ải chưa phát hành. Thêm tranh A3 cho Trang chính |
 | T04 | Thử ải 1-1 hoàn chỉnh · bạn thử | Trả lời [phiếu T04](#phiếu-thử-trên-máy-thật). Không chặn, chưa thử thì dồn vào T03 |
 | C10 | Lính canh | 5 HP, báo hướng trước 0,7 giây rồi phóng một viên chậm né được, không bắn từ ngoài khung nhìn. Rơi linh kiện như quái thường. Dùng hình tạm, có test |
-| A01-S02 | Dựng 1-2 | Qua nhóm quái mới mở cửa, quay lại từ bản đồ được |
+| A01-S02 | Dựng 1-2 | Hạ quái bò và Lính canh thì cửa mở, không có công tắc. Đường chính chỉ cần nhảy một lần. Quay lại từ bản đồ được |
 | C06 | Mô-đun xung | Lưu ngay khi nhặt, đổi súng, phá giáp rơ-le. Hồi xung theo cấp súng. Đổi súng giữ phần chờ còn lại, không bắn sớm hơn. Mở lại trước khi qua ải vẫn có xung |
 | C08 | Nhảy hai lần | Qua 1-2 nhận giày một lần, giữ khi mở lại app, quay lại 1-1 lấy được cầu chì. Chưa có giày thì nhảy như cũ |
 | A01-S03 | Dựng 1-3 | Tìm mô-đun trên đường nhánh rồi mở lối ra |
-| A01-S04 | Dựng 1-4 | Vượt chướng ngại dưới áp lực chiến đấu, lấy tụ điện ở đường phụ, hồi sinh đúng checkpoint không nhân đồ |
+| A01-S04 | Dựng 1-4 | Vượt chướng ngại dưới áp lực chiến đấu, rơi không mất máu, lấy tụ điện ở đường phụ, hồi sinh đúng checkpoint không nhân đồ |
 | ART04 | Quái và vật phẩm khu 01 | Quái đủ dáng tuần tra, báo đòn, tấn công và hồi. Cảnh báo vẫn rõ khi tắt tiếng. Không đổi hành vi |
 | B01 | Thiết kế mini boss | Chốt nhịp đánh, tín hiệu né, vùng sát thương và thưởng |
 | B02 | Hành vi mini boss | Một vòng báo đòn, đánh và hồi có thể né, reset được khi thua |
 | T05 | Thử nhịp mini boss · bạn thử | Trả lời [phiếu T05](#phiếu-thử-trên-máy-thật) với boss bằng hình khối. Không chặn, chưa thử thì dồn vào T03 |
 | ART05 | Bộ hình mini boss | Hình khớp nhịp đánh đã chốt, vùng sát thương không lệch hình |
 | P07 | Thưởng boss và kết quả | Thắng thì gói boss tự về, lần đầu 20, sau đó 4. Lõi +1 HP một lần. Màn kết quả theo U09 và U10-10, có phần vừa nhận, mức HP theo cấp giáp, thời gian, Nâng cấp và Thử lại |
-| A01-S05 | Dựng 1-5 | Thắng mini boss, nhận thưởng một lần, về bản đồ, khu 02 chưa mở |
+| A01-S05 | Dựng 1-5 | Thắng mini boss là xong ải, không có cổng. Nhận thưởng một lần, về bản đồ, khu 02 chưa mở |
 | T03 | Đánh giá MVP · bạn thử | Ghi kết quả chơi offline 1-1 đến 1-5, chơi lại, mở lại app, lặp cổng và đo FPS trên máy mốc. Tách từng lỗi thành việc riêng. Đối chiếu app với U04–U10 trên iPhone và iPad, ghi rõ chỗ lệch thiết kế |
 
 Ở T03, ghi thêm các quan sát sau trong cùng lượt đánh giá.

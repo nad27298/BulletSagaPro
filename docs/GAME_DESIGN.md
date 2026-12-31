@@ -22,15 +22,17 @@ Bốn quyết định trong [bản 01](design/U05/README.md) áp dụng cho [sơ
 
 Prototype dùng một phòng thử. MVP có 5 ải đầu của khu 01. Bản 1.0 hướng tới 20 ải trong khu này. Các khu sau mở rộng từng đợt. Ý tưởng 8 khu, 220 ải là ví dụ dài hạn. Chưa chốt tên, tổng số khu hoặc lịch phát hành.
 
+Tên, sơ đồ, vị trí quái và vật phẩm theo [A01 bản 01](design/A01/README.md), duyệt ngày 31/12/2026.
+
 | Ải MVP | Trải nghiệm chính | Dấu hiệu hoàn thành đề xuất |
 |---|---|---|
-| 1-1 | Học chạy, nhảy, bắn | Đứng đúng bục để bắn công tắc mở cổng |
-| 1-2 | Chiến đấu | Hạ nhóm quái canh lối ra |
-| 1-3 | Khám phá | Tìm mô-đun xung ở đường nhánh, dùng nó phá giáp rơ-le |
-| 1-4 | Phối hợp | Vượt chướng ngại và kích rơ-le khi bị tấn công. Thử checkpoint giữa ải |
-| 1-5 | Mini boss | Né đòn báo trước, thắng và nhận thưởng. Kết thúc bản MVP, chưa mở khu 02 |
+| 1-1 · Cửa lấy nước | Học chạy, nhảy, bắn | Đứng đúng bục để bắn công tắc mở cổng |
+| 1-2 · Gian tua-bin | Chiến đấu, gặp Lính canh lần đầu | Hạ nhóm quái canh lối ra |
+| 1-3 · Giếng cáp | Khám phá | Tìm mô-đun xung ở đường nhánh, dùng nó phá giáp rơ-le |
+| 1-4 · Đập tràn | Phối hợp | Vượt chướng ngại và kích rơ-le khi bị tấn công. Thử checkpoint giữa ải |
+| 1-5 · Buồng máy phát | Mini boss | Né đòn báo trước, thắng và nhận thưởng. Thắng là xong ải, không có cổng. Kết thúc bản MVP, chưa mở khu 02 |
 
-Mỗi ải thường nhắm tới 2–5 phút. Sau MVP, xen kẽ nhiệm vụ, địa hình và thử thách, tăng dần độ khó đến boss 1-20. Chỉ thêm căn cứ, XP, trang bị và chế tạo khi có nhu cầu thực từ vòng chơi. Bối cảnh thợ tiếp tuyến và khẩu súng truyền điện là gợi ý mỹ thuật cho khu đầu.
+Mỗi ải thường nhắm tới 2–5 phút. Năm ải MVP có thể ngắn hơn, đo ở T04 và T03 rồi mới xét kéo dài. Sau MVP, xen kẽ nhiệm vụ, địa hình và thử thách, tăng dần độ khó đến boss 1-20. Chỉ thêm căn cứ, XP, trang bị và chế tạo khi có nhu cầu thực từ vòng chơi. Bối cảnh thợ tiếp tuyến và khẩu súng truyền điện là gợi ý mỹ thuật cho khu đầu.
 
 ## Hướng phát triển nhân vật
 
@@ -55,7 +57,7 @@ MVP chỉ thử cảm giác mạnh lên và đổi chiến thuật. Lõi nằm c
 
 #### Phần thưởng năm ải
 
-A01 chốt tên và vị trí theo ngân sách dưới đây. Cột linh kiện chỉ tính đồ rơi chính nếu nhặt đủ. Mỗi vật phẩm riêng nhận một lần, đã nhận thì không xuất hiện lại.
+[A01](design/A01/README.md) đã chốt tên và vị trí theo ngân sách dưới đây. Cột linh kiện chỉ tính đồ rơi chính nếu nhặt đủ. Mỗi vật phẩm riêng nhận một lần, đã nhận thì không xuất hiện lại.
 
 | Ải | Nguồn chính | Nguồn chưa nhặt / đã nhặt | Vật phẩm riêng | Cách nhận và tác dụng |
 |---|---|---:|---|---|
@@ -86,8 +88,8 @@ Hai nhánh mua độc lập theo thứ tự cấp. Giá trong bảng áp dụng 
 - Mỗi nguồn, gồm từng quái, boss, cầu chì và tụ điện, có ID cố định trong ải, không phụ thuộc thứ tự trong map. `LevelRun` giữ đồ đang rơi, ID đã nhặt, linh kiện và món thưởng tạm. Khi kích hoạt checkpoint, lưu ID đã nhặt cùng giá trị tạm tại mốc. Hồi sinh hoặc mở lại từ mốc khôi phục phần đó, quái hồi sinh đã cho đồ trước mốc không cho lần nữa. Chưa có mốc thì bắt đầu lại từ 0 linh kiện tạm.
 - Khi chạm cổng, mọi gói linh kiện đang rơi trong ải tự bay về người chơi và được tính là đã nhặt. Thắng 1-5 cũng áp dụng cho gói boss. Món đặt sẵn như cầu chì, tụ điện vẫn phải tự lấy.
 - Sau đó, cộng phần đã nhặt vào kho, ghi nhận cầu chì hoặc tụ điện cùng tiền thưởng, thêm ID nguồn đã nhặt, cấp thưởng hoàn thành, mở ải và kết thúc lượt của cửa sổ đó trong một lần cập nhật. Sau khi qua cổng mà vẫn ở lại ải, nhặt món nào thì cộng kho và ghi ID món đó ngay. Hết HP cùng lúc chạm cổng thì không chốt thưởng. Rời lượt bỏ phần tạm, giữ kho và quyền đã nhận. Riêng xung lưu ngay khi nhặt, kể cả chưa qua ải.
-- Save v2 đọc v1, giữ quyền vào ải và tiến trình cũ. `PlayerProgress` thêm `parts` mặc định 0, `gunLevel` và `armorLevel` mặc định 1, `collectedItemIDs` mặc định rỗng cho mọi nguồn đã chốt. Đọc trường mới bằng `decodeIfPresent` ở cả `PlayerProgress` và `SavedRun.Checkpoint`, vì `Codable` tự sinh báo lỗi khi thiếu khóa và sẽ khiến save v1 bị coi là hỏng. Đọc xong đặt `schema = 2`. Không cấp bù linh kiện, vì quái ở ải đã qua vẫn là nguồn chưa nhặt. Tách save mẫu Debug và save thật.
-- Dùng `upgradeIDs` cho giày và lõi, `weaponIDs` cho xung. Tính HP tối đa từ 5 HP gốc, cấp giáp và lõi. Không lưu thêm tổng HP tối đa.
+- Save v2 đọc v1, giữ quyền vào ải và tiến trình cũ. `PlayerProgress` thêm `parts` mặc định 0, `gunLevel` và `armorLevel` mặc định 1, `collectedItemIDs` mặc định rỗng cho mọi nguồn đã chốt. ID nguồn ghi kèm ID ải, như `a01-s02/crawler-01`, vì ID vật chỉ duy nhất trong một ải. Đọc trường mới bằng `decodeIfPresent` ở cả `PlayerProgress` và `SavedRun.Checkpoint`, vì `Codable` tự sinh báo lỗi khi thiếu khóa và sẽ khiến save v1 bị coi là hỏng. Đọc xong đặt `schema = 2`. Không cấp bù linh kiện, vì quái ở ải đã qua vẫn là nguồn chưa nhặt. Tách save mẫu Debug và save thật.
+- Dùng `upgradeIDs` cho giày (`upgrade-boots`) và lõi (`upgrade-core`), `weaponIDs` cho xung (`weapon-pulse`). Tính HP tối đa từ 5 HP gốc, cấp giáp và lõi. Không lưu thêm tổng HP tối đa.
 - `SaveStore` dùng chung kiểm tra tiến trình mới nhất lúc chốt thưởng. Hai cửa sổ cùng chốt một nguồn thì chỉ một lượt được mức đầy đủ, lượt sau nhận mức đã nhặt. Thông báo hiện số thực cộng vào kho. Không cấp lại món riêng, không ghi đè lượt dở của cửa sổ khác. Ghi lỗi thì giữ thay đổi chưa lưu, cảnh báo và cho thử ghi lại chính dữ liệu đó.
 
 #### Màn Nâng cấp
@@ -136,7 +138,7 @@ Quan sát lần đầu không hướng dẫn. Nếu người chơi cứ bắn t�
 - **Màu** — Nền mực và thép. Men ngà cho nút chính, chữ và trạng thái nhấn. Ngọc chỉ dành cho người chơi: HP, mức âm, hồi xung. Hổ phách là điện: tương tác, đường đã nối, Bắn và xác nhận mất mốc. San hô chỉ dành cho địch.
 - **Chữ và hình khối** — Chữ hệ thống iOS, dạng nén cho tiêu đề và dạng hẹp cho nút, không thêm phông. Nút menu và bảng vát hai góc. Khoảng cách 4, 8, 12, 16, 24 pt.
 - **HUD** — Khi không chạm, nút là nền tối trong suốt với viền mảnh. Cặp hướng là một tấm liền, Nhảy và Bắn hình tròn, Đổi súng hiện khẩu đang cầm. HP là vạch pin, còn 1 HP thì đổi sang ngà, viền kép và nhấp nháy. Vòng ngọc quanh Bắn báo hồi xung. Chữ dưới nút chỉ hiện ở 1-1 tới lần dùng đầu tiên, luôn giữ nhãn VoiceOver.
-- **Menu và bản đồ** — Trang chính, Tạm dừng, Âm thanh, Hết HP và Rời lượt dùng chung một cột trái. Bản đồ là mặt cắt đập, đường điện sáng qua các ải đã xong. iPad hẹp cuộn ngang và đưa ải đang xem vào giữa. Tên “Công tắc” cho 1-1 và “Mini boss” cho 1-5 là chữ tạm.
+- **Menu và bản đồ** — Trang chính, Tạm dừng, Âm thanh, Hết HP và Rời lượt dùng chung một cột trái. Bản đồ là mặt cắt đập, đường điện sáng qua các ải đã xong. iPad hẹp cuộn ngang và đưa ải đang xem vào giữa. Tên “Công tắc” và “Mini boss” trong mockup là chữ tạm, tên thật theo [A01](design/A01/README.md).
 - **Vùng chạm** — Cặp hướng dùng vùng liền 144 × 68 pt. Nhảy và Bắn có mặt nút 60 × 60 pt, vùng chạm 68 × 68 pt, tâm cách 76 pt. Nút phụ 48 × 48 pt. Nút menu cao ít nhất 48 pt. Giữ mọi vùng chạm tối thiểu 44 × 44 pt trong safe area.
 - **Trạng thái** — Khi nhấn, mặt nút sáng và quầng lan 8 pt ra ngoài đầu ngón. Ải đang xem có khung ngắm, ải đã qua có nền hổ phách và dấu ✓, ải khóa có ổ khóa và đường nối nét đứt. Ải khóa vẫn cho xem điều kiện, chỉ vô hiệu hóa nút vào ải. Âm lượng gồm mười vạch, vùng chạm cao 44 pt. Khi tắt tất cả âm thanh, khóa dãy vạch và giữ mức cũ để bật lại.
 - **Cảnh báo** — [Tam giác có dấu !](design/U06/mau-4.png) hiện ngay từ đầu, sau đó các tia mở ra rồi thu vào. Khi giảm chuyển động, giữ hình và thay đổi độ dày viền. Ưu tiên cảnh báo hơn thông báo thưởng. Giữ rõ mắt, nòng súng và điểm đáp. Kiểm chứng thời gian báo đòn khi tắt tiếng và có chớp nòng tại T02.
