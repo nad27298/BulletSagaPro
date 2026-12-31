@@ -15,7 +15,7 @@ Bốn quyết định trong [bản 01](design/U05/README.md) áp dụng cho [sơ
 
 1. **Mở game** — Trang chính có một nút chính theo tiến trình. Lần đầu hiện **Bắt đầu 1-1**. Có lượt dở thì hiện **Tiếp tục** kèm mã ải. Khi đã hết nội dung và không còn lượt dở, hiện **Bản đồ**.
 2. **Rời lượt** — Từ Tạm dừng hoặc Hết HP, chọn **Về bản đồ** để mở xác nhận. **Rời lượt** bỏ mốc hồi sinh của lượt đó, giữ các ải đã mở và phần thưởng vĩnh viễn. **Ở lại** quay về màn vừa mở xác nhận.
-3. **Hồi sinh và thưởng** — Khi hết HP, chờ người chơi chọn **Hồi sinh tại mốc** hoặc **Thử lại từ đầu ải** theo quy tắc trên. Nhặt mô-đun xung ở 1-3 chỉ hiện thông báo trong trận. Kết quả 1-5 hiển thị mức tăng HP tối đa từ 5 lên 6 khi nhận lõi lần đầu, không cộng lại khi chơi lại. Chờ người chơi bấm **Về bản đồ**.
+3. **Hồi sinh và thưởng** — Khi hết HP, chờ người chơi chọn **Hồi sinh tại mốc** hoặc **Thử lại từ đầu ải** theo quy tắc trên. Nhặt mô-đun xung ở 1-3 chỉ hiện thông báo trong trận. Kết quả 1-5 hiển thị mức tăng HP tối đa theo cấp giáp khi nhận lõi lần đầu, không cộng lại khi chơi lại. Chờ người chơi bấm **Về bản đồ**.
 4. **Âm thanh** — Trang chính và Tạm dừng dùng chung bảng chỉnh **Hiệu ứng**, **Âm nền** và nút **Tắt tất cả**. Chỉ hiện mục Âm nền khi có âm nền. Bấm **Xong** để quay về nơi mở bảng. Nếu đang tạm dừng, game chờ bấm **Tiếp tục**.
 
 ## Phạm vi nội dung
@@ -38,16 +38,66 @@ Mỗi ải thường nhắm tới 2–5 phút. Sau MVP, xen kẽ nhiệm vụ, �
 
 ### Phát triển nhân vật trong năm ải MVP · đã duyệt
 
-Giữ phòng thử tập trung vào điều khiển. Trong MVP, kiểm chứng bốn thay đổi mà người chơi có thể nhận ra ngay trong trận. Mục 3 và 4 chủ dự án duyệt ngày 31/12/2026 sau [kết quả T02](ROADMAP.md#kết-quả-t02), số liệu chốt ở D04.
+Giữ phòng thử tập trung vào điều khiển. Trong MVP, kiểm chứng bốn thay đổi mà người chơi có thể nhận ra ngay trong trận. Mục 3 và 4 chủ dự án duyệt ngày 31/12/2026 sau [kết quả T02](ROADMAP.md#kết-quả-t02), xem [luật D04](#d04--linh-kiện-và-nâng-cấp).
 
 1. **Có thêm cách đánh.** Sau khi lấy xung ở 1-3, người chơi có thể áp sát hạ quái bò 3 HP trong một phát hoặc giữ khoảng cách bắn liên thanh. Ở 1-4, bố trí một cuộc chạm trán có cả hai cách giải. Quan sát lựa chọn khi không có rơ-le bắt buộc dùng xung.
-2. **Nhân vật mạnh lên.** Lần đầu thắng mini boss 1-5, người chơi nhận lõi tăng 1 HP tối đa. Hiện rõ mức tăng từ 5 lên 6 HP ở kết quả. Khi chơi lại 1-2, người chơi có thể thử xung với nhóm quái quen và chịu thêm một lần trúng đòn. Không tăng sức quái theo HP người chơi.
+2. **Nhân vật mạnh lên.** Lần đầu thắng mini boss 1-5, người chơi nhận lõi tăng 1 HP tối đa. Kết quả hiện 5 → 6, 6 → 7 hoặc 7 → 8 HP theo cấp giáp. Khi chơi lại 1-2, người chơi có thể thử xung với nhóm quái quen và chịu thêm một lần trúng đòn. Không tăng sức quái theo HP người chơi.
 3. **Nhảy cao hơn.** Qua 1-2 lần đầu thì nhận giày nhảy hai lần, dùng từ 1-3. Cú thứ hai lên 12 ô/s, tổng cao khoảng 5,1 ô. Đường chính ở 1-1 và 1-2 chỉ cần một lần nhảy. Có giày thì quay lại lấy được đồ ở chỗ cao.
-4. **Nhặt linh kiện để nâng cấp.** Quái rơi linh kiện, chạm là nhặt. Mỗi ải có một vật phẩm riêng nhận một lần, boss cho nhiều hơn. Chơi lại ải đã qua chỉ rơi khoảng 20% linh kiện. Qua ải mới cộng vào kho, bỏ giữa chừng thì mất phần nhặt trong lượt. Dùng linh kiện để súng bắn nhanh hơn và giáp thêm máu, mỗi thứ vài cấp.
+4. **Nhặt linh kiện để nâng cấp.** Quái rơi linh kiện, chạm là nhặt. Mỗi ải có một vật phẩm riêng nhận một lần, boss cho nhiều hơn. Nguồn đã nhặt và chốt thì lần sau chỉ còn 20% linh kiện. Qua ải mới cộng vào kho, bỏ giữa chừng thì mất phần nhặt trong lượt. Dùng linh kiện để súng bắn nhanh hơn và giáp thêm máu, mỗi thứ có 3 cấp.
 
-Quái thường tạo áp lực và mở đường khi hoàn thành mục tiêu. Chưa có XP. Cân cả năm ải ở 5 HP và súng chưa nâng cấp, không yêu cầu lặp ải để tăng sức mạnh. Chơi lại là để mạnh và vui hơn, không bắt buộc. Thử lại 1-5 với 6 HP vẫn cần né đòn. Nếu một súng luôn tốt hơn, chỉnh khoảng cách giao tranh và nhịp địch trước khi thêm chỉ số.
+Quái thường tạo áp lực và mở đường khi hoàn thành mục tiêu. Chưa có XP. Cân cả năm ải ở 5 HP và súng chưa nâng cấp, không yêu cầu lặp ải để tăng sức mạnh. Chơi lại là để mạnh và vui hơn, không bắt buộc. Thử lại 1-5 với 6–8 HP vẫn cần né đòn. Nếu một súng luôn tốt hơn, chỉnh khoảng cách giao tranh và nhịp địch trước khi thêm chỉ số.
 
 MVP chỉ thử cảm giác mạnh lên và đổi chiến thuật. Lõi nằm cuối bản nên chưa đo được tác động lên hành trình dài. Ghi nhận người chơi tự quay lại đâu và vì sao trước khi đề nghị họ thử lại 1-2.
+
+### D04 · Linh kiện và nâng cấp
+
+Đã duyệt cho MVP, chỉnh ngày 31/12/2026 theo 11 mục chủ dự án duyệt sau phiên review. Chỉ dùng một loại linh kiện. Mỗi quái thường bị hạ luôn rơi một gói 5 linh kiện, mini boss rơi một gói 20. Mức này giữ riêng cho **từng nguồn** tới khi được nhặt và chốt lần đầu, kể cả khi đã qua ải. Từ lần sau nguồn đó còn 1, boss còn 4. Gói nằm ở mặt đứng an toàn gần nơi quái bị hạ nhất, không tự biến mất. Chạm để nhặt, hiện số cộng ngắn và cập nhật bộ đếm trong lượt.
+
+#### Phần thưởng năm ải
+
+A01 chốt tên và vị trí theo ngân sách dưới đây. Cột linh kiện chỉ tính đồ rơi chính nếu nhặt đủ. Mỗi vật phẩm riêng nhận một lần, đã nhận thì không xuất hiện lại.
+
+| Ải | Nguồn chính | Nguồn chưa nhặt / đã nhặt | Vật phẩm riêng | Cách nhận và tác dụng |
+|---|---|---:|---|---|
+| 1-1 | 1 quái | 5 / 1 | Cầu chì đồng | Nhìn thấy trên bục cao từ lần đầu. Quay lại bằng giày để lấy thêm 5 linh kiện |
+| 1-2 | 2 quái | 10 / 2 | Giày phản lực | Qua ải lần đầu mở nhảy hai lần, dùng được cả khi quay lại 1-1 |
+| 1-3 | 2 quái | 10 / 2 | Mô-đun xung | Nhặt trên đường nhánh, dùng ngay để phá giáp rơ-le |
+| 1-4 | 3 quái | 15 / 3 | Tụ điện xanh | Vượt thử thách nhảy ở đường phụ để lấy thêm 5 linh kiện |
+| 1-5 | Mini boss | 20 / 4 | Lõi năng lượng | Thắng lần đầu tăng 1 HP tối đa vĩnh viễn |
+
+#### Giá và chỉ số
+
+Hai nhánh mua độc lập theo thứ tự cấp. Giá trong bảng áp dụng cho một nhánh.
+
+| Cấp | Giá lên cấp | Súng: liên thanh ở 60 bước/giây | Súng: hồi xung | Giáp | HP trước / sau lõi |
+|---|---:|---|---|---:|---:|
+| 1 | Có sẵn | 12 bước, 5 phát/giây | 48 bước, 0,8 giây | +0 HP | 5 / 6 |
+| 2 | 5 | 10 bước, 6 phát/giây | 42 bước, 0,7 giây | +1 HP | 6 / 7 |
+| 3 | 25 | 8 bước, 7,5 phát/giây | 36 bước, 0,6 giây | +2 HP | 7 / 8 |
+
+- Nhánh Súng nâng cả liên thanh và xung. Hai súng giữ sát thương, tầm bắn, giữ Bắn và ghi nhận bấm sớm. Cấp 3 có vệt đạn lõi trắng viền hổ phách và chớp nòng lớn hơn để nhìn là nhận ra.
+- Hai súng dùng chung một thời gian chờ. Đổi súng giữ nguyên phần chờ còn lại của phát vừa bắn, nên bắn xung rồi đổi sang liên thanh không bắn sớm hơn.
+- Giáp giữ nguyên sát thương nhận vào và 0,8 giây miễn thương.
+- Hai nhánh tốn tổng cộng 60 linh kiện, bằng thu nhập từ quái và boss khi nhặt đủ năm ải. Nhặt đủ ở 1-1 đến 1-4 có 40, thêm hai món khám phá là 50, nên trước boss chỉ một nhánh lên được cấp 3. Gói boss 20 giúp mua nốt nhánh còn lại. Gói bỏ sót vẫn giữ mức đầy đủ để quay lại lấy. Giữ số dư cho nội dung sau.
+- Không khóa ải theo cấp, thu phí hồi sinh hay cho nâng cấp thất bại ngẫu nhiên. Không cần cày, túi đồ, chế tạo hoặc trang phục. Nếu phải lặp ải để thắng, chỉnh nhịp boss và bố trí trận đấu trước.
+
+#### Nhặt, hồi sinh và lưu
+
+- Mỗi nguồn, gồm từng quái, boss, cầu chì và tụ điện, có ID cố định trong ải, không phụ thuộc thứ tự trong map. `LevelRun` giữ đồ đang rơi, ID đã nhặt, linh kiện và món thưởng tạm. Khi kích hoạt checkpoint, lưu ID đã nhặt cùng giá trị tạm tại mốc. Hồi sinh hoặc mở lại từ mốc khôi phục phần đó, quái hồi sinh đã cho đồ trước mốc không cho lần nữa. Chưa có mốc thì bắt đầu lại từ 0 linh kiện tạm.
+- Khi chạm cổng, mọi gói linh kiện đang rơi trong ải tự bay về người chơi và được tính là đã nhặt. Thắng 1-5 cũng áp dụng cho gói boss. Món đặt sẵn như cầu chì, tụ điện vẫn phải tự lấy.
+- Sau đó, cộng phần đã nhặt vào kho, ghi nhận cầu chì hoặc tụ điện cùng tiền thưởng, thêm ID nguồn đã nhặt, cấp thưởng hoàn thành, mở ải và kết thúc lượt của cửa sổ đó trong một lần cập nhật. Sau khi qua cổng mà vẫn ở lại ải, nhặt món nào thì cộng kho và ghi ID món đó ngay. Hết HP cùng lúc chạm cổng thì không chốt thưởng. Rời lượt bỏ phần tạm, giữ kho và quyền đã nhận. Riêng xung lưu ngay khi nhặt, kể cả chưa qua ải.
+- Save v2 đọc v1, giữ quyền vào ải và tiến trình cũ. `PlayerProgress` thêm `parts` mặc định 0, `gunLevel` và `armorLevel` mặc định 1, `collectedItemIDs` mặc định rỗng cho mọi nguồn đã chốt. Đọc trường mới bằng `decodeIfPresent` ở cả `PlayerProgress` và `SavedRun.Checkpoint`, vì `Codable` tự sinh báo lỗi khi thiếu khóa và sẽ khiến save v1 bị coi là hỏng. Đọc xong đặt `schema = 2`. Không cấp bù linh kiện, vì quái ở ải đã qua vẫn là nguồn chưa nhặt. Tách save mẫu Debug và save thật.
+- Dùng `upgradeIDs` cho giày và lõi, `weaponIDs` cho xung. Tính HP tối đa từ 5 HP gốc, cấp giáp và lõi. Không lưu thêm tổng HP tối đa.
+- `SaveStore` dùng chung kiểm tra tiến trình mới nhất lúc chốt thưởng. Hai cửa sổ cùng chốt một nguồn thì chỉ một lượt được mức đầy đủ, lượt sau nhận mức đã nhặt. Thông báo hiện số thực cộng vào kho. Không cấp lại món riêng, không ghi đè lượt dở của cửa sổ khác. Ghi lỗi thì giữ thay đổi chưa lưu, cảnh báo và cho thử ghi lại chính dữ liệu đó.
+
+#### Màn Nâng cấp
+
+- Mở từ **Bản đồ**, **Tạm dừng** ở mọi thời điểm, **Hết HP** và **Hoàn thành**. Đóng về đúng nơi mở, giữ ải đang chọn, trạng thái tạm dừng hoặc lựa chọn hồi sinh. Chỉ tiêu được linh kiện trong kho, không tiêu phần tạm của lượt. Nút Nâng cấp có chấm báo khi đủ tiền mua ít nhất một cấp, kèm nhãn VoiceOver. Bản đồ đánh dấu ải còn món chưa lấy.
+- Thanh trên có Quay lại, tên màn và số dư kho. Mỗi nhánh hiện hình, cấp, chỉ số hiện tại và sau nâng, giá. Hiện giày, xung, lõi đã nhận kèm mô tả ngắn ngay trên màn này.
+- Nút hiện **Nâng cấp · 5** hoặc **Nâng cấp · 25** kèm biểu tượng linh kiện, **Thiếu … linh kiện** hoặc **Tối đa**. Thẻ Súng hiện nhịp liên thanh, thêm hồi xung khi đã có xung. Chạm mua một lần, không hỏi lại. Sau mỗi lần mua, khóa cả hai nút ít nhất 0,3 giây và tới khi ghi xong. Nếu lỗi, hiện **Chưa lưu · Thử lại**.
+- Lệnh mua kèm nhánh và cấp đích. Bỏ qua nếu cấp hiện tại không đứng ngay trước cấp đích, nên chạm nhanh hai lần chỉ mua một cấp. Kiểm tra lại số dư dùng chung, trừ tiền và tăng cấp cùng một lần cập nhật. Hiện cấp mới và số dư mới. Thử ghi lại không mua lần nữa. Áp dụng chỉ số khi bắt đầu ải, sang ải hoặc hồi sinh, giữ nguyên trận đang tạm dừng và trận ở cửa sổ khác.
+- Các ải giữa báo thưởng ngắn tại cổng, giữ thao tác **Tương tác** để đi tiếp. Trên iPhone và iPad toàn màn hình, thông báo neo sát bên trái nút Tạm dừng. Cửa sổ hẹp đặt ở hàng dưới HP. Không chồng lên bộ đếm khi có 8 HP và số hai chữ số.
+- Màn kết quả 1-5 theo bố cục nhận lõi của [U09](design/U09/README.md): lõi có tia sáng, **Đã nhận lõi**, vạch HP mới được viền. Thêm linh kiện vừa nhận, thời gian, **Về bản đồ**, **Nâng cấp** và **Thử lại**. Chơi lại hiện **Lõi đã có** và phần thực nhận.
 
 ### Sau MVP, mở rộng theo kết quả chơi
 
@@ -106,7 +156,7 @@ Chủ dự án duyệt [bộ mockup U08](design/U08/README.md) gồm HUD, [12 m�
 | Dung sai | Cho nhảy tới 90 ms sau rời mép, nhớ lệnh nhảy sớm 110 ms trước tiếp đất | Mỗi lần chạm chỉ nhảy một lần. Nhảy hai lần chỉ có sau khi nhận giày, làm ở C08 |
 | Người chơi | 5 HP, mất 1 HP/lần, miễn thương 0,8 s. Lõi cộng 1 HP tối đa một lần | Có thời gian thoát va chạm |
 | Súng cơ bản | 1 sát thương mỗi 0,2 s, tầm 11 ô | Đạn tức thời, vô hạn, không nạp đạn |
-| Xung ở MVP | 3 sát thương mỗi 0,8 s, tầm 7 ô, phá giáp | Mạnh ở phát đầu, sát thương duy trì thấp hơn súng cơ bản |
+| Xung ở MVP | 3 sát thương mỗi 0,8 s ở súng cấp 1, tầm 7 ô, phá giáp | Mạnh ở phát đầu, sát thương duy trì thấp hơn súng cơ bản |
 | Quái bò | 3 HP, báo hiệu 0,45 s rồi lao thẳng, nghỉ 1 s | Dạy nhảy tránh, không đẩy người chơi vào chuỗi mất máu |
 | Lính canh ở MVP | 5 HP, báo hướng trước 0,7 s rồi phóng một viên chậm | Buộc chọn chỗ đứng. Không bắn từ ngoài khung nhìn |
 

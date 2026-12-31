@@ -312,6 +312,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 2. Độ dài và độ khó của ải vừa phải?
 3. Chạy, nhảy với hình thật vẫn nhạy như lúc dùng hình khối?
 4. Chơi hết ải không thấy khựng hoặc máy nóng bất thường?
+5. Có thấy linh kiện rơi, nhặt dễ và tự tìm được cách nâng lần đầu sau khi có 5 linh kiện? Đồ và số cộng có che điểm đáp không?
 
 **T05 · Nhịp mini boss** — nên thử trước ART05.
 
@@ -319,6 +320,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 2. Có đủ thời gian né sau tín hiệu báo đòn?
 3. Có lúc rõ ràng để phản công?
 4. Thua rồi vẫn muốn thử lại?
+5. Với 5 HP và súng cấp 1 có thắng được không? Với 7 HP trước lõi có còn cần né không?
 
 **T03 · Đánh giá MVP** — cuối khu 01, theo dòng T03 và các quan sát bên dưới bảng. Lúc này nên nhờ thêm người chưa từng chơi. Chủ dự án đã biết lời giải nên câu hỏi “có tự hiểu đèn báo và công tắc không” chỉ kết luận được ở mốc này.
 
@@ -341,7 +343,8 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 | ART01 | Bộ hình mẫu khu 01 · xong | Sàn, bục và nhân vật đứng đủ rõ, đủ nhanh ở lưới 32 px/ô. Phần nhìn trên máy thật xác nhận ở T02. Nguồn hình đã chốt là A3, theo [Hình và tiếng](GAME_DESIGN.md#hình-và-tiếng) |
 | T02 | Thử cảm giác chơi · xong | Trả lời [phiếu T02](PHIEU_THU_T02.md) trên ải 1-1, xem [kết quả T02](#kết-quả-t02) |
 | C07 | Tăng tốc độ chạy · xong | Chạy 8,5 ô/s, lực nhảy và quái giữ nguyên |
-| D04 | Plan linh kiện và nâng cấp | Chốt số rơi, giá, số cấp của súng và giáp, vật phẩm từng ải, dữ liệu save và màn nâng cấp. Tách thành từng mã nhỏ, xếp chỗ trong bảng khu 01. Làm trước A01 |
+| D04 | Linh kiện và nâng cấp · xong | Đã duyệt [luật D04](GAME_DESIGN.md#d04--linh-kiện-và-nâng-cấp), chỉnh theo [11 mục sau review](#thay-đổi-sau-review-d04-và-u10), [danh sách cho U10](#phạm-vi-u10) và thứ tự P01–P07 trong [bảng khu 01](#khu-01--mvp-năm-ải). Chưa triển khai |
+| U10 | Thiết kế vật phẩm và màn nâng cấp · xong | Đã duyệt [bản 02](design/U10/README.md), mockup theo kiểu A3 và hệ thống UI U06, trên iPhone và iPad: biểu tượng linh kiện, vật phẩm từng ải, giày, lõi, cấp súng và giáp. Đồ rơi, lúc nhặt và số linh kiện trong trận không che điểm đáp. Màn nâng cấp đủ trạng thái mua được, thiếu, tối đa. Màn Hoàn thành hiện đồ vừa nhận, Bản đồ hiện ải còn vật phẩm chưa lấy. Chưa sửa mã. Làm trước A01, hình thật đưa vào game ở ART04 |
 
 ### Quyết định đã duyệt cho D03
 
@@ -351,7 +354,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Đích của cổng suy từ thứ tự ải trong danh mục, không ghi trong map.
 - Được vào ải khi là ải đầu khu 01, đã hoàn thành, đã được cấp quyền, ải liền trước trong khu đã hoàn thành, hoặc là ải đầu của khu sau khi đã hạ boss cuối khu trước.
 - Checkpoint gồm ID, vùng kích hoạt và điểm hồi sinh. Thưởng là ID thêm vào tập hợp: xung ghi khi nhặt, lõi ghi cùng lúc thắng 1-5.
-- Trường mới chỉ thêm ở mã dùng tới: tiến trình ở W02, checkpoint ở W05, nhóm quái ở A01-S02, vật phẩm ở C06.
+- Trường mới chỉ thêm ở mã dùng tới: tiến trình ở W02, checkpoint ở W05, nhiều quái ở C09, đồ rơi và vật phẩm theo P01–P06, mô-đun xung ở C06.
 - Tách dần `GameScene`: dữ liệu phòng ở W01, node của ải ở W03, `PlayerNode` ở ART01 hoặc ART02, trạng thái một lượt vào một struct ở W05. Giữ vòng lặp frame, thứ tự mô phỏng và input trong scene. Tiến trình và save nằm ngoài scene.
 - Ở W03, xem lại vùng cổng 1-1 vì hiện gồm cả hố bên phải khối cuối.
 
@@ -553,7 +556,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Hỏi về địa hình cao vì hiện chỉ nhảy được một lần trước khi chạm đất.
 - Vui nhất là bắn và nhảy. Chán nhất là mới chỉ có bắn quái mở cổng.
 - Muốn quái rơi vật phẩm để nâng cấp súng, trang phục và đồ dùng. Mỗi ải có vật phẩm khác nhau, chơi lại ải cũ rơi ít hoặc không rơi, boss khó hơn cho vật phẩm lớn hơn. Chủ dự án duyệt đưa bản nhỏ vào [thiết kế MVP](GAME_DESIGN.md#phát-triển-nhân-vật-trong-năm-ải-mvp--đã-duyệt), thay quyết định “chưa cho rơi đồ”. Trang phục, túi đồ và đồ ngẫu nhiên để sau MVP.
-- Thứ tự đã duyệt: C07 → D04 → A01, C08 làm trước A01-S03.
+- Thứ tự đã duyệt: C07 → D04 → U10 → A01 → ART02 → C09 → P01–P06 → A01-S01. C10 làm trước A01-S02, C08 làm trước A01-S03.
 
 ### Kết quả xác nhận C07
 
@@ -562,6 +565,52 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Chạy riêng `PlayerBody` và `Crawler`: nhảy tại chỗ né quái có cùng khoảng thời gian an toàn như trước. Vừa chạy tới vừa nhảy thì khoảng an toàn còn 23 bước thay vì 25.
 - iPhone 17 Pro Simulator 26.4: chơi từ đầu tới màn Hoàn thành trong 8,4 giây, qua mọi bục, công tắc và cửa, camera theo kịp.
 - Chủ dự án xác nhận tốc độ vừa ngày 31/12/2026. Chưa có số lần né quái ở tốc độ mới, xem lại ở T04. Chưa thử iPad.
+
+### Thay đổi sau review D04 và U10
+
+Chủ dự án duyệt đủ 11 mục ngày 31/12/2026. Luật chi tiết ở [D04](GAME_DESIGN.md#d04--linh-kiện-và-nâng-cấp), hình ở [U10 bản 02](design/U10/README.md), duyệt cùng ngày. Lần duyệt này gồm ba lựa chọn: hai súng dùng chung thời gian chờ, giữ Lính canh trong MVP bằng mã C10, súng cấp 3 có vệt đạn lõi trắng và chớp nòng lớn hơn.
+
+| Mục | Thay đổi | Nơi làm |
+|---|---|---|
+| P0-1 | Mức 5 và 20 giữ theo từng nguồn tới khi chốt lần đầu, bỏ cấp bù save v1 | P01, P03, P07 |
+| P0-2 | Chạm cổng thì tự hút gói đang rơi, sau cổng nhặt là cộng kho ngay | P03, P07 |
+| P0-3 | Save v2 đọc được file v1 thật, gồm cả checkpoint | P01 |
+| P1-1 | Giá mỗi nhánh 5 rồi 25 | P04 |
+| P1-2 | Súng cấp 3 bắn 8 bước/phát, có vệt đạn và chớp nòng riêng | P04 |
+| P1-3 | Cấp súng rút hồi xung 48, 42, 36 bước. Hai súng chung thời gian chờ | P04, C06 |
+| P1-4 | Mở Nâng cấp từ Tạm dừng mọi lúc, Hết HP, Hoàn thành, có chấm báo | P05, P07 |
+| P1-5 | Thông báo không chồng bộ đếm khi có 8 HP | P06 |
+| P1-6 | Màn nhận lõi theo U09, thêm +20, thời gian, Nâng cấp và Thử lại | P07 |
+| P1-7 | Lệnh mua kèm cấp đích, khóa nút ít nhất 0,3 giây | P04, P05 |
+| P1-8 | Thêm C09 cho nhiều quái và C10 cho Lính canh | C09, C10 |
+
+### Phạm vi U10
+
+D04 đã duyệt danh sách cần vẽ. U10 dừng ở mockup trên iPhone, iPad toàn màn hình và cửa sổ hẹp. Dùng kiểu A3, hệ thống UI U06 và các cập nhật phần nhìn đã duyệt ở U09. ART04 đưa hình thật vào game.
+
+| Mã hình | Nội dung |
+|---|---|
+| I01–I02 | Linh kiện thường màu đồng và gói lớn của mini boss |
+| I03–I07 | Cầu chì đồng, giày phản lực, mô-đun xung, tụ điện xanh, lõi năng lượng |
+| I08–I10 | Súng liên thanh cấp 1, 2, 3 |
+| I11–I13 | Giáp cấp 1, 2, 3 |
+
+Kiểm tra món nhặt được ở cỡ trong trận và trên menu. Chưa thay sprite nhân vật theo giáp hay làm lại hoạt ảnh cầm súng.
+
+| Mã | Cảnh và trạng thái cần duyệt |
+|---|---|
+| U10-01 | Quái vừa rơi đồ |
+| U10-02 | Chạm nhặt nguồn chưa nhặt +5, nguồn đã nhặt +1 và bộ đếm tạm. Kiểm tra HUD 8 HP cùng các nút, không che điểm đáp hoặc đòn báo trước |
+| U10-03 | Bục cầu chì ở 1-1 trước và sau khi có giày |
+| U10-04 | Thông báo nhận giày, xung và món bí mật. Không chồng bộ đếm khi có 8 HP và số hai chữ số |
+| U10-05 | Chạm cổng tự hút gói còn rơi, cộng kho và chỉ chỗ nâng cấp. Nhặt sau cổng cộng kho ngay |
+| U10-06 | Bản đồ có nút Nâng cấp kèm chấm báo, phân biệt ải còn món và đã lấy hết |
+| U10-07 | Tạm dừng giữa ải, Tạm dừng sau cổng và Hết HP đều vào được Nâng cấp |
+| U10-08 | Nâng cấp khi đủ tiền, thiếu tiền và tối đa |
+| U10-09 | Mua thành công, thay đổi chỉ số và số dư, đang ghi, ghi lỗi và thử lại |
+| U10-10 | Nhận lõi 1-5 theo bố cục U09, tăng HP theo cấp giáp, +20, thời gian, Nâng cấp và Thử lại |
+| U10-11 | Thắng lại 1-5, chỉ nhận linh kiện chơi lại |
+| U10-12 | Bắn súng cấp 1 và cấp 3, nhìn là phân biệt được |
 
 ### Kết quả xác nhận Q01
 
@@ -574,32 +623,43 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 
 ## Khu 01 · MVP năm ải
 
-[Hướng phát triển nhân vật](GAME_DESIGN.md#hướng-phát-triển-nhân-vật) đã duyệt. Tại A01, cụ thể hóa cuộc chạm trán cho phép dùng cả hai cách đánh ở 1-4 và cách hiển thị thưởng lõi +1 HP tối đa khi thắng 1-5 lần đầu.
+[Hướng phát triển nhân vật](GAME_DESIGN.md#hướng-phát-triển-nhân-vật) đã duyệt. A01 chốt vị trí quái và đồ theo [ngân sách D04](GAME_DESIGN.md#d04--linh-kiện-và-nâng-cấp), bố trí cuộc chạm trán cho phép dùng cả hai cách đánh ở 1-4. P01–P06 có thể dùng phòng thử và hình tạm trước A01-S01.
 
 | Mã | Việc duy nhất | Điểm dừng |
 |---|---|---|
 | A01 | Thiết kế khu 01 | Chốt chủ đề, bộ tile, quái, nhịp chơi và phần thưởng cho [5 ải](GAME_DESIGN.md#phạm-vi-nội-dung). Chỉ lên ý tưởng cho phần sau |
 | ART02 | Animation di chuyển | Đứng, chạy, nhảy và rơi không trượt chân khi chuyển trạng thái. Dùng `PlayerNode` và bảng neo trong `ArtSource/Area01/source/sockets.csv` |
-| A01-S01 | Dựng 1-1 | Tái dùng phòng thử, bắn mở cổng và ghi hoàn thành |
+| C09 | Nhiều quái trong ải | `LevelMap` khai báo danh sách quái, mỗi con có ID cố định. `LevelRun` chạy, reset và hồi sinh từng con độc lập. 1-1 chơi như cũ. Có test |
+| P01 | Kho linh kiện và save v2 | Đọc file v1 thật bằng `decodeIfPresent`, gồm save có checkpoint, rồi ghi lại với `schema = 2`. Giữ quyền và tiến trình, không cấp bù, không báo hỏng. Tách save mẫu và thật. Có test bằng file v1 mẫu |
+| P02 | Rơi và nhặt linh kiện | Quái rơi gói ở chỗ an toàn, chạm nhận một lần theo ID nguồn, hiện số cộng và tổng tạm |
+| P03 | Chốt thưởng và checkpoint | Chạm cổng tự hút gói đang rơi và cộng kho một lần, sau cổng nhặt là cộng ngay. Nguồn chưa nhặt giữ mức đầy đủ khi chơi lại, nguồn đã nhặt còn 20%. Bỏ lượt mất phần tạm. Hồi sinh và mở lại đúng mốc, hai cửa sổ không nhận trùng mức đầy đủ của một nguồn |
+| P04 | Luật nâng súng và giáp | Mỗi nhánh giá 5 rồi 25. Liên thanh 12, 10, 8 bước, chuẩn bị sẵn hồi xung 48, 42, 36 bước cho C06. Lệnh mua kèm cấp đích, gọi hai lần chỉ mua một cấp. Áp dụng ở lần vào ải hoặc hồi sinh kế tiếp. Súng cấp 3 có vệt đạn và chớp nòng riêng |
+| P05 | Màn Nâng cấp | Mở từ Bản đồ, Tạm dừng mọi lúc và Hết HP, đóng về đúng chỗ. Chấm báo khi mua được. Khóa nút ít nhất 0,3 giây sau khi mua. Đủ trạng thái mua, thiếu, tối đa, đang ghi và thử lưu lại không trừ tiền lần nữa |
+| P06 | Vật phẩm riêng và Bản đồ | Đánh dấu ải còn món, chốt cầu chì và tụ điện một lần tại cổng. Báo thưởng giữa ải, thông báo không chồng bộ đếm ở 8 HP. Giày, xung và lõi lần lượt ở C08, C06 và P07 |
+| A01-S01 | Dựng 1-1 | Bắn mở cổng, ghi hoàn thành, quái rơi linh kiện. Thấy cầu chì trên cao, đường chính chỉ cần nhảy một lần |
 | ART03 | Tile, cổng và nền khu 01 | 1-1 dùng hình thật đúng lưới 32 px/ô, mép bục rõ, giữ 60 FPS. Phần chạy trên máy thật xác nhận ở T04 hoặc T03. Thay nền tạm của Bản đồ bằng tranh đập và nhân vật U09, không để lộ ải chưa phát hành. Thêm tranh A3 cho Trang chính |
 | T04 | Thử ải 1-1 hoàn chỉnh · bạn thử | Trả lời [phiếu T04](#phiếu-thử-trên-máy-thật). Không chặn, chưa thử thì dồn vào T03 |
+| C10 | Lính canh | 5 HP, báo hướng trước 0,7 giây rồi phóng một viên chậm né được, không bắn từ ngoài khung nhìn. Rơi linh kiện như quái thường. Dùng hình tạm, có test |
 | A01-S02 | Dựng 1-2 | Qua nhóm quái mới mở cửa, quay lại từ bản đồ được |
-| C06 | Mô-đun xung | Nhặt một lần, đổi súng, phá giáp rơ-le. Giữ khi chơi lại |
-| C08 | Nhảy hai lần | Nhận giày khi qua 1-2 lần đầu, nhận một lần, giữ khi mở lại app. Chưa có giày thì nhảy như cũ |
+| C06 | Mô-đun xung | Lưu ngay khi nhặt, đổi súng, phá giáp rơ-le. Hồi xung theo cấp súng. Đổi súng giữ phần chờ còn lại, không bắn sớm hơn. Mở lại trước khi qua ải vẫn có xung |
+| C08 | Nhảy hai lần | Qua 1-2 nhận giày một lần, giữ khi mở lại app, quay lại 1-1 lấy được cầu chì. Chưa có giày thì nhảy như cũ |
 | A01-S03 | Dựng 1-3 | Tìm mô-đun trên đường nhánh rồi mở lối ra |
-| A01-S04 | Dựng 1-4 | Vượt chướng ngại dưới áp lực chiến đấu, chết hồi sinh đúng checkpoint |
+| A01-S04 | Dựng 1-4 | Vượt chướng ngại dưới áp lực chiến đấu, lấy tụ điện ở đường phụ, hồi sinh đúng checkpoint không nhân đồ |
 | ART04 | Quái và vật phẩm khu 01 | Quái đủ dáng tuần tra, báo đòn, tấn công và hồi. Cảnh báo vẫn rõ khi tắt tiếng. Không đổi hành vi |
 | B01 | Thiết kế mini boss | Chốt nhịp đánh, tín hiệu né, vùng sát thương và thưởng |
 | B02 | Hành vi mini boss | Một vòng báo đòn, đánh và hồi có thể né, reset được khi thua |
 | T05 | Thử nhịp mini boss · bạn thử | Trả lời [phiếu T05](#phiếu-thử-trên-máy-thật) với boss bằng hình khối. Không chặn, chưa thử thì dồn vào T03 |
 | ART05 | Bộ hình mini boss | Hình khớp nhịp đánh đã chốt, vùng sát thương không lệch hình |
+| P07 | Thưởng boss và kết quả | Thắng thì gói boss tự về, lần đầu 20, sau đó 4. Lõi +1 HP một lần. Màn kết quả theo U09 và U10-10, có phần vừa nhận, mức HP theo cấp giáp, thời gian, Nâng cấp và Thử lại |
 | A01-S05 | Dựng 1-5 | Thắng mini boss, nhận thưởng một lần, về bản đồ, khu 02 chưa mở |
-| T03 | Đánh giá MVP · bạn thử | Ghi kết quả chơi offline 1-1 đến 1-5, chơi lại, mở lại app, lặp cổng và đo FPS trên máy mốc. Tách từng lỗi thành việc riêng. Đối chiếu app với U04–U09 trên iPhone và iPad, ghi rõ chỗ lệch thiết kế |
+| T03 | Đánh giá MVP · bạn thử | Ghi kết quả chơi offline 1-1 đến 1-5, chơi lại, mở lại app, lặp cổng và đo FPS trên máy mốc. Tách từng lỗi thành việc riêng. Đối chiếu app với U04–U10 trên iPhone và iPad, ghi rõ chỗ lệch thiết kế |
 
 Ở T03, ghi thêm các quan sát sau trong cùng lượt đánh giá.
 
 - Nhặt xung, chờ lưu rồi mở lại trước khi xong 1-3. Vẫn phá được rơ-le. Ở 1-4, người chơi chọn súng nào khi được tự do chọn, vì sao?
 - Qua 1-5 lần đầu với 5 HP tối đa. Sau khi lưu và mở lại, người chơi có nhận ra mức 6 HP và tự chọn quay lại ải nào không? Thử lại 1-2 với xung, sau đó thắng lại 1-5. HP tối đa vẫn là 6. Ghi nhận nếu có thể đứng yên chịu đòn để thắng.
+- Chơi liền 5 ải với súng cấp 1 và 5 HP, không cần cày. Kiểm tra thu nhập chính 40 trước boss, 60 khi nhặt đủ cả năm ải. Bỏ sót một gói rồi quay lại, gói đó vẫn cho 5. Quay lại 1-1 lấy cầu chì và thử nhặt lại hai món bí mật, mỗi món chỉ cộng 5 một lần.
+- Thử với giáp cấp 2 và 3, nhận lõi tăng 6 → 7 và 7 → 8 HP. Chơi lại ở 8 HP vẫn cần né. Kiểm tra hồi sinh, hai cửa sổ, bấm mua liên tiếp và thử ghi lại khi lỗi không làm sai số dư.
 
 ## Mở rộng sau MVP
 
