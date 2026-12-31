@@ -36,6 +36,10 @@ struct SaveStoreTests {
         directory.appending(path: "save.json")
     }
 
+    private var backupURL: URL {
+        directory.appending(path: "save.backup.json")
+    }
+
     @Test("Chưa có file thì bắt đầu mới và chưa ghi gì")
     func startsEmpty() {
         let store = SaveStore(fileURL: fileURL)
@@ -130,23 +134,172 @@ struct SaveStoreTests {
         #expect(SaveStore(fileURL: fileURL).data == store.data)
     }
 
-    @Test("File hỏng hoặc schema mới hơn thì không bị ghi đè", arguments: [false, true])
-    func neverOverwritesUnreadableFile(isNewerSchema: Bool) throws {
+    @Test("Mỗi lần ghi, bản dự phòng giữ bản đã ghi liền trước")
+    func backupKeepsPreviousSave() throws {
         defer { cleanUp() }
-        let bytes = isNewerSchema
-            ? try JSONEncoder().encode(SaveData(schema: SaveData.currentSchema + 1))
-            : Data("{ hỏng".utf8)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try bytes.write(to: fileURL)
+        let store = SaveStore(fileURL: fileURL)
+        store.updateProgress { $0.collectWeapon("first") }
+        store.flush()
+        #expect(!FileManager.default.fileExists(atPath: backupURL.path))
+
+        let first = store.data
+        store.updateProgress { $0.collectWeapon("second") }
+        store.flush()
+        #expect(try decode(backupURL) == first)
+        #expect(try decode(fileURL) == store.data)
+    }
+
+    @Test("Bản chính hỏng hoặc thiếu thì dùng bản dự phòng và giữ file lỗi", arguments: [false, true])
+    func restoresFromBackup(isMainMissing: Bool) throws {
+        defer { cleanUp() }
+        var backup = SaveData(revision: 3, run: Self.checkpointRun)
+        backup.progress.complete("a-1", in: Self.regions)
+        let corrupt = Data("{ hỏng".utf8)
+        try writeFiles(main: isMainMissing ? nil : corrupt, backup: JSONEncoder().encode(backup))
+
+        let store = SaveStore(fileURL: fileURL)
+        #expect(store.problem == nil)
+        #expect(store.didRestoreBackup)
+        #expect(store.data.progress == backup.progress)
+        #expect(store.resumableRun == Self.checkpointRun)
+        store.flush()
+        #expect(try keptFiles() == (isMainMissing ? [] : [corrupt]))
+
+        let reopened = SaveStore(fileURL: fileURL)
+        #expect(reopened.data == store.data)
+        #expect(!reopened.didRestoreBackup)
+    }
+
+    @Test("Schema mới hơn, kể cả khi đã đổi cấu trúc, thì không file nào bị đổi", arguments: [false, true])
+    func neverChangesNewerSchema(isInBackup: Bool) throws {
+        defer { cleanUp() }
+        let newer = Data(#"{"schema": \#(SaveData.currentSchema + 1), "progress": "khác"}"#.utf8)
+        let main = isInBackup ? Data("{ hỏng".utf8) : newer
+        let backup = isInBackup ? newer : try JSONEncoder().encode(SaveData(revision: 1))
+        try writeFiles(main: main, backup: backup)
+
+        let store = SaveStore(fileURL: fileURL)
+        #expect(store.problem == .newerSchema)
+        store.updateProgress { $0.collectWeapon("pulse") }
+        store.flush()
+        store.reload()
+
+        #expect(store.problem == .newerSchema)
+        #expect(!store.startOver())
+        #expect(!store.hasUnsavedProgress)
+        #expect(store.data.progress.weaponIDs == ["pulse"])
+        #expect(try Data(contentsOf: fileURL) == main)
+        #expect(try Data(contentsOf: backupURL) == backup)
+        #expect(try keptFiles().isEmpty)
+    }
+
+    @Test("Không còn bản nào đọc được thì chỉ ghi sau khi chọn chơi mới, giữ mọi file lỗi", arguments: [false, true])
+    func startsOverOnlyWhenAsked(hasBackup: Bool) throws {
+        defer { cleanUp() }
+        let main = Data("{ hỏng".utf8)
+        let backup = Data(#"{"schema": 0}"#.utf8)
+        try writeFiles(main: main, backup: hasBackup ? backup : nil)
 
         let store = SaveStore(fileURL: fileURL)
         #expect(store.problem == .unreadable)
         store.updateProgress { $0.collectWeapon("pulse") }
         store.flush()
+        #expect(try Data(contentsOf: fileURL) == main)
+        #expect(try keptFiles().isEmpty)
+
+        #expect(store.startOver())
+        #expect(store.problem == nil)
+        #expect(store.data.progress == PlayerProgress())
+        #expect(try Set(keptFiles()) == (hasBackup ? [main, backup] : [main]))
+
+        // Cửa sổ khác bấm Chơi mới sau đó không được xóa tiến trình vừa có.
+        store.updateProgress { $0.collectWeapon("new") }
+        #expect(!store.startOver())
+        store.flush()
+        #expect(SaveStore(fileURL: fileURL).data.progress.weaponIDs == ["new"])
+    }
+
+    @Test("Không giữ lại được file lỗi thì không tạo tiến trình mới")
+    func startOverNeedsKeptFile() throws {
+        defer { cleanUp() }
+        let main = Data("{ hỏng".utf8)
+        try writeFiles(main: main, backup: nil)
+        let store = SaveStore(fileURL: fileURL)
+        try setDirectoryWritable(false)
+        #expect(!store.startOver())
+        try setDirectoryWritable(true)
 
         #expect(store.problem == .unreadable)
-        #expect(store.data.progress.weaponIDs == ["pulse"])
-        #expect(try Data(contentsOf: fileURL) == bytes)
+        #expect(try Data(contentsOf: fileURL) == main)
+    }
+
+    @Test("Lỗi đọc đĩa thì không đụng file nào, đọc lại được thì dùng bản chính")
+    func reloadsAfterReadError() throws {
+        defer { cleanUp() }
+        // Thư mục nằm đúng chỗ của file nên đọc lỗi mà không phải nội dung hỏng.
+        let saved = SaveData(revision: 5, run: Self.checkpointRun)
+        try writeFiles(main: nil, backup: JSONEncoder().encode(SaveData(revision: 4)))
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+
+        let store = SaveStore(fileURL: fileURL)
+        #expect(store.problem == .unreadable)
+        store.reload()
+        #expect(store.problem == .unreadable)
+        #expect(try keptFiles().isEmpty)
+
+        try FileManager.default.removeItem(at: fileURL)
+        try JSONEncoder().encode(saved).write(to: fileURL)
+        store.reload()
+        #expect(store.problem == nil)
+        #expect(store.data == saved)
+        #expect(!store.didRestoreBackup)
+    }
+
+    @Test("Chọn chơi mới khi còn bản dùng được thì dùng bản đó", arguments: [false, true])
+    func startOverPrefersReadableSave(isMainReadableAgain: Bool) throws {
+        defer { cleanUp() }
+        let main = SaveData(revision: 5, run: Self.checkpointRun)
+        let backup = SaveData(revision: 4, run: SavedRun(levelID: "a-2", checkpoint: nil))
+        try writeFiles(main: nil, backup: JSONEncoder().encode(backup))
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+        let store = SaveStore(fileURL: fileURL)
+        #expect(store.problem == .unreadable)
+
+        if isMainReadableAgain {
+            try FileManager.default.removeItem(at: fileURL)
+            try JSONEncoder().encode(main).write(to: fileURL)
+        }
+        #expect(store.startOver())
+        #expect(store.problem == nil)
+        #expect(store.didRestoreBackup == !isMainReadableAgain)
+        #expect(store.data.run == (isMainReadableAgain ? main.run : backup.run))
+        store.flush()
+        #expect(SaveStore(fileURL: fileURL).data == store.data)
+    }
+
+    @Test("Ghi lỗi thì chỉ ải và thưởng tính là tiến trình chưa ghi, lượt dở thì không")
+    func reportsUnsavedProgress() throws {
+        defer { cleanUp() }
+        let window = Window()
+        let store = SaveStore(fileURL: fileURL)
+        store.updateProgress { $0.collectWeapon("pulse") }
+        store.flush()
+        try setDirectoryWritable(false)
+        store.saveRun(Self.checkpointRun, owner: window)
+        store.flush()
+        #expect(store.problem == .writeFailed)
+        #expect(store.hasUnsavedChanges)
+        #expect(!store.hasUnsavedProgress)
+
+        store.complete("a-1", in: Self.regions, owner: window)
+        store.flush()
+        #expect(store.hasUnsavedProgress)
+
+        try setDirectoryWritable(true)
+        store.flush()
+        #expect(store.problem == nil)
+        #expect(!store.hasUnsavedProgress)
+        #expect(SaveStore(fileURL: fileURL).data == store.data)
     }
 
     @Test("Hai cửa sổ: chỉ bên giữ lượt mới xóa hoặc cập nhật được")
@@ -182,6 +335,30 @@ struct SaveStoreTests {
         #expect(store.resumableRun == nil)
         window = nil
         #expect(store.resumableRun == Self.checkpointRun)
+    }
+
+    private func writeFiles(main: Data?, backup: Data?) throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try main?.write(to: fileURL)
+        try backup?.write(to: backupURL)
+    }
+
+    private func decode(_ url: URL) throws -> SaveData {
+        try JSONDecoder().decode(SaveData.self, from: Data(contentsOf: url))
+    }
+
+    /// Nội dung các file lỗi được giữ lại.
+    private func keptFiles() throws -> [Data] {
+        try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.contains(".corrupt-") }
+            .map { try Data(contentsOf: $0) }
+    }
+
+    private func setDirectoryWritable(_ isWritable: Bool) throws {
+        try FileManager.default.setAttributes(
+            [.posixPermissions: isWritable ? 0o755 : 0o555],
+            ofItemAtPath: directory.path
+        )
     }
 
     private func cleanUp() {

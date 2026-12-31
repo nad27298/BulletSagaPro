@@ -343,7 +343,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 | W04 | Bản đồ · xong | Chọn lại ải đã mở, khu bị khóa vẫn hiện, khu chưa phát hành ẩn. Dùng dữ liệu mẫu để kiểm tra đủ ba trạng thái |
 | W05 | Checkpoint · xong | Chết ở ải dài hồi sinh đúng mốc. Chơi lại hoặc đổi ải xóa mốc của lượt cũ. Gom trạng thái một lượt vào một struct theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
 | W06 | Lưu và tiếp tục · xong | Dùng dữ liệu mẫu kiểm tra mở lại app giữ cả vũ khí nhặt giữa ải và nâng cấp, tính đúng HP tối đa. Không lưu node. Bản đồ cảnh báo trước khi bỏ mốc của lượt đã lưu, theo [quyết định W05](#quyết-định-đã-duyệt-cho-w05) |
-| W07 | Phục hồi save | File hỏng có đường phục hồi, schema mới hơn không bị ghi đè |
+| W07 | Phục hồi save · xong | File hỏng có đường phục hồi, schema mới hơn không bị ghi đè |
 | FX03 | Hiệu ứng chuyển ải | Mờ vào/ra dùng chung, pause giữa chừng không kẹt cổng |
 | S01 | Âm thanh thao tác | Bắn, trúng đòn và mở cổng có âm thanh phân biệt, tắt được |
 | ART01 | Bộ hình mẫu khu 01 | Một đoạn sàn và nhân vật đứng đủ rõ, đủ nhanh ở lưới 32 px/ô. Phần nhìn trên máy thật xác nhận ở T02. Nguồn hình đã chốt là A3, theo [Hình và tiếng](GAME_DESIGN.md#hình-và-tiếng). Nếu thay hình nhân vật ở mã này, tách `PlayerNode` theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
@@ -396,11 +396,19 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 ### Quyết định đã duyệt cho W06
 
 - Tới cổng thì xóa lượt đã lưu, nên tắt app ở cổng 1-2 thì lần sau hiện Bắt đầu 1-3. Lượt đang chơi vẫn giữ mốc như W05.
-- File hỏng hoặc schema mới hơn: vẫn cho chơi, báo ở Trang chính và không ghi gì trong phiên đó. W07 thêm phục hồi, bản dự phòng và nút thử lưu lại.
+- File hỏng hoặc schema mới hơn: vẫn cho chơi, báo ở Trang chính và không ghi gì trong phiên đó. W07 thêm phục hồi, bản dự phòng và nút thử lưu lại, đồng thời [thay quy tắc cho file hỏng](#quyết-định-đã-duyệt-cho-w07).
 - Ải dở có mốc hiện hai nút Từ đầu và Tiếp tục trên Bản đồ. Chỉ cảnh báo khi mất mốc, chưa có mốc thì không hỏi.
 - Lượt lưu gồm ID ải và mốc tùy chọn (ID, công tắc, thời gian). Mốc không còn trong map thì về đầu ải.
 - Hai cửa sổ iPad dùng chung một chỗ lưu lượt. Cửa sổ bắt đầu, tiếp tục hoặc chạm mốc gần nhất giữ chỗ đó, chỉ cửa sổ này được xóa lượt.
 - Chưa lưu súng đang chọn. C06 thêm trường này và phải đọc được save cũ.
+
+### Quyết định đã duyệt cho W07
+
+- Bản dự phòng `save.backup.json` là bản đã ghi thành công liền trước, nên phục hồi có thể mất thay đổi cuối.
+- Bản chính hỏng hoặc thiếu thì tự dùng bản dự phòng rồi báo ở Trang chính, không hỏi trước. File lỗi được đổi tên để giữ lại, game không tự xóa.
+- Không còn bản nào đọc được thì hiện màn phục hồi với Đọc lại và Chơi mới, không cho chơi tạm. Chơi mới phải xác nhận, và nếu lúc đó còn bản đọc lại được thì dùng bản đó.
+- Schema mới hơn vẫn cho chơi tạm, không ghi và không có Chơi mới.
+- Ghi lỗi thì Trang chính có Thử lưu lại. Rời lượt khi ải đã qua hoặc thưởng chưa ghi được thì hỏi trước, vẫn cho rời. Cổng sang ải kế không bị chặn.
 
 ### Kết quả xác nhận W01
 
@@ -477,6 +485,16 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - iPad Pro 13-inch (M5) Simulator 26.4: cửa sổ B không hiện Tiếp tục khi A đang giữ lượt, đóng A thì B hiện Tiếp tục ngay trong cùng tiến trình. Thanh hai nút trên Bản đồ vừa cửa sổ khoảng 520 pt.
 - Sửa khi rà mã: thay đổi ngay sau khi vào nền, lúc kết quả lần ghi trước chưa về, từng không được ghi cho tới lần đổi kế tiếp. Đã có test.
 - Chưa thử: hai cửa sổ cùng chơi (mới có test cho luật giữ lượt), hết bộ nhớ máy khi ghi, VoiceOver, thao tác trên iOS 18 và máy thật. Vũ khí nhặt giữa ải mới kiểm tra bằng test, C06 thử lại bằng thao tác thật.
+
+### Kết quả xác nhận W07
+
+- `SaveStore` đọc riêng schema trước khi đọc cả file, xoay bản dự phòng, giữ file lỗi và phục hồi. `ContentView` có màn phục hồi, xác nhận Chơi mới, Thử lưu lại và màn hỏi khi rời lượt.
+- 97 test đạt trên iPhone 17 Pro Simulator 26.4, gồm các test mới cho xoay bản, phục hồi, schema mới hơn đổi cấu trúc, chơi mới, lỗi đọc đĩa và tiến trình chưa ghi. Build Debug và Release cho Simulator đạt, không có cảnh báo từ mã.
+- iPhone 17 Pro Simulator 26.4, phòng mẫu: bản chính hỏng thì khôi phục và báo, schema 2 thì file không đổi. Cả hai bản hỏng thì thử đủ Đọc lại, Ở lại, Chơi mới, hai file lỗi còn nguyên.
+- Bỏ quyền ghi thư mục rồi hoàn thành 2-6: thử đủ Thử lưu lại, Ở lại, Vẫn về bản đồ. Trả quyền rồi bấm Thử lưu lại ở Trang chính thì ghi đủ. Chỉ mất lượt dở thì rời lượt không bị hỏi.
+- iPad Pro 13-inch (M5) Simulator 26.4: hai cửa sổ cùng ở màn xác nhận, một bên Chơi mới thì bên kia về Trang chính ngay.
+- Sửa khi rà mã: Chơi mới từng gạt cả bản dự phòng còn tốt khi bản chính chỉ lỗi đọc đĩa. Đã có test. Sửa khi thử: thông báo hai dòng làm nút Thử lưu lại bị cắt trên iPhone.
+- Chưa thử: đầy bộ nhớ thật, bốn hàng nút Trang chính trên iPhone thấp hơn, VoiceOver, iOS 18 và máy thật.
 
 ### Kết quả xác nhận Q01
 

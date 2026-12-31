@@ -26,6 +26,10 @@ struct ContentView: View {
         case map
         /// Hỏi trước khi vào ải có ID này và bỏ mốc của lượt đã lưu.
         case dropCheckpoint(levelID: String)
+        /// Hỏi trước khi bắt đầu tiến trình mới thay cho bản lưu không đọc được.
+        case startOver
+        /// Rời lượt khi ải đã qua hoặc thưởng chưa ghi được.
+        case unsavedProgress
     }
 
     @Environment(\.scenePhase) private var scenePhase
@@ -108,6 +112,10 @@ struct ContentView: View {
                 }
                 .onChange(of: canPlay, initial: true) { _, canPlay in
                     updateSession(canPlay: canPlay, safeAreaInsets: hudInsets)
+                }
+                .onChange(of: store.problem) {
+                    // Thông báo của lần thử trước không còn đúng, có thể do cửa sổ khác đã xử lý.
+                    startErrorMessage = nil
                 }
                 .onChange(of: hudInsets) { _, insets in
                     gameScene?.safeAreaInsets = uiEdgeInsets(insets)
@@ -203,17 +211,38 @@ struct ContentView: View {
                         MenuAction(title: "Bỏ mốc", kind: .warning) { start(levelID, canPlay: canPlay) }
                     ]
                 )
+            case .startOver:
+                // Cửa sổ khác có thể đã bắt đầu tiến trình mới hoặc đọc lại được.
+                if store.problem == .unreadable {
+                    MenuColumn(
+                        layout: layout,
+                        title: "Bắt đầu tiến trình mới?",
+                        message: "Bản lưu lỗi vẫn được giữ trên máy, nhưng bạn sẽ chơi lại từ đầu.",
+                        actions: [
+                            MenuAction(title: "Ở lại", kind: .primary) { show(nil) },
+                            MenuAction(title: "Chơi mới", kind: .warning) { startOver() }
+                        ]
+                    )
+                } else {
+                    homeMenu(layout: layout, canPlay: canPlay)
+                }
+            case .unsavedProgress:
+                MenuColumn(
+                    layout: layout,
+                    eyebrow: levelLabel,
+                    title: "Chưa lưu được tiến trình",
+                    message: startErrorMessage ?? "Đóng game lúc này sẽ mất phần mới nhận.",
+                    actions: [
+                        MenuAction(title: "Thử lưu lại", kind: .primary) { returnToMap() },
+                        MenuAction(title: "Ở lại") { show(nil) },
+                        MenuAction(title: "Vẫn về bản đồ", kind: .warning) { returnToMap(allowsUnsaved: true) }
+                    ]
+                )
             }
         } else {
             switch sessionState {
             case .home:
-                MenuColumn(
-                    layout: layout,
-                    message: startErrorMessage ?? saveProblemMessage,
-                    actions: homeActions(canPlay: canPlay)
-                ) {
-                    MenuLogo(leading: layout.leading)
-                }
+                homeMenu(layout: layout, canPlay: canPlay)
             case .playing:
                 EmptyView()
             case .paused:
@@ -259,15 +288,49 @@ struct ContentView: View {
         }
     }
 
-    private var saveProblemMessage: String? {
-        switch store.problem {
-        case .unreadable:
-            return "Không đọc được bản lưu. Tiến trình lần này sẽ không được lưu."
-        case .writeFailed:
-            return "Chưa lưu được tiến trình. Game sẽ tự thử lại."
-        case nil:
-            return nil
+    /// Trang chính, hoặc màn phục hồi khi không còn bản lưu nào đọc được.
+    @ViewBuilder
+    private func homeMenu(layout: MenuLayout, canPlay: Bool) -> some View {
+        if store.problem == .unreadable {
+            MenuColumn(
+                layout: layout,
+                title: "Không đọc được bản lưu",
+                message: startErrorMessage ?? "Game chưa đọc được tiến trình của bạn. Chưa có gì bị xóa.",
+                actions: [
+                    MenuAction(title: "Đọc lại", kind: .primary) { reloadSave() },
+                    MenuAction(title: "Chơi mới", kind: .warning) { show(.startOver) }
+                ]
+            )
+        } else {
+            MenuColumn(
+                layout: layout,
+                message: startErrorMessage ?? saveMessage,
+                actions: homeActions(canPlay: canPlay) + saveRetryActions
+            ) {
+                MenuLogo(leading: layout.leading)
+            }
         }
+    }
+
+    private var saveMessage: String? {
+        switch store.problem {
+        case .newerSchema:
+            return "Bản lưu thuộc phiên bản mới hơn. Hãy cập nhật game. Lần chơi này sẽ không được lưu."
+        case .writeFailed:
+            return "Chưa lưu được tiến trình."
+        case .unreadable, nil:
+            return store.didRestoreBackup
+                ? "Đã khôi phục từ bản dự phòng. Thay đổi gần nhất có thể bị thiếu."
+                : nil
+        }
+    }
+
+    private var saveRetryActions: [MenuAction] {
+        guard store.problem == .writeFailed else {
+            return []
+        }
+
+        return [MenuAction(title: "Thử lưu lại") { retrySave() }]
     }
 
     /// Có lượt dở thì nút chính là Tiếp tục. Khi đã qua hết nội dung, nút chính là Bản đồ.
@@ -470,8 +533,29 @@ struct ContentView: View {
         runFadingMenu(gameScene)
     }
 
+    private func retrySave() {
+        store.flush()
+        startErrorMessage = store.hasUnsavedChanges
+            ? "Vẫn lỗi. Hãy kiểm tra bộ nhớ máy."
+            : nil
+    }
+
+    private func reloadSave() {
+        store.reload()
+        startErrorMessage = store.problem == .unreadable ? "Vẫn không đọc được bản lưu." : nil
+    }
+
+    private func startOver() {
+        let succeeded = store.startOver()
+        panel = nil
+        startErrorMessage = succeeded
+            ? nil
+            : "Chưa giữ lại được bản lưu lỗi nên chưa bắt đầu tiến trình mới. Hãy thử lại."
+    }
+
     /// Bỏ lượt hiện tại cùng mốc, giữ tiến trình.
-    private func returnToMap() {
+    /// Hỏi trước nếu ải đã qua hoặc thưởng chưa ghi được, trừ khi `allowsUnsaved`.
+    private func returnToMap(allowsUnsaved: Bool = false) {
         guard let gameScene else {
             return
         }
@@ -480,6 +564,16 @@ struct ContentView: View {
         case .home, .playing:
             return
         case .paused, .outOfHealth, .finished:
+            if !allowsUnsaved, store.hasUnsavedProgress {
+                store.flush()
+                guard !store.hasUnsavedProgress else {
+                    startErrorMessage = panel == .unsavedProgress
+                        ? "Vẫn chưa lưu được. Đóng game lúc này sẽ mất phần mới nhận."
+                        : nil
+                    panel = .unsavedProgress
+                    return
+                }
+            }
             store.clearRun(owner: gameScene)
             gameScene.restart()
             sessionState = .home
@@ -521,6 +615,7 @@ struct ContentView: View {
         sessionState = .playing
         panel = nil
         startErrorMessage = nil
+        store.acknowledgeRestore()
     }
 }
 
