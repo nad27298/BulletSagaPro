@@ -117,11 +117,13 @@ enum LevelCatalog {
             rect: LevelMap.tileRect(x: 51, y: 4, width: 1, height: 10),
             signPoint: LevelMap.tilePoint(x: 12, y: 8)
         ),
-        crawler: LevelMap.CrawlerSpawn(
-            id: "crawler-01",
-            patrolMinX: 19 * LevelMap.tileSize,
-            patrolMaxX: 25 * LevelMap.tileSize
-        ),
+        crawlers: [
+            LevelMap.CrawlerSpawn(
+                id: "crawler-01",
+                patrolMinX: 19 * LevelMap.tileSize,
+                patrolMaxX: 25 * LevelMap.tileSize
+            )
+        ],
         // Từ đèn tới tường phải, trên khối x = 55…63.
         gate: LevelMap.Gate(
             id: "gate-exit",

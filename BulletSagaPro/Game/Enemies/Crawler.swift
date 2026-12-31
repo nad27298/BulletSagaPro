@@ -29,6 +29,8 @@ struct Crawler {
     /// Khoảng cách ngang giữa hai tâm để bắt đầu báo đòn.
     private static let sightRange: CGFloat = 5 * 16
 
+    /// ID của quái trong map.
+    let id: String
     /// Điểm giữa đáy.
     private(set) var position: CGPoint
     /// -1 nhìn trái, 1 nhìn phải. Khóa từ lúc báo đòn tới hết lúc nghỉ.
@@ -40,7 +42,8 @@ struct Crawler {
     private let patrolMaxX: CGFloat
 
     /// Bắt đầu ở giữa vùng tuần tra, `floorY` là mặt đất.
-    init(patrolMinX: CGFloat, patrolMaxX: CGFloat, floorY: CGFloat) {
+    init(id: String, patrolMinX: CGFloat, patrolMaxX: CGFloat, floorY: CGFloat) {
+        self.id = id
         self.patrolMinX = patrolMinX + Self.size.width / 2
         self.patrolMaxX = patrolMaxX - Self.size.width / 2
         position = CGPoint(x: (patrolMinX + patrolMaxX) / 2, y: floorY)

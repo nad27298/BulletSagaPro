@@ -23,6 +23,7 @@ struct LevelMap {
     }
 
     struct CrawlerSpawn {
+        /// Cố định khi ải đã phát hành, không phụ thuộc thứ tự trong `crawlers`.
         let id: String
         let patrolMinX: CGFloat
         let patrolMaxX: CGFloat
@@ -57,7 +58,8 @@ struct LevelMap {
     let solids: [CGRect]
     let exitSwitch: ExitSwitch
     let door: Door
-    let crawler: CrawlerSpawn
+    /// Rỗng khi ải không có quái bò.
+    let crawlers: [CrawlerSpawn]
     let gate: Gate
     /// `nil` khi ải ngắn, hết HP thì về đầu ải.
     var checkpoint: Checkpoint?
@@ -76,7 +78,7 @@ struct LevelMap {
     func validate() throws(LevelMapError) {
         try validateIDs()
         try validateSpawn()
-        try validateCrawler()
+        try validateCrawlers()
 
         for (objectID, rect) in [(exitSwitch.id, exitSwitch.rect), (door.id, door.rect), (gate.id, gate.rect)]
         where !bounds.contains(rect) {
@@ -90,7 +92,7 @@ struct LevelMap {
         CGRect(origin: .zero, size: size)
     }
 
-    private var patrolRect: CGRect {
+    private func patrolRect(of crawler: CrawlerSpawn) -> CGRect {
         CGRect(
             x: crawler.patrolMinX,
             y: groundY,
@@ -101,7 +103,8 @@ struct LevelMap {
 
     private func validateIDs() throws(LevelMapError) {
         var usedIDs = Set<String>()
-        for objectID in [exitSwitch.id, door.id, crawler.id, gate.id] + [checkpoint?.id].compactMap({ $0 }) {
+        let objectIDs = [exitSwitch.id, door.id, gate.id] + crawlers.map(\.id) + [checkpoint?.id].compactMap { $0 }
+        for objectID in objectIDs {
             guard !objectID.isEmpty else {
                 throw makeError("có vật thiếu ID")
             }
@@ -119,7 +122,7 @@ struct LevelMap {
         try validateStandingPoint(spawnPoint, name: "điểm xuất hiện")
     }
 
-    /// Gọi sau `validateCrawler()` vì cần vùng tuần tra hợp lệ.
+    /// Gọi sau `validateCrawlers()` vì cần vùng tuần tra hợp lệ.
     private func validateCheckpoint() throws(LevelMapError) {
         guard let checkpoint else {
             return
@@ -132,7 +135,8 @@ struct LevelMap {
         }
 
         try validateStandingPoint(checkpoint.respawnPoint, name: "điểm hồi sinh")
-        guard !patrolRect.overlaps(PlayerBody(position: checkpoint.respawnPoint).frame) else {
+        let respawnFrame = PlayerBody(position: checkpoint.respawnPoint).frame
+        for crawler in crawlers where patrolRect(of: crawler).overlaps(respawnFrame) {
             throw makeError("điểm hồi sinh nằm trong vùng tuần tra của \(crawler.id)")
         }
     }
@@ -157,14 +161,17 @@ struct LevelMap {
         }
     }
 
-    private func validateCrawler() throws(LevelMapError) {
-        // So sánh trước khi dựng CGRect vì chiều rộng âm sẽ bị đảo thành vùng hợp lệ.
-        guard crawler.patrolMaxX - crawler.patrolMinX >= Crawler.size.width else {
-            throw makeError("vùng tuần tra của \(crawler.id) hẹp hơn thân quái")
-        }
+    private func validateCrawlers() throws(LevelMapError) {
+        for crawler in crawlers {
+            // So sánh trước khi dựng CGRect vì chiều rộng âm sẽ bị đảo thành vùng hợp lệ.
+            guard crawler.patrolMaxX - crawler.patrolMinX >= Crawler.size.width else {
+                throw makeError("vùng tuần tra của \(crawler.id) hẹp hơn thân quái")
+            }
 
-        guard bounds.contains(patrolRect), !isBlocked(patrolRect) else {
-            throw makeError("vùng tuần tra của \(crawler.id) vướng vật cản hoặc ra ngoài phòng")
+            let patrol = patrolRect(of: crawler)
+            guard bounds.contains(patrol), !isBlocked(patrol) else {
+                throw makeError("vùng tuần tra của \(crawler.id) vướng vật cản hoặc ra ngoài phòng")
+            }
         }
     }
 

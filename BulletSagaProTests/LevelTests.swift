@@ -91,6 +91,15 @@ struct LevelCatalogTests {
         }
     }
 
+    /// ID nguồn linh kiện sẽ vào save từ P01.
+    @Test("1-1 có đúng một quái, giữ ID và vùng tuần tra")
+    func firstLevelCrawlerIsStable() throws {
+        let crawlers = try LevelCatalog.loadMap(id: "a01-s01").crawlers
+        #expect(crawlers.map(\.id) == ["crawler-01"])
+        #expect(crawlers.first?.patrolMinX == 19 * LevelMap.tileSize)
+        #expect(crawlers.first?.patrolMaxX == 25 * LevelMap.tileSize)
+    }
+
     @Test("1-1: đứng trên bục mới bắn tới công tắc")
     func firstLevelSwitchNeedsPlatform() throws {
         let map = try LevelCatalog.loadMap(id: "a01-s01")
@@ -113,6 +122,8 @@ struct LevelMapValidationTests {
     func sampleIsValid() throws {
         try makeMap().validate()
         try makeMap(checkpoint: checkpoint()).validate()
+        try makeMap(secondCrawler: crawler(patrol: 5...9)).validate()
+        try makeMap(patrol: nil, checkpoint: checkpoint()).validate()
     }
 
     @Test("Mỗi lỗi dựng map đều bị phát hiện đúng lý do")
@@ -138,7 +149,15 @@ struct LevelMapValidationTests {
             (makeMap(checkpoint: checkpoint(respawn: tile(22.5, 2))), "điểm hồi sinh nằm trong vật cản"),
             (makeMap(checkpoint: checkpoint(respawn: tile(28, 2))), "điểm hồi sinh nằm trong vùng cổng"),
             (makeMap(checkpoint: checkpoint(respawn: tile(8, 5))), "điểm hồi sinh không có mặt đỡ"),
-            (makeMap(checkpoint: checkpoint(respawn: tile(17, 2))), "điểm hồi sinh nằm trong vùng tuần tra")
+            (makeMap(checkpoint: checkpoint(respawn: tile(17, 2))), "điểm hồi sinh nằm trong vùng tuần tra của crawler."),
+            (makeMap(secondCrawler: crawler(id: "", patrol: 5...9)), "thiếu ID"),
+            (makeMap(secondCrawler: crawler(id: "crawler", patrol: 5...9)), "ID crawler bị trùng"),
+            (makeMap(secondCrawler: crawler(patrol: 5...6)), "crawler-b hẹp hơn thân quái"),
+            (makeMap(secondCrawler: crawler(patrol: 5...12)), "crawler-b vướng vật cản"),
+            (
+                makeMap(secondCrawler: crawler(patrol: 5...9), checkpoint: checkpoint()),
+                "điểm hồi sinh nằm trong vùng tuần tra của crawler-b"
+            )
         ]
 
         for (map, reason) in cases {
@@ -165,12 +184,21 @@ struct LevelMapValidationTests {
         )
     }
 
-    /// Phòng 32 × 14 ô có một bục, đơn vị là ô trừ `spawn`.
+    private func crawler(id: String = "crawler-b", patrol: ClosedRange<CGFloat>) -> LevelMap.CrawlerSpawn {
+        LevelMap.CrawlerSpawn(
+            id: id,
+            patrolMinX: patrol.lowerBound * LevelMap.tileSize,
+            patrolMaxX: patrol.upperBound * LevelMap.tileSize
+        )
+    }
+
+    /// Phòng 32 × 14 ô có một bục, đơn vị là ô trừ `spawn`. `patrol` là `nil` thì không có quái đầu.
     private func makeMap(
         spawn: CGPoint = LevelMap.tilePoint(x: 3, y: 2),
         switchID: String = "switch",
         opensDoorID: String = "door",
-        patrol: ClosedRange<CGFloat> = 15...20,
+        patrol: ClosedRange<CGFloat>? = 15...20,
+        secondCrawler: LevelMap.CrawlerSpawn? = nil,
         gateX: CGFloat = 27,
         checkpoint: LevelMap.Checkpoint? = nil
     ) -> LevelMap {
@@ -193,11 +221,7 @@ struct LevelMapValidationTests {
                 rect: LevelMap.tileRect(x: 22, y: 2, width: 1, height: 12),
                 signPoint: LevelMap.tilePoint(x: 12, y: 8)
             ),
-            crawler: LevelMap.CrawlerSpawn(
-                id: "crawler",
-                patrolMinX: patrol.lowerBound * LevelMap.tileSize,
-                patrolMaxX: patrol.upperBound * LevelMap.tileSize
-            ),
+            crawlers: [patrol.map { crawler(id: "crawler", patrol: $0) }, secondCrawler].compactMap { $0 },
             gate: LevelMap.Gate(
                 id: "gate",
                 rect: LevelMap.tileRect(x: gateX, y: 2, width: 4, height: 12),

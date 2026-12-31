@@ -82,7 +82,7 @@ struct CrawlerTests {
 
     @Test("Lao ra ngoài vùng thì tự quay về")
     func returnsAfterLunge() {
-        var crawler = Crawler(patrolMinX: 0, patrolMaxX: 40, floorY: 0)
+        var crawler = Crawler(id: "crawler", patrolMinX: 0, patrolMaxX: 40, floorY: 0)
         for _ in 0..<600 where phase(of: crawler) != .resting {
             advance(&crawler, player: player(atX: 60))
         }
@@ -107,7 +107,7 @@ struct CrawlerTests {
     }
 
     private func makeCrawler() -> Crawler {
-        Crawler(patrolMinX: Self.patrol.lowerBound, patrolMaxX: Self.patrol.upperBound, floorY: 0)
+        Crawler(id: "crawler", patrolMinX: Self.patrol.lowerBound, patrolMaxX: Self.patrol.upperBound, floorY: 0)
     }
 
     private func player(atX x: CGFloat) -> CGRect {

@@ -19,8 +19,8 @@ struct LevelRun {
     let map: LevelMap
     var playerBody: PlayerBody
     var playerHealth: PlayerHealth
-    /// `nil` khi đã bị loại.
-    var crawler: Crawler?
+    /// Quái còn sống, theo thứ tự trong map.
+    var crawlers: [Crawler]
     var gun = BasicGun()
     private(set) var switchDoor = SwitchDoor()
     var cameraFollow: CameraFollow
@@ -58,11 +58,14 @@ struct LevelRun {
         playerHealth = PlayerHealth(maximum: maximumHealth)
         playerBody = PlayerBody(position: position)
         cameraFollow = CameraFollow(position: position)
-        crawler = Crawler(
-            patrolMinX: map.crawler.patrolMinX,
-            patrolMaxX: map.crawler.patrolMaxX,
-            floorY: map.groundY
-        )
+        crawlers = map.crawlers.map { spawn in
+            Crawler(
+                id: spawn.id,
+                patrolMinX: spawn.patrolMinX,
+                patrolMaxX: spawn.patrolMaxX,
+                floorY: map.groundY
+            )
+        }
     }
 
     /// Vật cản hiện tại cho người, quái và đạn.
@@ -103,7 +106,7 @@ struct LevelRun {
         return true
     }
 
-    /// Về mốc với đầy HP và quái mới, chưa có mốc thì về đầu lượt mới.
+    /// Về mốc với đầy HP và đủ quái mới, chưa có mốc thì về đầu lượt mới.
     /// Chỉ giữ những gì ghi rõ ở đây, còn lại như lúc vào ải.
     mutating func respawn(maximumHealth: Int) {
         guard let activeCheckpoint else {

@@ -563,6 +563,19 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Chủ dự án thử bản C trên máy thật ngày 31/12/2026: đã mượt, ART02 đạt.
 - Bản C chưa thử trên iPad. Chưa thử iPad mini, iPad Pro 11 và iOS 18.
 
+### Kết quả xác nhận C09
+
+- `LevelMap.crawlers` là danh sách quái có ID, được phép rỗng. `validate()` kiểm tra từng con và báo đúng ID sai.
+- `LevelRun.crawlers` chỉ giữ con còn sống. Chơi lại, hồi sinh và mở lại save đều dựng đủ quái từ map. Save giữ schema 1, không lưu quái.
+- Đạn trúng con gần nhất. Nhiều con chạm cùng bước chỉ mất 1 HP. Mỗi con có hình và hiệu ứng riêng theo ID.
+- 1-1 giữ một `crawler-01` với vùng tuần tra cũ. Phòng mẫu `sample-s02` có thêm `crawler-02` tuần tra x = 10…14.
+- 132 unit test đạt trên iPhone 17 Pro Simulator 26.4, gồm 5 test mới.
+- Review sau khi code: không thấy lỗi logic. Sửa lớp vẽ để mắt và chớp trắng của một con không đè lên thân con khác khi chồng nhau. Chạy lại 132 test và build Debug đều đạt.
+- iPhone 17 Pro Simulator 26.4, `sample-s02`: hạ con gần thì con xa vẫn tuần tra. Hai con báo đòn và lao độc lập. Hạ cả hai rồi Thử lại tại mốc thì có lại đủ, đầy HP. Hết HP rồi hồi sinh tại mốc chơi tiếp được.
+- 1-1 trên cùng Simulator: một quái, bắn công tắc, qua cửa và tới Hoàn thành như trước.
+- Chủ dự án xác nhận C09 đạt ngày 31/12/2026.
+- Chưa thấy rõ lúc hai con chồng hẳn lên nhau hoặc bị bắn khi đang chồng. Chưa thử iPad, iOS 18 và máy thật.
+
 ### Kết quả T02
 
 - Chủ dự án thử ngày 31/12/2026 trên iPhone 16 Pro Max, iOS 27.3. Cả 15 câu đã trả lời, không có câu “chưa”, vui 4/5.
@@ -644,7 +657,7 @@ Kiểm tra món nhặt được ở cỡ trong trận và trên menu. Chưa thay
 |---|---|---|
 | A01 | Thiết kế khu 01 · xong | Đã duyệt [bản 01](design/A01/README.md): tên, bộ tile, sơ đồ có tọa độ, quái, vật phẩm và ID của [5 ải](GAME_DESIGN.md#phạm-vi-nội-dung). Phần sau 1-5 chỉ là ý tưởng. Chưa triển khai |
 | ART02 | Animation di chuyển · xong | Đứng, chạy, nhảy và rơi không trượt chân khi chuyển trạng thái. Dùng `PlayerNode` và bảng neo trong `ArtSource/Area01/source/sockets.csv` |
-| C09 | Nhiều quái trong ải | `LevelMap` khai báo danh sách quái, mỗi con có ID cố định. `LevelRun` chạy, reset và hồi sinh từng con độc lập. 1-1 chơi như cũ. Có test |
+| C09 | Nhiều quái trong ải · xong | `LevelMap` khai báo danh sách quái, mỗi con có ID cố định. `LevelRun` chạy, reset và hồi sinh từng con độc lập. 1-1 chơi như cũ. Có test |
 | P01 | Kho linh kiện và save v2 | Đọc file v1 thật bằng `decodeIfPresent`, gồm save có checkpoint, rồi ghi lại với `schema = 2`. Giữ quyền và tiến trình, không cấp bù, không báo hỏng. Tách save mẫu và thật. Có test bằng file v1 mẫu |
 | P02 | Rơi và nhặt linh kiện | Quái rơi gói ở chỗ an toàn, chạm nhận một lần theo ID nguồn, hiện số cộng và tổng tạm |
 | P03 | Chốt thưởng và checkpoint | Chạm cổng tự hút gói đang rơi và cộng kho một lần, sau cổng nhặt là cộng ngay. Nguồn chưa nhặt giữ mức đầy đủ khi chơi lại, nguồn đã nhặt còn 20%. Bỏ lượt mất phần tạm. Hồi sinh và mở lại đúng mốc, hai cửa sổ không nhận trùng mức đầy đủ của một nguồn |

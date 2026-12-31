@@ -71,7 +71,7 @@ enum SampleLevels {
             id: "sample-s01",
             width: 32,
             spawn: LevelMap.tilePoint(x: 3, y: 2),
-            patrol: 10...16,
+            patrols: [10...16],
             switchX: 18,
             doorX: 22,
             gateX: 27
@@ -82,7 +82,8 @@ enum SampleLevels {
             width: 44,
             spawn: LevelMap.tilePoint(x: 6, y: 4),
             platforms: [LevelMap.tileRect(x: 4, y: 2, width: 5, height: 2)],
-            patrol: 15...21,
+            // Hai quái liền nhau trước mốc, để thử hạ từng con rồi hồi sinh.
+            patrols: [15...21, 10...14],
             switchX: 30,
             doorX: 34,
             gateX: 39,
@@ -94,7 +95,7 @@ enum SampleLevels {
             id: "sample-s03",
             width: 32,
             spawn: LevelMap.tilePoint(x: 0.5, y: 2),
-            patrol: 10...16,
+            patrols: [10...16],
             switchX: 18,
             doorX: 22,
             gateX: 27
@@ -123,7 +124,7 @@ enum SampleLevels {
             id: id,
             width: 32,
             spawn: LevelMap.tilePoint(x: 3, y: 2),
-            patrol: 10...16,
+            patrols: [10...16],
             switchX: 18,
             doorX: 22,
             gateX: 27,
@@ -133,12 +134,13 @@ enum SampleLevels {
 
     /// Phòng cao 14 ô, mọi thứ trên mặt đất, cổng kéo tới tường phải.
     /// Vùng mốc rộng 2 ô, hồi sinh ở giữa. Đơn vị là ô, trừ `spawn` và `platforms`.
+    /// Quái đánh số ID theo thứ tự trong `patrols`.
     private static func makeRoom(
         id: String,
         width: CGFloat,
         spawn: CGPoint,
         platforms: [CGRect] = [],
-        patrol: ClosedRange<CGFloat>,
+        patrols: [ClosedRange<CGFloat>],
         switchX: CGFloat,
         doorX: CGFloat,
         gateX: CGFloat,
@@ -165,11 +167,13 @@ enum SampleLevels {
                 rect: LevelMap.tileRect(x: doorX, y: 2, width: 1, height: 12),
                 signPoint: LevelMap.tilePoint(x: 12, y: 8)
             ),
-            crawler: LevelMap.CrawlerSpawn(
-                id: "crawler-01",
-                patrolMinX: patrol.lowerBound * LevelMap.tileSize,
-                patrolMaxX: patrol.upperBound * LevelMap.tileSize
-            ),
+            crawlers: patrols.enumerated().map { index, patrol in
+                LevelMap.CrawlerSpawn(
+                    id: "crawler-0\(index + 1)",
+                    patrolMinX: patrol.lowerBound * LevelMap.tileSize,
+                    patrolMaxX: patrol.upperBound * LevelMap.tileSize
+                )
+            },
             gate: LevelMap.Gate(
                 id: "gate-exit",
                 rect: LevelMap.tileRect(x: gateX, y: 2, width: width - 1 - gateX, height: 12),

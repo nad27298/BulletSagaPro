@@ -330,7 +330,7 @@ final class GameScene: SKScene {
     private func renderLevel() {
         levelNode.render(
             switchDoor: levelRun.switchDoor,
-            crawler: levelRun.crawler,
+            crawlers: levelRun.crawlers,
             isGoalLit: levelRun.hasReachedGate,
             isCheckpointLit: hasCheckpoint
         )
@@ -405,11 +405,13 @@ final class GameScene: SKScene {
         )
         // Trước khi bắn để súng luôn thấy vị trí mới nhất của quái.
         let playerFrame = levelRun.playerBody.frame
-        levelRun.crawler?.step(
-            playerFrame: playerFrame,
-            solids: solids,
-            deltaTime: CGFloat(Self.fixedStep)
-        )
+        for index in levelRun.crawlers.indices {
+            levelRun.crawlers[index].step(
+                playerFrame: playerFrame,
+                solids: solids,
+                deltaTime: CGFloat(Self.fixedStep)
+            )
+        }
         // Tăng tuổi trước khi bắn để phát mới bắt đầu ở tuổi 0.
         playerNode.muzzleFlash.step()
         playerNode.hitFlash.step()
@@ -420,12 +422,11 @@ final class GameScene: SKScene {
         if levelRun.gun.step(isFiring: command.isFiring, firePressed: command.firePressed) {
             fire()
         }
-        // Sau khi bắn để quái bị hạ ở bước này không kịp gây hại.
-        if let crawler = levelRun.crawler, crawler.isHarmful, crawler.frame.overlaps(levelRun.playerBody.frame) {
-            if levelRun.playerHealth.takeHit() {
-                playerNode.hitFlash.play()
-                frameSounds.insert(.playerHit)
-            }
+        // Sau khi bắn để quái bị hạ ở bước này không kịp gây hại. Nhiều con chạm cùng lúc chỉ tính một đòn.
+        let isTouched = levelRun.crawlers.contains { $0.isHarmful && $0.frame.overlaps(playerFrame) }
+        if isTouched, levelRun.playerHealth.takeHit() {
+            playerNode.hitFlash.play()
+            frameSounds.insert(.playerHit)
         }
         levelRun.cameraFollow.step(
             position: levelRun.playerBody.position,
@@ -439,8 +440,8 @@ final class GameScene: SKScene {
     }
 
     private func fire() {
-        // Công tắc đứng đầu nên chỉ số 0 là công tắc, còn lại là quái.
-        let targets = [map.exitSwitch.rect] + [levelRun.crawler?.frame].compactMap { $0 }
+        // Công tắc đứng đầu nên chỉ số 0 là công tắc, còn lại là quái theo thứ tự trong `crawlers`.
+        let targets = [map.exitSwitch.rect] + levelRun.crawlers.map(\.frame)
         let shot = BasicGun.shoot(
             from: levelRun.playerBody.position,
             facing: levelRun.playerBody.facing,
@@ -453,7 +454,7 @@ final class GameScene: SKScene {
                     frameSounds.insert(.switchOn)
                 }
             } else {
-                hitCrawler()
+                hitCrawler(at: index - 1)
             }
         }
         showTracer(for: shot)
@@ -461,15 +462,16 @@ final class GameScene: SKScene {
         frameSounds.insert(.shoot)
     }
 
-    private func hitCrawler() {
-        levelNode.playCrawlerHit()
+    private func hitCrawler(at index: Int) {
+        let crawler = levelRun.crawlers[index]
+        levelNode.playCrawlerHit(id: crawler.id)
         frameSounds.insert(.enemyHit)
-        guard let frame = levelRun.crawler?.frame, levelRun.crawler?.takeDamage(BasicGun.damage) == true else {
+        guard levelRun.crawlers[index].takeDamage(BasicGun.damage) else {
             return
         }
 
-        levelRun.crawler = nil
-        levelNode.playCrawlerDefeat(at: CGPoint(x: frame.midX, y: frame.midY))
+        levelRun.crawlers.remove(at: index)
+        levelNode.playCrawlerDefeat(id: crawler.id, at: CGPoint(x: crawler.frame.midX, y: crawler.frame.midY))
     }
 
     private func showTracer(for shot: Shot) {

@@ -39,7 +39,7 @@ struct LevelRunTests {
 
         openDoor(&run)
         run.stepCount = 500
-        run.crawler = nil
+        run.crawlers = []
         run.gateEvent = .travel
         run.hasTravelFailed = true
         _ = run.gun.step(isFiring: true, firePressed: false)
@@ -55,7 +55,7 @@ struct LevelRunTests {
         #expect(run.cameraFollow.focus == CameraFollow(position: LevelMap.tilePoint(x: 15, y: 2)).focus)
         #expect(run.playerHealth.current == PlayerHealth.baseMaximum)
         #expect(!run.playerHealth.isInvulnerable)
-        #expect(run.crawler?.health == 3)
+        #expect(run.crawlers.map(\.health) == [3])
         #expect(run.gateEvent == nil)
         #expect(!run.hasTravelFailed)
         // Súng mới thì bắn được ngay.
@@ -130,7 +130,7 @@ struct LevelRunTests {
         #expect(restored.switchDoor.isOpen == isSwitchActivated)
         #expect(restored.stepCount == 500)
         #expect(restored.playerHealth.current == 6)
-        #expect(restored.crawler?.health == 3)
+        #expect(restored.crawlers.map(\.health) == [3])
         #expect(restored.savedRun == saved)
     }
 
@@ -166,6 +166,52 @@ struct LevelRunTests {
         #expect(run.playerHealth.current == 6)
     }
 
+    @Test("Hạ một quái và làm con kia bị thương: hồi sinh trả đủ quái mới", arguments: [false, true])
+    func respawnRestoresEveryCrawler(hasCheckpoint: Bool) {
+        var run = LevelRun(map: makeRunMap(patrols: [20...23, 4...8]))
+        if hasCheckpoint {
+            run.playerBody = PlayerBody(position: LevelMap.tilePoint(x: 14, y: 2))
+            run.updateObjectives()
+        }
+        damageCrawlers(&run)
+        run.respawn(maximumHealth: PlayerHealth.baseMaximum)
+
+        #expect((run.activeCheckpoint != nil) == hasCheckpoint)
+        expectFreshCrawlers(run)
+    }
+
+    @Test("Quái bị hạ không vào save, dựng lại tại mốc thì đủ quái mới")
+    func restoreBringsBackEveryCrawler() throws {
+        var run = LevelRun(map: makeRunMap(patrols: [20...23, 4...8]))
+        run.playerBody = PlayerBody(position: LevelMap.tilePoint(x: 14, y: 2))
+        run.updateObjectives()
+        let savedBefore = run.savedRun
+        damageCrawlers(&run)
+        #expect(run.savedRun == savedBefore)
+
+        let checkpoint = try #require(run.savedRun?.checkpoint)
+        expectFreshCrawlers(LevelRun(map: run.map, maximumHealth: 5, restoring: checkpoint))
+    }
+
+    /// Hạ con đầu, con thứ hai mất 1 máu và đã rời chỗ xuất phát.
+    private func damageCrawlers(_ run: inout LevelRun) {
+        run.crawlers.removeFirst()
+        _ = run.crawlers[0].takeDamage(1)
+        run.crawlers[0].step(playerFrame: .zero, solids: [], deltaTime: 1.0 / 60)
+        #expect(run.crawlers.map(\.id) == ["crawler-02"])
+        #expect(run.crawlers[0].health == 2)
+        #expect(run.crawlers[0].position != LevelMap.tilePoint(x: 6, y: 2))
+    }
+
+    private func expectFreshCrawlers(_ run: LevelRun) {
+        #expect(run.crawlers.map(\.id) == ["crawler-01", "crawler-02"])
+        #expect(run.crawlers.map(\.health) == [3, 3])
+        #expect(run.crawlers.map(\.position) == [
+            LevelMap.tilePoint(x: 21.5, y: 2),
+            LevelMap.tilePoint(x: 6, y: 2)
+        ])
+    }
+
     /// Đứng trên đất trong vùng cổng rồi xét mục tiêu.
     private func reachGate(_ run: inout LevelRun) {
         run.playerBody = PlayerBody(position: LevelMap.tilePoint(x: 28, y: 2))
@@ -196,7 +242,7 @@ struct GameSceneTests {
     @Test("Hết HP thì tự dừng và báo một lần, hồi sinh về mốc")
     func depletesOnceThenRespawns() {
         // Đứng yên trong vùng mốc và vùng tuần tra để quái tự hạ.
-        let scene = GameScene(map: makeRunMap(spawnX: 14, patrol: 10...18))
+        let scene = GameScene(map: makeRunMap(spawnX: 14, patrols: [10...18]))
         var depleteCount = 0
         scene.onDeplete = {
             depleteCount += 1
@@ -393,7 +439,7 @@ struct GameSceneTests {
                 counts[sound, default: 0] += 1
             }
         }
-        #expect(scene.levelRun.crawler == nil)
+        #expect(scene.levelRun.crawlers.isEmpty)
         #expect(scene.levelRun.switchDoor.isOpen)
         #expect(counts[.enemyHit] == 3)
         #expect(counts[.switchOn] == 1)
@@ -401,9 +447,49 @@ struct GameSceneTests {
         #expect(counts[.shoot, default: 0] > 4)
     }
 
+    @Test("Chỉ con thấy người mới báo đòn, bắn hạ nó thì con kia vẫn nguyên, chơi lại thì đủ hai con")
+    func crawlersRunIndependently() throws {
+        let scene = GameScene(map: makeRunMap(spawnX: 18, patrols: [4...8, 20...23]))
+        scene.safeAreaInsets = .zero
+        scene.isRunning = true
+        scene.update(100)
+        scene.update(100 + GameScene.fixedStep)
+        #expect(scene.levelRun.crawlers.map(isPatrolling) == [true, false])
+
+        let finger = NSObject()
+        let fireZone = scene.input.layout.fireZone
+        scene.input.began(ObjectIdentifier(finger), at: CGPoint(x: fireZone.midX, y: fireZone.midY))
+        for frame in 2..<60 {
+            scene.update(100 + Double(frame) * GameScene.fixedStep)
+        }
+
+        #expect(scene.levelRun.crawlers.map(\.id) == ["crawler-01"])
+        let survivor = try #require(scene.levelRun.crawlers.first)
+        #expect(survivor.health == 3)
+        #expect(isPatrolling(survivor))
+        #expect(survivor.position != LevelMap.tilePoint(x: 6, y: 2))
+
+        scene.isRunning = false
+        scene.restart()
+        #expect(scene.levelRun.crawlers.map(\.id) == ["crawler-01", "crawler-02"])
+        #expect(scene.levelRun.crawlers.map(\.health) == [3, 3])
+    }
+
+    @Test("Hai quái chạm người cùng bước chỉ mất 1 HP")
+    func simultaneousTouchesHitOnce() {
+        let scene = GameScene(map: makeRunMap(spawnX: 14, patrols: [10...18, 10...18]))
+        scene.isRunning = true
+        scene.update(100)
+        scene.update(100 + GameScene.fixedStep)
+
+        let playerFrame = scene.levelRun.playerBody.frame
+        #expect(scene.levelRun.crawlers.filter { $0.isHarmful && $0.frame.overlaps(playerFrame) }.count == 2)
+        #expect(scene.levelRun.playerHealth.current == PlayerHealth.baseMaximum - 1)
+    }
+
     @Test("Chỉ lần mất HP mới có tiếng trúng đòn, kể cả đòn cuối")
     func playerHitSoundsOncePerHealth() {
-        let scene = GameScene(map: makeRunMap(spawnX: 14, patrol: 10...18))
+        let scene = GameScene(map: makeRunMap(spawnX: 14, patrols: [10...18]))
         var hitCount = 0
         scene.isRunning = true
         for frame in 0..<6000 where scene.isRunning {
@@ -415,6 +501,13 @@ struct GameSceneTests {
         #expect(scene.levelRun.playerHealth.isDepleted)
         #expect(scene.frameSounds.contains(.playerHit))
         #expect(hitCount == PlayerHealth.baseMaximum)
+    }
+
+    private func isPatrolling(_ crawler: Crawler) -> Bool {
+        if case .patrolling = crawler.state {
+            return true
+        }
+        return false
     }
 
     /// Trả về thời điểm của frame cuối.
@@ -452,7 +545,7 @@ struct GameSceneTests {
 private func makeRunMap(
     id: String = "test",
     spawnX: CGFloat = 3,
-    patrol: ClosedRange<CGFloat> = 20...23
+    patrols: [ClosedRange<CGFloat>] = [20...23]
 ) -> LevelMap {
     LevelMap(
         id: id,
@@ -474,11 +567,13 @@ private func makeRunMap(
             rect: LevelMap.tileRect(x: 25, y: 2, width: 1, height: 12),
             signPoint: LevelMap.tilePoint(x: 12, y: 8)
         ),
-        crawler: LevelMap.CrawlerSpawn(
-            id: "crawler",
-            patrolMinX: patrol.lowerBound * LevelMap.tileSize,
-            patrolMaxX: patrol.upperBound * LevelMap.tileSize
-        ),
+        crawlers: patrols.enumerated().map { index, patrol in
+            LevelMap.CrawlerSpawn(
+                id: "crawler-0\(index + 1)",
+                patrolMinX: patrol.lowerBound * LevelMap.tileSize,
+                patrolMaxX: patrol.upperBound * LevelMap.tileSize
+            )
+        },
         gate: LevelMap.Gate(
             id: "gate",
             rect: LevelMap.tileRect(x: 27, y: 2, width: 4, height: 12),
