@@ -137,4 +137,19 @@ struct SwitchDoorTests {
         #expect(progress > 0)
         #expect(door.progress == progress)
     }
+
+    @Test("Báo vừa bật và vừa mở đúng một lần, cửa mở sẵn từ save thì không báo")
+    func reportsEachChangeOnce() {
+        var door = SwitchDoor()
+        let activations = (0..<3).filter { _ in door.activate() }
+        let openings = (0..<600).filter { _ in door.step() }
+        #expect(activations == [0])
+        #expect(openings.count == 1)
+
+        var restored = SwitchDoor(isOpen: true)
+        let hasActivated = restored.activate()
+        let hasOpened = restored.step()
+        #expect(!hasActivated)
+        #expect(!hasOpened)
+    }
 }

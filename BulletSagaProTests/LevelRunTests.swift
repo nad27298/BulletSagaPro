@@ -8,6 +8,7 @@
 import CoreGraphics
 import Foundation
 import Testing
+import UIKit
 @testable import BulletSagaPro
 
 struct LevelRunTests {
@@ -373,6 +374,47 @@ struct GameSceneTests {
         #expect(scene.levelRun.stepCount == 4)
         scene.update(101 + GameScene.fixedStep)
         #expect(scene.levelRun.stepCount <= 6)
+    }
+
+    @Test("Bắn hạ quái rồi mở cửa ra đúng tiếng, công tắc và cửa chỉ kêu một lần")
+    func firingEmitsSounds() {
+        let scene = GameScene(map: makeRunMap(spawnX: 18))
+        // Đặt vùng chạm, bình thường do SKView làm.
+        scene.safeAreaInsets = .zero
+        scene.isRunning = true
+        let finger = NSObject()
+        let fireZone = scene.input.layout.fireZone
+        scene.input.began(ObjectIdentifier(finger), at: CGPoint(x: fireZone.midX, y: fireZone.midY))
+
+        var counts: [SoundEffect: Int] = [:]
+        for frame in 0..<300 where scene.isRunning {
+            scene.update(100 + Double(frame) * GameScene.fixedStep)
+            for sound in scene.frameSounds {
+                counts[sound, default: 0] += 1
+            }
+        }
+        #expect(scene.levelRun.crawler == nil)
+        #expect(scene.levelRun.switchDoor.isOpen)
+        #expect(counts[.enemyHit] == 3)
+        #expect(counts[.switchOn] == 1)
+        #expect(counts[.doorOpen] == 1)
+        #expect(counts[.shoot, default: 0] > 4)
+    }
+
+    @Test("Chỉ lần mất HP mới có tiếng trúng đòn, kể cả đòn cuối")
+    func playerHitSoundsOncePerHealth() {
+        let scene = GameScene(map: makeRunMap(spawnX: 14, patrol: 10...18))
+        var hitCount = 0
+        scene.isRunning = true
+        for frame in 0..<6000 where scene.isRunning {
+            scene.update(100 + Double(frame) * GameScene.fixedStep)
+            if scene.frameSounds.contains(.playerHit) {
+                hitCount += 1
+            }
+        }
+        #expect(scene.levelRun.playerHealth.isDepleted)
+        #expect(scene.frameSounds.contains(.playerHit))
+        #expect(hitCount == PlayerHealth.baseMaximum)
     }
 
     /// Trả về thời điểm của frame cuối.

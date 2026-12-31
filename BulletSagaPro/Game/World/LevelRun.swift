@@ -86,18 +86,21 @@ struct LevelRun {
         return SavedRun(levelID: map.id, checkpoint: checkpoint)
     }
 
-    mutating func stepSwitchDoor() {
+    /// Trả về `true` ở bước cửa vừa mở.
+    @discardableResult
+    mutating func stepSwitchDoor() -> Bool {
         switchDoor.step()
     }
 
-    /// Chưa có mốc thì không cần lưu, vì mở lại app sẽ về đầu ải.
-    mutating func activateSwitch() {
-        guard !switchDoor.isActivated else {
-            return
+    /// Chưa có mốc thì không cần lưu, vì mở lại app sẽ về đầu ải. Trả về `true` khi công tắc vừa bật.
+    @discardableResult
+    mutating func activateSwitch() -> Bool {
+        guard switchDoor.activate() else {
+            return false
         }
 
-        switchDoor.activate()
         needsSave = activeCheckpoint != nil
+        return true
     }
 
     /// Về mốc với đầy HP và quái mới, chưa có mốc thì về đầu lượt mới.

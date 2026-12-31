@@ -13,16 +13,29 @@ enum AudioSettings {
     static let musicLevelKey = "audio.musicLevel"
     static let isMutedKey = "audio.isMuted"
     static let maxLevel = 10
+    /// Dùng khi người chơi chưa chỉnh lần nào.
+    static let defaultEffectsLevel = 8
+
+    /// Âm lượng hiệu ứng từ 0 tới 1, bằng 0 khi đã tắt. Bình phương để các vạch thấp nghe khác nhau rõ hơn.
+    static func effectsVolume(in defaults: UserDefaults = .standard) -> Float {
+        guard !defaults.bool(forKey: isMutedKey) else {
+            return 0
+        }
+
+        let level = defaults.object(forKey: effectsLevelKey) as? Int ?? defaultEffectsLevel
+        let fraction = Float(min(max(level, 0), maxLevel)) / Float(maxLevel)
+        return fraction * fraction
+    }
 }
 
-/// Bảng Âm thanh dùng chung cho Trang chính và Tạm dừng. Chưa phát tiếng.
+/// Bảng Âm thanh dùng chung cho Trang chính và Tạm dừng.
 struct AudioPanel: View {
     let layout: MenuLayout
     /// Chỉ bật khi app có âm nền.
     let showsMusic: Bool
     let onDone: () -> Void
 
-    @AppStorage(AudioSettings.effectsLevelKey) private var effectsLevel = 8
+    @AppStorage(AudioSettings.effectsLevelKey) private var effectsLevel = AudioSettings.defaultEffectsLevel
     @AppStorage(AudioSettings.musicLevelKey) private var musicLevel = 4
     @AppStorage(AudioSettings.isMutedKey) private var isMuted = false
 

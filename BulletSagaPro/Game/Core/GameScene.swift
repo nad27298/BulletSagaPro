@@ -49,8 +49,12 @@ final class GameScene: SKScene {
     private(set) var frameDelta: TimeInterval = 0
     private var accumulatedTime: TimeInterval = 0
 
-    private var input = GameInput()
+    // Không `private` để unit test giả được thao tác chạm.
+    var input = GameInput()
     private let hud = GameHUD()
+    private let soundPlayer = SoundPlayer()
+    /// Tiếng của frame gần nhất. Frame chạy nhiều bước thì mỗi loại chỉ phát một lần.
+    private(set) var frameSounds: Set<SoundEffect> = []
 
     /// Gọi một lần mỗi lượt khi tới cổng, trước `onFinish` và `onTravel`. Tham số là ID ải.
     var onComplete: ((String) -> Void)?
@@ -76,7 +80,10 @@ final class GameScene: SKScene {
     // SpriteView(isPaused:) chỉ có tác dụng lúc tạo SKView, nên scene tự giữ trạng thái dừng.
     var isRunning = false {
         didSet {
-            if !isRunning {
+            if isRunning {
+                soundPlayer.prepare()
+            } else {
+                soundPlayer.silence()
                 finishTransition()
             }
             lastUpdateTime = nil
@@ -176,6 +183,7 @@ final class GameScene: SKScene {
         // Frame đầu sau khi bắt đầu hoặc tiếp tục chỉ đặt mốc.
         frameDelta = lastUpdateTime.map { currentTime - $0 } ?? 0
         lastUpdateTime = currentTime
+        frameSounds = []
         if transition != nil {
             advanceTransition()
             return
@@ -197,10 +205,13 @@ final class GameScene: SKScene {
 
         if levelRun.playerHealth.isDepleted {
             isRunning = false
+            // Sau khi dừng, vì dừng cắt mọi tiếng mà đòn cuối vẫn phải nghe được.
+            soundPlayer.play(frameSounds)
             onDeplete?()
             return
         }
 
+        soundPlayer.play(frameSounds)
         handleGateEvent()
     }
 
@@ -399,7 +410,9 @@ final class GameScene: SKScene {
         muzzleFlash.step()
         playerHitFlash.step()
         levelNode.stepEffects()
-        levelRun.stepSwitchDoor()
+        if levelRun.stepSwitchDoor() {
+            frameSounds.insert(.doorOpen)
+        }
         if levelRun.gun.step(isFiring: command.isFiring, firePressed: command.firePressed) {
             fire()
         }
@@ -407,6 +420,7 @@ final class GameScene: SKScene {
         if let crawler = levelRun.crawler, crawler.isHarmful, crawler.frame.overlaps(levelRun.playerBody.frame) {
             if levelRun.playerHealth.takeHit() {
                 playerHitFlash.play()
+                frameSounds.insert(.playerHit)
             }
         }
         levelRun.cameraFollow.step(
@@ -431,17 +445,21 @@ final class GameScene: SKScene {
         )
         if case .target(let index) = shot.hit {
             if index == 0 {
-                levelRun.activateSwitch()
+                if levelRun.activateSwitch() {
+                    frameSounds.insert(.switchOn)
+                }
             } else {
                 hitCrawler()
             }
         }
         showTracer(for: shot)
         muzzleFlash.play()
+        frameSounds.insert(.shoot)
     }
 
     private func hitCrawler() {
         levelNode.playCrawlerHit()
+        frameSounds.insert(.enemyHit)
         guard let frame = levelRun.crawler?.frame, levelRun.crawler?.takeDamage(BasicGun.damage) == true else {
             return
         }

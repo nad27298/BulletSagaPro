@@ -34,21 +34,25 @@ struct SwitchDoor {
         CGFloat(age ?? 0) / CGFloat(Self.openSteps)
     }
 
-    /// Bỏ qua khi đã kích hoạt, để bắn lại không chạy lại dây.
-    mutating func activate() {
+    /// Bỏ qua khi đã kích hoạt, để bắn lại không chạy lại dây. Trả về `true` khi vừa bật.
+    @discardableResult
+    mutating func activate() -> Bool {
         guard !isActivated else {
-            return
+            return false
         }
 
         age = 0
+        return true
     }
 
-    /// Gọi đúng một lần mỗi bước, trước khi có thể `activate()` ở bước đó.
-    mutating func step() {
+    /// Gọi đúng một lần mỗi bước, trước khi có thể `activate()` ở bước đó. Trả về `true` ở bước cửa vừa mở.
+    @discardableResult
+    mutating func step() -> Bool {
         guard let age, age < Self.openSteps else {
-            return
+            return false
         }
 
         self.age = age + 1
+        return isOpen
     }
 }

@@ -345,7 +345,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 | W06 | Lưu và tiếp tục · xong | Dùng dữ liệu mẫu kiểm tra mở lại app giữ cả vũ khí nhặt giữa ải và nâng cấp, tính đúng HP tối đa. Không lưu node. Bản đồ cảnh báo trước khi bỏ mốc của lượt đã lưu, theo [quyết định W05](#quyết-định-đã-duyệt-cho-w05) |
 | W07 | Phục hồi save · xong | File hỏng có đường phục hồi, schema mới hơn không bị ghi đè |
 | FX03 | Hiệu ứng chuyển ải · xong | Mờ vào/ra dùng chung, pause giữa chừng không kẹt cổng |
-| S01 | Âm thanh thao tác | Bắn, trúng đòn và mở cổng có âm thanh phân biệt, tắt được |
+| S01 | Âm thanh thao tác · xong | Bắn, trúng đòn và mở cổng có âm thanh phân biệt, tắt được |
 | ART01 | Bộ hình mẫu khu 01 | Một đoạn sàn và nhân vật đứng đủ rõ, đủ nhanh ở lưới 32 px/ô. Phần nhìn trên máy thật xác nhận ở T02. Nguồn hình đã chốt là A3, theo [Hình và tiếng](GAME_DESIGN.md#hình-và-tiếng). Nếu thay hình nhân vật ở mã này, tách `PlayerNode` theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
 | T02 | Thử cảm giác chơi · bạn thử | Trả lời [phiếu T02](#phiếu-thử-trên-máy-thật) trên phòng thử. Đạt rồi mới thiết kế và dựng 5 ải |
 
@@ -417,6 +417,15 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Dừng giữa chừng thì vào hẳn ải mới, vì lượt đã lưu là của ải đó. Tiếp tục thì chơi ngay, không mờ lại.
 - Quyền và map đích kiểm tra trước khi mờ. Đích lỗi thì báo ngay, không có hiệu ứng.
 - Giảm chuyển động vẫn giữ mờ vì không có gì di chuyển.
+
+### Quyết định đã duyệt cho S01
+
+- Năm tiếng phối từ bản thu mở, súng thật pha điện tử: bắn, trúng quái, người trúng đòn, bật điện và cửa mở. Mở cổng ở đây là cửa mở sau khi bắn công tắc, không phải cổng sang ải.
+- Bật điện kêu lúc trúng công tắc, cửa mở kêu lúc cửa thật sự mở nên pause giữa chừng vẫn khớp.
+- Dừng thì cắt mọi tiếng, riêng đòn làm hết HP vẫn kêu. Tiếp tục không phát lại phần bị cắt.
+- Mỗi loại chỉ một tiếng tại một thời điểm, các loại khác nhau được chồng.
+- Âm lượng bằng bình phương của mức, mặc định 8/10. Tắt tất cả giữ mức cũ.
+- Chưa làm tiếng quái báo đòn, âm nền, tiếng menu, tiếng sang ải và nghe thử trong bảng Âm thanh.
 
 ### Kết quả xác nhận W01
 
@@ -514,6 +523,13 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Bản thật trên iPhone, bật Giảm chuyển động, quay video lúc vào 1-2 từ Bản đồ: không lóe phòng cũ.
 - Sửa sau khi thử: ngón đặt xuống trong lúc mờ ra từng bị bỏ qua tới khi chạm lại. Đã thử lại giữ Phải ngay sau khi bấm Bắt đầu, giữ Phải qua cổng và chạm Tương tác ba lần liên tiếp.
 - Chưa thử: hai cửa sổ cùng chuyển ải, VoiceOver, 30 fps, iOS 18 và máy thật.
+
+### Kết quả xác nhận S01
+
+- 109 unit test đạt trên iPhone 17 Pro Simulator 26.4, gồm mức âm, file tiếng trong bundle và tiếng phát ra khi bắn, trúng quái, mất HP, bật điện, cửa mở.
+- Bản đầu tự tổng hợp nghe giống tiếng bíp nên đã thay bằng bản phối từ bản thu mở. Chủ dự án nghe và duyệt cả năm tiếng mới ngày 31/12/2026.
+- Tiếng súng dùng bản thu của Vincent Sevedge, coi như CC BY 3.0. Trước khi phát hành phải ghi công trong app hoặc trang giới thiệu, hoặc thay bản thu. Xem [CREDITS](../ArtSource/Audio/CREDITS.md).
+- Chưa có kết quả riêng trên máy thật cho nút im lặng, nhạc app khác, cuộc gọi, rút tai nghe và độ trễ khi giữ Bắn 30 giây. Nếu khựng thì xét `AVAudioEngine` thành thay đổi riêng.
 
 ### Kết quả xác nhận Q01
 
