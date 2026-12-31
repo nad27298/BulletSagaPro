@@ -337,6 +337,214 @@ struct SaveStoreTests {
         #expect(store.resumableRun == Self.checkpointRun)
     }
 
+    @Test("Save v1 do app ghi giữ tiến trình và lượt dở, rồi được ghi lại với schema 2")
+    func upgradesVersion1() throws {
+        defer { cleanUp() }
+        let old = try fixture("save-v1")
+        try writeFiles(main: old, backup: nil)
+
+        let store = SaveStore(fileURL: fileURL)
+        #expect(store.problem == nil)
+        #expect(!store.didRestoreBackup)
+        #expect(!store.hasUnsavedProgress)
+        #expect(store.data.progress.completedLevelIDs == ["a01-s01"])
+        #expect(store.resumableRun == SavedRun(levelID: "a01-s01", checkpoint: nil))
+        expectNoParts(store.data.progress)
+        store.flush()
+        #expect(!store.hasUnsavedChanges)
+
+        let written = try decode(fileURL)
+        #expect(written == store.data)
+        #expect(written.schema == 2)
+        #expect(written.revision == 6)
+        #expect(try decode(backupURL).schema == 1)
+        #expect(try decode(backupURL).progress == written.progress)
+
+        // Đã là schema 2 thì mở lại không ghi thêm.
+        let reopened = SaveStore(fileURL: fileURL)
+        #expect(reopened.data == written)
+        #expect(!reopened.hasUnsavedChanges)
+        #expect(try keptFiles().isEmpty)
+    }
+
+    @Test("Save v1 có checkpoint thì tiếp tục đúng mốc sau khi chuyển schema")
+    func upgradesVersion1Checkpoint() throws {
+        defer { cleanUp() }
+        try writeFiles(main: fixture("save-v1-checkpoint"), backup: nil)
+        SaveStore(fileURL: fileURL).flush()
+
+        let store = SaveStore(fileURL: fileURL)
+        #expect(store.data.schema == 2)
+        #expect(store.data.progress.completedLevelIDs == ["sample-s01"])
+        #expect(store.data.progress.unlockedLevelIDs == ["sample-s02"])
+        #expect(store.data.progress.weaponIDs == ["sample-pulse"])
+        expectNoParts(store.data.progress)
+
+        let saved = try #require(store.resumableRun)
+        let checkpoint = try #require(saved.checkpoint)
+        #expect(checkpoint.parts == 0)
+        #expect(checkpoint.collectedItemIDs.isEmpty)
+        let map = try #require(SampleLevels.maps.first { $0.id == saved.levelID })
+        let run = LevelRun(map: map, maximumHealth: 5, restoring: checkpoint)
+        #expect(run.activeCheckpoint?.id == "checkpoint-01")
+        #expect(!run.switchDoor.isActivated)
+        #expect(run.stepCount == 1951)
+        #expect(run.savedRun == saved)
+    }
+
+    @Test("Bản chính hỏng thì phục hồi từ bản dự phòng v1, giữ nâng cấp và công tắc, ghi bản chính với schema 2")
+    func upgradesVersion1Backup() throws {
+        defer { cleanUp() }
+        // Viết tay, vì các file v1 mẫu chưa có nâng cấp và công tắc đã bật.
+        let backup = Data("""
+        {
+          "schema": 1,
+          "revision": 7,
+          "progress": {
+            "completedLevelIDs": ["a-1"],
+            "unlockedLevelIDs": ["a-2"],
+            "upgradeIDs": ["core"],
+            "weaponIDs": ["pulse"]
+          },
+          "run": {
+            "levelID": "a-1",
+            "checkpoint": {"id": "checkpoint", "isSwitchActivated": true, "stepCount": 120}
+          }
+        }
+        """.utf8)
+        let corrupt = Data("{ hỏng".utf8)
+        try writeFiles(main: corrupt, backup: backup)
+
+        let store = SaveStore(fileURL: fileURL)
+        #expect(store.didRestoreBackup)
+        store.flush()
+        #expect(try keptFiles() == [corrupt])
+
+        let written = try decode(fileURL)
+        #expect(written.schema == 2)
+        #expect(written.revision == 8)
+        #expect(written.progress.completedLevelIDs == ["a-1"])
+        #expect(written.progress.unlockedLevelIDs == ["a-2"])
+        #expect(written.progress.upgradeIDs == ["core"])
+        #expect(written.progress.weaponIDs == ["pulse"])
+        #expect(written.run == Self.checkpointRun)
+        expectNoParts(written.progress)
+    }
+
+    @Test("Không ghi được lúc chuyển schema thì file v1 còn nguyên, ghi được thì thành schema 2")
+    func keepsVersion1WhenUpgradeFails() throws {
+        defer { cleanUp() }
+        let old = try fixture("save-v1")
+        try writeFiles(main: old, backup: nil)
+        try setDirectoryWritable(false)
+
+        let store = SaveStore(fileURL: fileURL)
+        store.flush()
+        #expect(store.problem == .writeFailed)
+        #expect(!store.hasUnsavedProgress)
+        #expect(store.data.progress.completedLevelIDs == ["a01-s01"])
+        #expect(try Data(contentsOf: fileURL) == old)
+
+        try setDirectoryWritable(true)
+        store.flush()
+        #expect(store.problem == nil)
+        #expect(try decode(fileURL) == store.data)
+        #expect(try decode(fileURL).schema == 2)
+    }
+
+    @Test("Save v1 lỗi đọc tạm thời thì Đọc lại hoặc Chơi mới vẫn dùng file đó và chuyển schema", arguments: [false, true])
+    func upgradesVersion1AfterReadError(startsOver: Bool) throws {
+        defer { cleanUp() }
+        // Thư mục nằm đúng chỗ của file nên đọc lỗi mà không phải nội dung hỏng.
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+        let store = SaveStore(fileURL: fileURL)
+        #expect(store.problem == .unreadable)
+
+        try FileManager.default.removeItem(at: fileURL)
+        try fixture("save-v1").write(to: fileURL)
+        if startsOver {
+            #expect(store.startOver())
+        } else {
+            store.reload()
+        }
+        store.flush()
+        #expect(store.problem == nil)
+        #expect(store.data.progress.completedLevelIDs == ["a01-s01"])
+        #expect(try decode(fileURL) == store.data)
+        #expect(try decode(fileURL).schema == 2)
+        #expect(try keptFiles().isEmpty)
+    }
+
+    @Test("Save v2 giữ kho, cấp và phần tạm tại mốc khi đọc rồi ghi lại")
+    func keepsVersion2Fields() throws {
+        defer { cleanUp() }
+        let bytes = Data("""
+        {
+          "schema": 2,
+          "revision": 3,
+          "progress": {
+            "completedLevelIDs": [],
+            "unlockedLevelIDs": [],
+            "upgradeIDs": [],
+            "weaponIDs": [],
+            "parts": 12,
+            "gunLevel": 3,
+            "armorLevel": 2,
+            "collectedItemIDs": ["a-1/crawler-01"]
+          },
+          "run": {
+            "levelID": "a-2",
+            "checkpoint": {
+              "id": "checkpoint",
+              "isSwitchActivated": false,
+              "stepCount": 60,
+              "parts": 6,
+              "collectedItemIDs": ["a-2/crawler-01", "a-2/crawler-02"]
+            }
+          }
+        }
+        """.utf8)
+        try writeFiles(main: bytes, backup: nil)
+        let store = SaveStore(fileURL: fileURL)
+        #expect(!store.hasUnsavedChanges)
+        store.updateProgress { $0.collectWeapon("pulse") }
+        store.flush()
+
+        let written = try decode(fileURL)
+        #expect(written.progress.weaponIDs == ["pulse"])
+        #expect(written.progress.parts == 12)
+        #expect(written.progress.gunLevel == 3)
+        #expect(written.progress.armorLevel == 2)
+        #expect(written.progress.collectedItemIDs == ["a-1/crawler-01"])
+        #expect(written.run?.checkpoint?.parts == 6)
+        #expect(written.run?.checkpoint?.collectedItemIDs == ["a-2/crawler-01", "a-2/crawler-02"])
+    }
+
+    @Test("Save v1 thiếu trường vốn phải có thì vẫn là hỏng, không thành tiến trình trống")
+    func rejectsIncompleteVersion1() throws {
+        defer { cleanUp() }
+        let main = Data(#"{"schema": 1, "revision": 1, "progress": {"completedLevelIDs": ["a-1"]}}"#.utf8)
+        try writeFiles(main: main, backup: nil)
+        let store = SaveStore(fileURL: fileURL)
+        store.flush()
+        #expect(store.problem == .unreadable)
+        #expect(try Data(contentsOf: fileURL) == main)
+    }
+
+    /// Save cũ không được cấp bù linh kiện.
+    private func expectNoParts(_ progress: PlayerProgress) {
+        #expect(progress.parts == 0)
+        #expect(progress.gunLevel == 1)
+        #expect(progress.armorLevel == 1)
+        #expect(progress.collectedItemIDs.isEmpty)
+    }
+
+    /// File save do app bản schema 1 ghi ra, chép nguyên từ máy ảo.
+    private func fixture(_ name: String) throws -> Data {
+        let url = try #require(Bundle(for: Window.self).url(forResource: name, withExtension: "json"))
+        return try Data(contentsOf: url)
+    }
+
     private func writeFiles(main: Data?, backup: Data?) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try main?.write(to: fileURL)

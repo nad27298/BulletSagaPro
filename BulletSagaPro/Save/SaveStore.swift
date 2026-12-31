@@ -168,6 +168,7 @@ final class SaveStore {
             data = loaded
             savedData = loaded
             problem = nil
+            upgradeSchema()
         case .newerSchema:
             problem = .newerSchema
         case .unreadable:
@@ -180,6 +181,18 @@ final class SaveStore {
         }
     }
 
+    /// Ghi lại ngay save của schema cũ, trường mới đã có giá trị mặc định từ lúc đọc.
+    private func upgradeSchema() {
+        guard data.schema < SaveData.currentSchema else {
+            return
+        }
+
+        data.schema = SaveData.currentSchema
+        // Khác bản đã lưu để được ghi.
+        data.revision += 1
+        write()
+    }
+
     private func openBackup(isMainMissing: Bool) {
         switch Self.read(from: backupURL) {
         case .valid(let backup):
@@ -189,6 +202,7 @@ final class SaveStore {
             }
 
             data = backup
+            data.schema = SaveData.currentSchema
             // Khác bản đã lưu để bản chính được ghi lại ngay.
             data.revision += 1
             savedData = backup

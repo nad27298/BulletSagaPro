@@ -576,6 +576,19 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Chủ dự án xác nhận C09 đạt ngày 31/12/2026.
 - Chưa thấy rõ lúc hai con chồng hẳn lên nhau hoặc bị bắn khi đang chồng. Chưa thử iPad, iOS 18 và máy thật.
 
+### Kết quả xác nhận P01
+
+- `PlayerProgress` có thêm `parts`, `gunLevel`, `armorLevel` và `collectedItemIDs`. `SavedRun.Checkpoint` có thêm `parts` và `collectedItemIDs`. Chưa nơi nào thay đổi các giá trị này, P02–P04 dùng tới.
+- Mở save v1 thì giữ tiến trình và lượt dở, không cấp bù, ghi lại ngay với schema 2. Phục hồi từ bản dự phòng v1 cũng vậy. Không ghi được thì file v1 còn nguyên.
+- Save mẫu và thật vẫn tách theo tên file như trước.
+- Hai file v1 mẫu trong `BulletSagaProTests/Fixtures/` do app ghi, chép nguyên từ Simulator. File có checkpoint lấy từ save mẫu vì 1-1 chưa có checkpoint.
+- Review sau khi code: không thấy lỗi logic. Thêm test cho save v1 lỗi đọc tạm thời rồi Đọc lại hoặc Chơi mới.
+- 139 unit test đạt trên iPhone 17 Pro Simulator 26.4, gồm 7 test mới. Build Debug và Release đều đạt.
+- Cùng Simulator, cài đè lên save v1: save thật giữ 1-1 đã qua và lượt dở. Save mẫu tiếp tục đúng mốc, bật công tắc rồi mở lại vẫn giữ, tới cổng thì ghi ải và nâng cấp. Bản chính hỏng thì phục hồi từ bản dự phòng v1 và giữ file lỗi.
+- Bản app trước P01 gặp save v2 sẽ báo save mới hơn và ngừng ghi.
+- Chủ dự án xác nhận P01 đạt ngày 31/12/2026.
+- Chưa thử cài đè trên máy thật, iPad và iOS 18.
+
 ### Kết quả T02
 
 - Chủ dự án thử ngày 31/12/2026 trên iPhone 16 Pro Max, iOS 27.3. Cả 15 câu đã trả lời, không có câu “chưa”, vui 4/5.
@@ -658,7 +671,7 @@ Kiểm tra món nhặt được ở cỡ trong trận và trên menu. Chưa thay
 | A01 | Thiết kế khu 01 · xong | Đã duyệt [bản 01](design/A01/README.md): tên, bộ tile, sơ đồ có tọa độ, quái, vật phẩm và ID của [5 ải](GAME_DESIGN.md#phạm-vi-nội-dung). Phần sau 1-5 chỉ là ý tưởng. Chưa triển khai |
 | ART02 | Animation di chuyển · xong | Đứng, chạy, nhảy và rơi không trượt chân khi chuyển trạng thái. Dùng `PlayerNode` và bảng neo trong `ArtSource/Area01/source/sockets.csv` |
 | C09 | Nhiều quái trong ải · xong | `LevelMap` khai báo danh sách quái, mỗi con có ID cố định. `LevelRun` chạy, reset và hồi sinh từng con độc lập. 1-1 chơi như cũ. Có test |
-| P01 | Kho linh kiện và save v2 | Đọc file v1 thật bằng `decodeIfPresent`, gồm save có checkpoint, rồi ghi lại với `schema = 2`. Giữ quyền và tiến trình, không cấp bù, không báo hỏng. Tách save mẫu và thật. Có test bằng file v1 mẫu |
+| P01 | Kho linh kiện và save v2 · xong | Đọc file v1 thật bằng `decodeIfPresent`, gồm save có checkpoint, rồi ghi lại với `schema = 2`. Giữ quyền và tiến trình, không cấp bù, không báo hỏng. Tách save mẫu và thật. Có test bằng file v1 mẫu |
 | P02 | Rơi và nhặt linh kiện | Quái rơi gói ở chỗ an toàn, chạm nhận một lần theo ID nguồn, hiện số cộng và tổng tạm |
 | P03 | Chốt thưởng và checkpoint | Chạm cổng tự hút gói đang rơi và cộng kho một lần, sau cổng nhặt là cộng ngay. Nguồn chưa nhặt giữ mức đầy đủ khi chơi lại, nguồn đã nhặt còn 20%. Bỏ lượt mất phần tạm. Hồi sinh và mở lại đúng mốc, hai cửa sổ không nhận trùng mức đầy đủ của một nguồn |
 | P04 | Luật nâng súng và giáp | Mỗi nhánh giá 5 rồi 25. Liên thanh 12, 10, 8 bước, chuẩn bị sẵn hồi xung 48, 42, 36 bước cho C06. Lệnh mua kèm cấp đích, gọi hai lần chỉ mua một cấp. Áp dụng ở lần vào ải hoặc hồi sinh kế tiếp. Súng cấp 3 có vệt đạn và chớp nòng riêng |

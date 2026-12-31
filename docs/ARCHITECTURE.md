@@ -85,6 +85,7 @@ Một slot `Codable` JSON trong [Application Support](https://developer.apple.co
 - Ghi sau khi hoàn thành ải, đổi ải, kích hoạt checkpoint, nhận thưởng bền vững, đổi súng hoặc mở đường. Gom thay đổi cùng bước thành một snapshot. Khi vào nền cố ghi phần còn bẩn, không chờ sự kiện thoát app.
 - Chụp dữ liệu giá trị trên main actor. Một luồng ghi tuần tự giữ thứ tự snapshot, không chuyển SKNode sang nền. Trước mỗi lần ghi, đưa bản đã ghi thành công liền trước vào bản dự phòng, rồi [ghi nguyên tử](https://developer.apple.com/documentation/foundation/nsdata/writingoptions/atomic). Chỉ xác nhận đã lưu khi đúng phiên bản ghi thành công. Lỗi ghi giữ trạng thái bẩn và báo thử lại.
 - Đọc và kiểm tra schema cùng ID trước khi áp dụng. Đọc riêng số schema trước, vì bản mới hơn có thể đã đổi cấu trúc. File hỏng thử bản dự phòng `save.backup.json`, đổi tên file lỗi để giữ lại. Schema mới hơn thì ngừng ghi và báo không tương thích. Không tự reset. Chỉ khởi tạo mới khi chưa có save hoặc người chơi xác nhận.
+- Schema hiện tại là 2. Save v1 đọc xong được ghi lại ngay với schema 2, bản dự phòng giữ nội dung v1 tới lần ghi kế. Trường thêm sau v1 đọc bằng `decodeIfPresent` với mặc định, trường có từ v1 vẫn bắt buộc để nhận ra file hỏng.
 - Core Data chỉ đáng xem lại khi thật sự có nhu cầu truy vấn nhiều quan hệ. Dùng UserDefaults cho tùy chọn âm thanh, không làm nguồn thứ hai cho tiến trình.
 
 ## Hiệu năng và âm thanh

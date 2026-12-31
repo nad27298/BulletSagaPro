@@ -45,6 +45,12 @@ struct PlayerProgress: Codable, Equatable {
     private(set) var unlockedLevelIDs: Set<String> = []
     private(set) var upgradeIDs: Set<String> = []
     private(set) var weaponIDs: Set<String> = []
+    /// Linh kiện trong kho, không gồm phần tạm của lượt đang chơi.
+    private(set) var parts = 0
+    private(set) var gunLevel = 1
+    private(set) var armorLevel = 1
+    /// Mọi nguồn đã nhặt và chốt, ghi kèm ID ải như `a01-s02/crawler-01` vì ID vật chỉ duy nhất trong một ải.
+    private(set) var collectedItemIDs: Set<String> = []
 
     /// Tính lại từ nâng cấp đã nhận nên tải save hay nhận lại không cộng dồn.
     func maximumHealth(healthUpgradeIDs: Set<String>) -> Int {
@@ -151,5 +157,20 @@ struct PlayerProgress: Codable, Equatable {
             }
         }
         return nil
+    }
+}
+
+extension PlayerProgress {
+    /// Các trường từ kho linh kiện trở đi không có trong save v1, thiếu thì dùng mặc định.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        completedLevelIDs = try container.decode(Set<String>.self, forKey: .completedLevelIDs)
+        unlockedLevelIDs = try container.decode(Set<String>.self, forKey: .unlockedLevelIDs)
+        upgradeIDs = try container.decode(Set<String>.self, forKey: .upgradeIDs)
+        weaponIDs = try container.decode(Set<String>.self, forKey: .weaponIDs)
+        parts = try container.decodeIfPresent(Int.self, forKey: .parts) ?? 0
+        gunLevel = try container.decodeIfPresent(Int.self, forKey: .gunLevel) ?? 1
+        armorLevel = try container.decodeIfPresent(Int.self, forKey: .armorLevel) ?? 1
+        collectedItemIDs = try container.decodeIfPresent(Set<String>.self, forKey: .collectedItemIDs) ?? []
     }
 }

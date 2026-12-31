@@ -1,0 +1,26 @@
+{
+  "progress" : {
+    "completedLevelIDs" : [
+      "sample-s01"
+    ],
+    "unlockedLevelIDs" : [
+      "sample-s02"
+    ],
+    "upgradeIDs" : [
+
+    ],
+    "weaponIDs" : [
+      "sample-pulse"
+    ]
+  },
+  "revision" : 5,
+  "run" : {
+    "checkpoint" : {
+      "id" : "checkpoint-01",
+      "isSwitchActivated" : false,
+      "stepCount" : 1951
+    },
+    "levelID" : "sample-s02"
+  },
+  "schema" : 1
+}

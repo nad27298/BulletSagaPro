@@ -1,0 +1,21 @@
+{
+  "progress" : {
+    "completedLevelIDs" : [
+      "a01-s01"
+    ],
+    "unlockedLevelIDs" : [
+
+    ],
+    "upgradeIDs" : [
+
+    ],
+    "weaponIDs" : [
+
+    ]
+  },
+  "revision" : 5,
+  "run" : {
+    "levelID" : "a01-s01"
+  },
+  "schema" : 1
+}
