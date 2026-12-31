@@ -1,0 +1,139 @@
+//
+//  LevelTests.swift
+//  BulletSagaProTests
+//
+//  Created by DaoNA3 on 31/12/2026.
+//
+
+import CoreGraphics
+import Testing
+@testable import BulletSagaPro
+
+struct LevelCatalogTests {
+    /// Tự bao gồm ải mới thêm vào danh mục.
+    @Test("Mọi ải trong danh mục đều có map hợp lệ")
+    func everyLevelLoads() throws {
+        let levelIDs = LevelCatalog.regions.flatMap(\.levels).map(\.id)
+        #expect(!levelIDs.isEmpty)
+        #expect(Set(levelIDs).count == levelIDs.count)
+
+        for levelID in levelIDs {
+            #expect(try LevelCatalog.loadMap(id: levelID).id == levelID)
+        }
+    }
+
+    @Test("Boss cuối khu phải thuộc chính khu đó")
+    func bossBelongsToRegion() {
+        for region in LevelCatalog.regions {
+            if let bossLevelID = region.bossLevelID {
+                #expect(region.levels.contains { $0.id == bossLevelID })
+            }
+        }
+    }
+
+    /// Save dùng các ID này, đổi là người chơi mất tiến trình.
+    @Test("ID đã phát hành không đổi")
+    func releasedIDsAreStable() {
+        #expect(LevelCatalog.regions.first?.id == "a01")
+        #expect(LevelCatalog.firstLevelID == "a01-s01")
+        #expect(LevelCatalog.label(for: "a01-s01") == "1-1")
+    }
+
+    @Test("Ải không tồn tại thì báo lỗi")
+    func unknownLevelFails() {
+        #expect(throws: LevelMapError.self) {
+            try LevelCatalog.loadMap(id: "khong-co")
+        }
+    }
+
+    @Test("1-1: đứng trên bục mới bắn tới công tắc")
+    func firstLevelSwitchNeedsPlatform() throws {
+        let map = try LevelCatalog.loadMap(id: "a01-s01")
+        func shoot(fromTileX x: CGFloat, y: CGFloat) -> Shot.Hit {
+            BasicGun.shoot(
+                from: LevelMap.tilePoint(x: x, y: y),
+                facing: 1,
+                solids: map.solids + [map.door.rect],
+                targets: [map.exitSwitch.rect]
+            ).hit
+        }
+
+        #expect(shoot(fromTileX: 41, y: 4) == .target(0))
+        #expect(shoot(fromTileX: 44, y: 2) != .target(0))
+    }
+}
+
+struct LevelMapValidationTests {
+    @Test("Map mẫu hợp lệ")
+    func sampleIsValid() throws {
+        try makeMap().validate()
+    }
+
+    @Test("Mỗi lỗi dựng map đều bị phát hiện đúng lý do")
+    func reportsInvalidMaps() {
+        let cases: [(map: LevelMap, reason: String)] = [
+            (makeMap(spawn: tile(12, 2)), "trong vật cản"),
+            (makeMap(spawn: tile(22.5, 2)), "trong vật cản"),
+            (makeMap(spawn: tile(-3, 2)), "ngoài phòng"),
+            (makeMap(spawn: tile(3, 5)), "không có mặt đỡ"),
+            (makeMap(spawn: tile(28, 2)), "trong vùng cổng"),
+            (makeMap(switchID: ""), "thiếu ID"),
+            (makeMap(switchID: "gate"), "bị trùng"),
+            (makeMap(opensDoorID: "door-khac"), "cửa không tồn tại"),
+            (makeMap(patrol: 16...17), "hẹp hơn thân quái"),
+            (makeMap(patrol: 11...18), "vướng vật cản"),
+            (makeMap(gateX: 40), "gate nằm ngoài phòng")
+        ]
+
+        for (map, reason) in cases {
+            let error = #expect(throws: LevelMapError.self, "Phải báo: \(reason)") {
+                try map.validate()
+            }
+            #expect(error?.message.contains(reason) == true, "Phải báo: \(reason)")
+        }
+    }
+
+    private func tile(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+        LevelMap.tilePoint(x: x, y: y)
+    }
+
+    /// Phòng 32 × 14 ô có một bục, đơn vị là ô trừ `spawn`.
+    private func makeMap(
+        spawn: CGPoint = LevelMap.tilePoint(x: 3, y: 2),
+        switchID: String = "switch",
+        opensDoorID: String = "door",
+        patrol: ClosedRange<CGFloat> = 15...20,
+        gateX: CGFloat = 27
+    ) -> LevelMap {
+        LevelMap(
+            id: "test",
+            size: CGSize(width: 32 * LevelMap.tileSize, height: 14 * LevelMap.tileSize),
+            groundY: 2 * LevelMap.tileSize,
+            spawnPoint: spawn,
+            solids: [
+                LevelMap.tileRect(x: 0, y: 0, width: 32, height: 2),
+                LevelMap.tileRect(x: 10, y: 2, width: 4, height: 2)
+            ],
+            exitSwitch: LevelMap.ExitSwitch(
+                id: switchID,
+                rect: LevelMap.tileRect(x: 20, y: 2.5, width: 1, height: 1),
+                opensDoorID: opensDoorID
+            ),
+            door: LevelMap.Door(
+                id: "door",
+                rect: LevelMap.tileRect(x: 22, y: 2, width: 1, height: 12),
+                signPoint: LevelMap.tilePoint(x: 12, y: 8)
+            ),
+            crawler: LevelMap.CrawlerSpawn(
+                id: "crawler",
+                patrolMinX: patrol.lowerBound * LevelMap.tileSize,
+                patrolMaxX: patrol.upperBound * LevelMap.tileSize
+            ),
+            gate: LevelMap.Gate(
+                id: "gate",
+                rect: LevelMap.tileRect(x: gateX, y: 2, width: 4, height: 12),
+                lampBase: LevelMap.tilePoint(x: 27.5, y: 2)
+            )
+        )
+    }
+}

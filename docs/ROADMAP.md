@@ -339,6 +339,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 | W02 | Tiến trình · xong | Qua ải mở ải kế. Nhận nâng cấp theo ID một lần, chơi lại không cộng dồn. Chỉ boss cuối khu mở khu kế |
 | W03 | Cổng chuyển ải · xong | Hai phòng mẫu nối được, chạm liên tiếp chỉ chuyển một lần. Đích lỗi giữ phòng cũ. Tách node của ải khỏi `GameScene` theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
 | UI01 | Cột menu dùng chung · xong | Áp dụng cho Trang chính, Tạm dừng, Hết HP, Rời lượt và Âm thanh. Đi đủ đường quay lại của U05 bằng dữ liệu mẫu |
+| Q01 | Unit test luật chơi · xong | Target `BulletSagaProTests` chạy đạt cho luật hiện có. Các mã sau thêm test cùng lúc với tính năng |
 | W04 | Bản đồ | Chọn lại ải đã mở, khu bị khóa vẫn hiện, khu chưa phát hành ẩn. Dùng dữ liệu mẫu để kiểm tra đủ ba trạng thái |
 | W05 | Checkpoint | Chết ở ải dài hồi sinh đúng mốc. Chơi lại hoặc đổi ải xóa mốc của lượt cũ. Gom trạng thái một lượt vào một struct theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
 | W06 | Lưu và tiếp tục | Dùng dữ liệu mẫu kiểm tra mở lại app giữ cả vũ khí nhặt giữa ải và nâng cấp, tính đúng HP tối đa. Không lưu node |
@@ -416,6 +417,15 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Sửa khi thử: bộ lọc mất màu của SpriteKit làm trống cảnh lúc hết HP nên chuyển sang SwiftUI. Mặt nút không còn biến mất vài khung khi nhả. Menu vừa hiện không nhận chạm trong 0,3 giây, vì chạm nhanh hai lần vào Về bản đồ từng bấm luôn Rời lượt.
 - Hết HP cùng lúc chạm cổng chỉ kiểm tra bằng đọc mã: ưu tiên Hết HP, không ghi tiến trình.
 - Chưa thử Giảm chuyển động, VoiceOver, hai cửa sổ iPad cùng lúc, iOS 18, 30 fps và máy thật.
+
+### Kết quả xác nhận Q01
+
+- `BulletSagaProTests` dùng Swift Testing, có 56 test cho di chuyển, HP, súng, quái, công tắc và cửa, input, map và tiến trình. Không sửa mã game, không lộ lỗi mới.
+- Ải mới thêm vào danh mục tự được kiểm tra map. ID ải đã phát hành có test giữ cố định.
+- Chạy đạt trên iPhone 17 Pro Simulator 26.4, khoảng 25 giây khi đã build sẵn. Build Release vẫn đạt và không kèm test.
+- Trên bản sao tạm, làm hỏng 16 luật, mỗi file luật hai chỗ: test bắt được cả 16.
+- Chưa phủ `GameScene`: thứ tự một bước mô phỏng, hết HP cùng lúc chạm cổng, camera. Xem lại phần này ở W05 khi trạng thái một lượt được gom vào struct.
+- Quy tắc chạy test ghi trong `AGENTS.md`.
 
 ## Khu 01 · MVP năm ải
 

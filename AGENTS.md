@@ -15,7 +15,14 @@ Trả lời và viết tài liệu bằng tiếng Việt. Dùng tiếng Anh cho 
 - Nếu có skill tương ứng, dùng `ios-complex-logic-change` cho điều tra/lập kế hoạch, `implement-code-change` cho triển khai, thêm `app-resizability` khi đụng layout UIKit thích ứng. Chỉ dùng `ios-regression-case-review` khi được yêu cầu hoặc kế hoạch đã duyệt có bước đó.
 - Ưu tiên thay đổi nhỏ, tận dụng mẫu sẵn có. Không sửa ngoài phạm vi, định dạng lại cả file, thêm dependency hoặc tầng kiến trúc dự phòng. Không thay đổi dữ liệu người chơi âm thầm.
 - Mặc định một agent viết tại một thời điểm. Nếu chủ dự án chia việc song song, phân file và giao kèo dữ liệu trước. Một người tích hợp giữ quyền sửa project, roadmap và tổng hợp bàn giao. Agent khác gửi kết quả và khoảng trống kiểm chứng cho người tích hợp. Không ghi đè diff của nhau.
-- Không build, chạy test, compiler, parser hoặc type-check nếu chưa được yêu cầu rõ. Không tự commit, push, stage, reset hoặc xóa thay đổi của người khác.
+- Sửa `BulletSagaPro/Game/` hoặc `BulletSagaProTests/` thì tự chạy unit test ngay khi code xong, trước khi báo chủ dự án, và chạy lại khi review, build và thử app. Đổi luật chơi, map, tiến trình hoặc save thì thêm test trong cùng mã. Test đỏ là chưa xong. Không sửa test chỉ để cho qua, nếu luật đổi có chủ ý thì nêu rõ. Không test giao diện và hiệu ứng, phần đó kiểm bằng app.
+- Lệnh unit test, thay tên máy ảo và iOS theo `xcrun simctl list devices available` nếu máy không có. Phải ghi `OS`, thiếu thì Xcode chỉ tìm ở iOS mới nhất:
+
+  ```bash
+  xcodebuild test -project BulletSagaPro.xcodeproj -scheme BulletSagaPro -destination "platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4" -parallel-testing-enabled NO -collect-test-diagnostics never
+  ```
+
+- Ngoài lệnh unit test trên, không build, chạy app, compiler, parser hoặc type-check nếu chưa được yêu cầu rõ. Không tự commit, push, stage, reset hoặc xóa thay đổi của người khác.
 
 ## Cuối phiên hoặc khi đổi agent
 
