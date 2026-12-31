@@ -43,7 +43,7 @@ struct LevelRunTests {
         run.hasTravelFailed = true
         _ = run.gun.step(isFiring: true, firePressed: false)
         deplete(&run)
-        run.respawn()
+        run.respawn(maximumHealth: PlayerHealth.baseMaximum)
 
         #expect(run.activeCheckpoint?.id == "checkpoint")
         #expect(run.switchDoor.isOpen)
@@ -52,7 +52,7 @@ struct LevelRunTests {
 
         #expect(run.playerBody.position == LevelMap.tilePoint(x: 15, y: 2))
         #expect(run.cameraFollow.focus == CameraFollow(position: LevelMap.tilePoint(x: 15, y: 2)).focus)
-        #expect(run.playerHealth.current == PlayerHealth.maximum)
+        #expect(run.playerHealth.current == PlayerHealth.baseMaximum)
         #expect(!run.playerHealth.isInvulnerable)
         #expect(run.crawler?.health == 3)
         #expect(run.gateEvent == nil)
@@ -68,12 +68,12 @@ struct LevelRunTests {
         openDoor(&run)
         run.stepCount = 500
         deplete(&run)
-        run.respawn()
+        run.respawn(maximumHealth: PlayerHealth.baseMaximum)
 
         #expect(run.playerBody.position == run.map.spawnPoint)
         #expect(!run.switchDoor.isActivated)
         #expect(run.stepCount == 0)
-        #expect(run.playerHealth.current == PlayerHealth.maximum)
+        #expect(run.playerHealth.current == PlayerHealth.baseMaximum)
     }
 
     @Test("Hết HP cùng bước chạm mốc thì không tính mốc")
@@ -96,7 +96,7 @@ struct LevelRunTests {
         #expect(!run.hasReachedGate)
         #expect(run.gateEvent == nil)
 
-        run.respawn()
+        run.respawn(maximumHealth: PlayerHealth.baseMaximum)
         reachGate(&run)
         #expect(run.hasReachedGate)
         #expect(run.gateEvent == .reached)
@@ -105,6 +105,64 @@ struct LevelRunTests {
         run.gateEvent = nil
         run.updateObjectives()
         #expect(run.gateEvent == nil)
+    }
+
+    @Test("Lưu rồi dựng lại tại mốc: giữ công tắc và thời gian, đầy HP theo nâng cấp", arguments: [false, true])
+    func restoresAtCheckpoint(isSwitchActivated: Bool) throws {
+        var run = LevelRun(map: makeRunMap())
+        run.playerBody = PlayerBody(position: LevelMap.tilePoint(x: 14, y: 2))
+        run.updateObjectives()
+        if isSwitchActivated {
+            // Lưu ngay lúc điện mới chạy, mở lại thì cửa đã mở hẳn.
+            run.activateSwitch()
+        }
+        run.stepCount = 500
+        deplete(&run)
+
+        let saved = try #require(run.savedRun)
+        #expect(saved.levelID == "test")
+        let checkpoint = try #require(saved.checkpoint)
+        let restored = LevelRun(map: makeRunMap(), maximumHealth: 6, restoring: checkpoint)
+
+        #expect(restored.playerBody.position == LevelMap.tilePoint(x: 15, y: 2))
+        #expect(restored.activeCheckpoint?.id == "checkpoint")
+        #expect(restored.switchDoor.isOpen == isSwitchActivated)
+        #expect(restored.stepCount == 500)
+        #expect(restored.playerHealth.current == 6)
+        #expect(restored.crawler?.health == 3)
+        #expect(restored.savedRun == saved)
+    }
+
+    @Test("Mốc đã lưu không còn trong map thì là lượt mới từ đầu ải")
+    func restoreWithMissingCheckpointStartsOver() {
+        let checkpoint = SavedRun.Checkpoint(id: "cu", isSwitchActivated: true, stepCount: 500)
+        let run = LevelRun(map: makeRunMap(), maximumHealth: 5, restoring: checkpoint)
+
+        #expect(run.playerBody.position == run.map.spawnPoint)
+        #expect(run.activeCheckpoint == nil)
+        #expect(!run.switchDoor.isActivated)
+        #expect(run.stepCount == 0)
+    }
+
+    @Test("Chưa có mốc thì chỉ lưu ID ải, tới cổng thì không còn lượt để lưu")
+    func savedRunFollowsObjectives() {
+        var run = LevelRun(map: makeRunMap())
+        run.activateSwitch()
+        #expect(!run.needsSave)
+        #expect(run.savedRun == SavedRun(levelID: "test", checkpoint: nil))
+
+        reachGate(&run)
+        #expect(run.savedRun == nil)
+    }
+
+    @Test("Hồi sinh dùng HP tối đa mới")
+    func respawnUsesNewMaximumHealth() {
+        var run = LevelRun(map: makeRunMap())
+        run.playerBody = PlayerBody(position: LevelMap.tilePoint(x: 14, y: 2))
+        run.updateObjectives()
+        run.respawn(maximumHealth: 6)
+        run.respawn(maximumHealth: 6)
+        #expect(run.playerHealth.current == 6)
     }
 
     /// Đứng trên đất trong vùng cổng rồi xét mục tiêu.
@@ -116,9 +174,9 @@ struct LevelRunTests {
     }
 
     private func openDoor(_ run: inout LevelRun) {
-        run.switchDoor.activate()
+        run.activateSwitch()
         for _ in 0..<60 {
-            run.switchDoor.step()
+            run.stepSwitchDoor()
         }
         #expect(run.switchDoor.isOpen)
     }
@@ -158,7 +216,7 @@ struct GameSceneTests {
         scene.respawn()
         #expect(!scene.isRunning)
         #expect(scene.levelRun.playerBody.position == LevelMap.tilePoint(x: 15, y: 2))
-        #expect(scene.levelRun.playerHealth.current == PlayerHealth.maximum)
+        #expect(scene.levelRun.playerHealth.current == PlayerHealth.baseMaximum)
         #expect(scene.levelRun.stepCount == steps)
 
         // Vẫn hết HP và báo được ở lần sau.
@@ -182,6 +240,45 @@ struct GameSceneTests {
         #expect(!scene.hasCheckpoint)
         #expect(scene.levelID == "other")
         #expect(scene.levelRun.playerBody.position == otherMap.spawnPoint)
+    }
+
+    @Test("Chạm mốc báo lưu một lần, bắn công tắc sau mốc báo thêm một lần")
+    func reportsRunToSave() {
+        let scene = GameScene(map: makeRunMap(spawnX: 14))
+        var runs: [SavedRun] = []
+        scene.onSaveRun = { runs.append($0) }
+
+        scene.isRunning = true
+        for step in 0..<30 {
+            scene.update(100 + Double(step) * GameScene.fixedStep)
+        }
+        #expect(runs.count == 1)
+        #expect(runs.last?.checkpoint?.isSwitchActivated == false)
+
+        var run = scene.levelRun
+        #expect(!run.needsSave)
+        run.activateSwitch()
+        #expect(run.needsSave)
+        run.needsSave = false
+        run.activateSwitch()
+        #expect(!run.needsSave)
+    }
+
+    @Test("Vào ải từ mốc đã lưu, vào lại bình thường thì về đầu ải")
+    func entersFromSavedCheckpoint() {
+        let scene = GameScene(map: makeRunMap(id: "other"))
+        scene.maximumHealth = 6
+        let map = makeRunMap()
+        scene.enter(map, checkpoint: .init(id: "checkpoint", isSwitchActivated: true, stepCount: 90))
+        #expect(scene.levelID == "test")
+        #expect(scene.hasCheckpoint)
+        #expect(scene.levelRun.switchDoor.isOpen)
+        #expect(scene.levelRun.playerHealth.current == 6)
+
+        scene.enter(map)
+        #expect(!scene.hasCheckpoint)
+        #expect(scene.levelRun.playerBody.position == map.spawnPoint)
+        #expect(scene.levelRun.playerHealth.current == 6)
     }
 
     @Test("Tạm dừng rồi tiếp tục giữ mốc và vị trí")

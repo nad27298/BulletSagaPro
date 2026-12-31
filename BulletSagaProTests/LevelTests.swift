@@ -57,6 +57,15 @@ struct LevelCatalogTests {
         #expect(!progress.canEnter(unreleasedID, in: regions))
     }
 
+    @Test("Tiến trình mẫu có vũ khí, qua phòng 1-2 thì tăng HP tối đa")
+    func samplesGrantGear() {
+        let ids = SampleLevels.healthUpgradeIDs
+        let beforeUpgrade = SampleLevels.makeProgress(completedCount: 1)
+        #expect(beforeUpgrade.weaponIDs == ["sample-pulse"])
+        #expect(beforeUpgrade.maximumHealth(healthUpgradeIDs: ids) == 5)
+        #expect(SampleLevels.makeProgress(completedCount: 2).maximumHealth(healthUpgradeIDs: ids) == 6)
+    }
+
     @Test("Phòng mẫu có mốc đều hợp lệ và có phòng không mốc để đối chiếu")
     func sampleCheckpointsAreValid() throws {
         let maps = SampleLevels.maps.filter { $0.checkpoint != nil }

@@ -34,14 +34,21 @@ enum SampleLevels {
 
     static let unreleasedLevelID = "sample-c-s01"
 
-    /// Tiến trình lúc mở app, đặt bằng `-sampleCompleted N` với N là số ải đầu coi như đã qua.
-    static var initialProgress: PlayerProgress {
+    /// Riêng với save thật.
+    static let saveFileName = "save-sample.json"
+
+    /// Nhận khi qua phòng 1-2.
+    static let healthUpgradeIDs: Set<String> = ["sample-core"]
+
+    /// Tiến trình ghi đè save mẫu lúc mở app, đặt bằng `-sampleCompleted N` với N là số ải đầu coi như đã qua.
+    /// `nil` khi không có tham số đó, lúc này đọc save mẫu đang có.
+    static var initialProgress: PlayerProgress? {
         let arguments = ProcessInfo.processInfo.arguments
         guard isEnabled,
               let index = arguments.firstIndex(of: "-sampleCompleted"),
               index + 1 < arguments.count,
               let count = Int(arguments[index + 1]) else {
-            return PlayerProgress()
+            return nil
         }
 
         return makeProgress(completedCount: count)
@@ -51,6 +58,10 @@ enum SampleLevels {
         var progress = PlayerProgress()
         for level in regions.flatMap(\.levels).prefix(max(0, completedCount)) {
             progress.complete(level.id, in: regions)
+        }
+        // Chưa có vật phẩm để nhặt, thêm sẵn để thấy vũ khí còn trong save.
+        if completedCount > 0 {
+            progress.collectWeapon("sample-pulse")
         }
         return progress
     }
@@ -99,7 +110,11 @@ enum SampleLevels {
 
     private static func makeLevels(_ maps: [LevelMap]) -> [LevelRegion.Level] {
         maps.enumerated().map { index, map in
-            LevelRegion.Level(id: map.id, name: "Phòng \(index + 1)", completionUpgradeID: nil)
+            LevelRegion.Level(
+                id: map.id,
+                name: "Phòng \(index + 1)",
+                completionUpgradeID: map.id == "sample-s02" ? "sample-core" : nil
+            )
         }
     }
 

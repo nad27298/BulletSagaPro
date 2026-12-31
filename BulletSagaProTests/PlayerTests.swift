@@ -226,14 +226,14 @@ struct PlayerHealthTests {
         let hitWhileInvulnerable = health.takeHit()
         #expect(firstHit)
         #expect(!hitWhileInvulnerable)
-        #expect(health.current == PlayerHealth.maximum - 1)
+        #expect(health.current == PlayerHealth.baseMaximum - 1)
 
         for _ in 0..<600 where health.isInvulnerable {
             health.step()
         }
         let laterHit = health.takeHit()
         #expect(laterHit)
-        #expect(health.current == PlayerHealth.maximum - 2)
+        #expect(health.current == PlayerHealth.baseMaximum - 2)
     }
 
     @Test("Bị đánh liên tục thì hết HP, không xuống dưới 0")
@@ -245,7 +245,7 @@ struct PlayerHealthTests {
             hitCount += health.takeHit() ? 1 : 0
         }
 
-        #expect(hitCount == PlayerHealth.maximum)
+        #expect(hitCount == PlayerHealth.baseMaximum)
         #expect(health.current == 0)
         #expect(health.isDepleted)
     }

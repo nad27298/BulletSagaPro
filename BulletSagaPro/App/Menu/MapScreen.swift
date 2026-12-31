@@ -15,9 +15,13 @@ struct MapScreen: View {
     let progress: PlayerProgress
     /// Khu đang xem suy từ ải này.
     let selectedLevelID: String?
+    /// Lượt dở có thể tiếp tục.
+    let resumableRun: SavedRun?
     let errorMessage: String?
     let onSelect: (String) -> Void
+    /// Vào từ đầu ải.
     let onEnter: (String) -> Void
+    let onResume: (SavedRun) -> Void
     let onHome: () -> Void
 
     private var scale: CGFloat {
@@ -154,6 +158,7 @@ struct MapScreen: View {
 
     private func infoBar(_ level: LevelRegion.Level) -> some View {
         let status = status(of: level.id)
+        let run = resumableRun?.levelID == level.id ? resumableRun : nil
         let shape = BevelShape(cut: 9 * scale)
 
         return HStack(spacing: 14 * scale) {
@@ -167,19 +172,35 @@ struct MapScreen: View {
                     .fontWidth(.condensed)
                     .foregroundStyle(MenuStyle.ivory)
                     .lineLimit(1)
-                Text(errorMessage ?? detail(for: status))
+                Text(errorMessage ?? run.map { Self.detail(for: $0) } ?? detail(for: status))
                     .font(.system(size: 15 * scale))
                     .foregroundStyle(errorMessage == nil ? MenuStyle.mist : MenuStyle.amber)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button(Self.actionTitle(for: status)) {
-                onEnter(level.id)
+            if let run {
+                // Chưa có mốc thì tiếp tục cũng là từ đầu ải.
+                if run.checkpoint != nil {
+                    Button("Từ đầu") {
+                        onEnter(level.id)
+                    }
+                    .buttonStyle(MenuButtonStyle(kind: .secondary))
+                    .frame(width: 104 * scale)
+                }
+                Button("Tiếp tục") {
+                    onResume(run)
+                }
+                .buttonStyle(MenuButtonStyle(kind: .primary))
+                .frame(width: 140 * scale)
+            } else {
+                Button(Self.actionTitle(for: status)) {
+                    onEnter(level.id)
+                }
+                .buttonStyle(MenuButtonStyle(kind: .primary))
+                .frame(width: 140 * scale)
+                .disabled(!status.canEnter)
             }
-            .buttonStyle(MenuButtonStyle(kind: .primary))
-            .frame(width: 140 * scale)
-            .disabled(!status.canEnter)
         }
         .padding(.leading, 18 * scale)
         .padding([.vertical, .trailing], 8 * scale)
@@ -227,6 +248,10 @@ struct MapScreen: View {
             let boss = bossLevelID.map { "boss \(LevelCatalog.label(for: $0, in: regions))" } ?? "boss khu trước"
             return "Hạ \(boss) để mở \(Self.regionLabel(regionIndex).lowercased())."
         }
+    }
+
+    private static func detail(for run: SavedRun) -> String {
+        run.checkpoint == nil ? "Đang chơi dở." : "Đang chơi dở, đã đến mốc giữa ải."
     }
 
     private static func actionTitle(for status: LevelStatus) -> String {
@@ -498,9 +523,11 @@ private struct MapPreview: View {
                 regions: SampleLevels.regions,
                 progress: SampleLevels.makeProgress(completedCount: completedCount),
                 selectedLevelID: selectedLevelID,
+                resumableRun: nil,
                 errorMessage: nil,
                 onSelect: { _ in },
                 onEnter: { _ in },
+                onResume: { _ in },
                 onHome: {}
             )
         }

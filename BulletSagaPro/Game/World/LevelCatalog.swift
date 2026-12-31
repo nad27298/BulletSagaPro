@@ -21,6 +21,16 @@ enum LevelCatalog {
         return releasedRegions
     }()
 
+    /// Các nâng cấp cộng 1 HP tối đa. Bản này chưa phát hành nâng cấp nào.
+    static let healthUpgradeIDs: Set<String> = {
+        #if DEBUG
+        if SampleLevels.isEnabled {
+            return SampleLevels.healthUpgradeIDs
+        }
+        #endif
+        return []
+    }()
+
     /// Khu 01 chưa có boss cuối khu.
     private static let releasedRegions = [
         LevelRegion(

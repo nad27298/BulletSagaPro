@@ -30,10 +30,7 @@ final class GameHUD: SKNode {
     private static let cellSize = CGSize(width: 14, height: 20)
     private static let cellStep: CGFloat = 18
     private static let healthPadding: CGFloat = 10
-    private static let healthPanelSize = CGSize(
-        width: CGFloat(PlayerHealth.maximum) * cellStep - (cellStep - cellSize.width) + 2 * healthPadding,
-        height: cellSize.height + 2 * healthPadding
-    )
+    private static let healthPanelHeight = cellSize.height + 2 * healthPadding
     /// Khung cao từ mức này (iPad rộng) thì phóng HP.
     private static let largeHeight: CGFloat = 700
     private static let largeHealthScale: CGFloat = 1.35
@@ -82,9 +79,8 @@ final class GameHUD: SKNode {
 
     // Gốc ở góc trên trái để phóng to mà không lệch lề.
     private let healthNode = SKNode()
-    private let healthCells = (0..<PlayerHealth.maximum).map { _ in
-        SKShapeNode(rectOf: GameHUD.cellSize, cornerRadius: 3)
-    }
+    /// Một vạch cho mỗi HP tối đa, dựng lại khi HP tối đa đổi.
+    private var healthCells: [SKShapeNode] = []
     private let lowHealthOutline = SKShapeNode(
         rectOf: CGSize(width: GameHUD.cellSize.width + 5, height: GameHUD.cellSize.height + 5),
         cornerRadius: 5
@@ -111,7 +107,11 @@ final class GameHUD: SKNode {
         interactButton.isHidden = true
         travelErrorNode.isHidden = true
         addChild(travelErrorNode)
-        buildHealth()
+        lowHealthOutline.fillColor = .clear
+        lowHealthOutline.strokeColor = Self.ivory
+        lowHealthOutline.lineWidth = 1.5
+        addChild(healthNode)
+        buildHealth(maximum: PlayerHealth.baseMaximum)
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -162,7 +162,7 @@ final class GameHUD: SKNode {
         // Dưới hàng HP và Tạm dừng để không chạm nhau ở cửa sổ hẹp.
         travelErrorNode.position = CGPoint(
             x: 0,
-            y: top - Self.healthPanelSize.height * healthScale - Self.travelErrorHeight
+            y: top - Self.healthPanelHeight * healthScale - Self.travelErrorHeight
         )
 
         return GameInput.Layout(
@@ -173,7 +173,7 @@ final class GameHUD: SKNode {
         )
     }
 
-    func render(input: GameInput, health: Int, stepCount: Int, showsTravelError: Bool) {
+    func render(input: GameInput, health: Int, maximumHealth: Int, stepCount: Int, showsTravelError: Bool) {
         leftButton.isHeld = input.direction < 0
         rightButton.isHeld = input.direction > 0
         jumpButton.isHeld = input.isJumpHeld
@@ -181,11 +181,23 @@ final class GameHUD: SKNode {
         interactButton.isHeld = input.isInteractHeld
         interactButton.isHidden = !input.isInteractEnabled
         travelErrorNode.isHidden = !showsTravelError
+        if maximumHealth != healthCells.count {
+            buildHealth(maximum: maximumHealth)
+        }
         renderHealth(health, stepCount: stepCount)
     }
 
-    private func buildHealth() {
-        let size = Self.healthPanelSize
+    /// `maximum` ít nhất là 1.
+    private func buildHealth(maximum: Int) {
+        lowHealthOutline.removeFromParent()
+        healthNode.removeAllChildren()
+        // Vạch mới chưa có màu nên phải vẽ lại dù HP không đổi.
+        shownHealth = nil
+
+        let size = CGSize(
+            width: CGFloat(maximum) * Self.cellStep - (Self.cellStep - Self.cellSize.width) + 2 * Self.healthPadding,
+            height: Self.healthPanelHeight
+        )
         let panel = SKShapeNode(
             rect: CGRect(x: 0, y: -size.height, width: size.width, height: size.height),
             cornerRadius: 8
@@ -194,6 +206,9 @@ final class GameHUD: SKNode {
         panel.strokeColor = .clear
         healthNode.addChild(panel)
 
+        healthCells = (0..<maximum).map { _ in
+            SKShapeNode(rectOf: Self.cellSize, cornerRadius: 3)
+        }
         for (index, cell) in healthCells.enumerated() {
             cell.position = CGPoint(
                 x: Self.healthPadding + Self.cellSize.width / 2 + CGFloat(index) * Self.cellStep,
@@ -204,14 +219,9 @@ final class GameHUD: SKNode {
             healthNode.addChild(cell)
         }
 
-        lowHealthOutline.fillColor = .clear
-        lowHealthOutline.strokeColor = Self.ivory
-        lowHealthOutline.lineWidth = 1.5
         lowHealthOutline.isHidden = true
         // Con của vạch đầu nên nhấp nháy cùng vạch.
         healthCells[0].addChild(lowHealthOutline)
-
-        addChild(healthNode)
     }
 
     private func renderHealth(_ health: Int, stepCount: Int) {

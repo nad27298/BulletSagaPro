@@ -19,15 +19,16 @@ struct ContentView: View {
     }
 
     /// Lớp nằm trên màn của `SessionState`. Đóng lớp là về đúng nơi đã mở.
-    private enum Panel {
+    private enum Panel: Equatable {
         case audio
         case leave
         case restart
         case map
+        /// Hỏi trước khi vào ải có ID này và bỏ mốc của lượt đã lưu.
+        case dropCheckpoint(levelID: String)
     }
 
     @Environment(\.scenePhase) private var scenePhase
-    @Binding private var progress: PlayerProgress
     @State private var gameScene: GameScene?
     /// Khác `nil` khi map không dựng được, lúc đó không có scene.
     @State private var loadErrorMessage: String?
@@ -39,8 +40,19 @@ struct ContentView: View {
     /// Lỗi của lần vào ải gần nhất, bỏ khi đổi màn hoặc chọn ải khác.
     @State private var startErrorMessage: String?
 
-    init(progress: Binding<PlayerProgress>) {
-        _progress = progress
+    private let store: SaveStore
+
+    init(store: SaveStore) {
+        self.store = store
+    }
+
+    private var progress: PlayerProgress {
+        store.data.progress
+    }
+
+    /// Lượt dở từ lần mở app trước, chỉ khi ải đó còn vào được.
+    private var resumableRun: SavedRun? {
+        store.resumableRun.flatMap { progress.canEnter($0.levelID, in: LevelCatalog.regions) ? $0 : nil }
     }
 
     var body: some View {
@@ -163,17 +175,33 @@ struct ContentView: View {
                     regions: LevelCatalog.regions,
                     progress: progress,
                     selectedLevelID: mapLevelID,
+                    resumableRun: resumableRun,
                     errorMessage: startErrorMessage,
                     onSelect: { levelID in
                         startErrorMessage = nil
                         mapLevelID = levelID
                     },
                     onEnter: { levelID in
-                        start(levelID, canPlay: canPlay)
+                        startFromMap(levelID, canPlay: canPlay)
+                    },
+                    onResume: { run in
+                        start(run.levelID, checkpoint: run.checkpoint, canPlay: canPlay)
                     },
                     onHome: {
                         show(nil)
                     }
+                )
+            case .dropCheckpoint(let levelID):
+                MenuColumn(
+                    layout: layout,
+                    eyebrow: resumableRun.map { "\(LevelCatalog.label(for: $0.levelID)) · Mốc giữa ải" },
+                    title: "Bỏ mốc đã lưu?",
+                    message: "Vào \(LevelCatalog.label(for: levelID)) từ đầu ải sẽ bỏ mốc này.",
+                    actions: [
+                        // Không qua `show(.map)` để giữ ải đang xem.
+                        MenuAction(title: "Ở lại", kind: .primary) { self.panel = .map },
+                        MenuAction(title: "Bỏ mốc", kind: .warning) { start(levelID, canPlay: canPlay) }
+                    ]
                 )
             }
         } else {
@@ -181,7 +209,7 @@ struct ContentView: View {
             case .home:
                 MenuColumn(
                     layout: layout,
-                    message: startErrorMessage,
+                    message: startErrorMessage ?? saveProblemMessage,
                     actions: homeActions(canPlay: canPlay)
                 ) {
                     MenuLogo(leading: layout.leading)
@@ -231,9 +259,29 @@ struct ContentView: View {
         }
     }
 
-    /// Khi đã qua hết nội dung, nút chính là Bản đồ.
+    private var saveProblemMessage: String? {
+        switch store.problem {
+        case .unreadable:
+            return "Không đọc được bản lưu. Tiến trình lần này sẽ không được lưu."
+        case .writeFailed:
+            return "Chưa lưu được tiến trình. Game sẽ tự thử lại."
+        case nil:
+            return nil
+        }
+    }
+
+    /// Có lượt dở thì nút chính là Tiếp tục. Khi đã qua hết nội dung, nút chính là Bản đồ.
     private func homeActions(canPlay: Bool) -> [MenuAction] {
         let audio = MenuAction(title: "Âm thanh") { show(.audio) }
+        if let run = resumableRun {
+            return [
+                MenuAction(title: "Tiếp tục · \(LevelCatalog.label(for: run.levelID))", kind: .primary) {
+                    start(run.levelID, checkpoint: run.checkpoint, canPlay: canPlay)
+                },
+                MenuAction(title: "Bản đồ") { show(.map) },
+                audio
+            ]
+        }
         guard let levelID = progress.nextUncompletedLevelID(in: LevelCatalog.regions) else {
             return [MenuAction(title: "Bản đồ", kind: .primary) { show(.map) }, audio]
         }
@@ -283,8 +331,17 @@ struct ContentView: View {
         if gameScene == nil {
             scene.safeAreaInsets = uiEdgeInsets(safeAreaInsets)
             // Chỉ giữ binding của trạng thái, không giữ State chứa scene để tránh vòng tham chiếu.
-            scene.onComplete = { [progress = $progress] levelID in
-                progress.wrappedValue.complete(levelID, in: LevelCatalog.regions)
+            scene.onComplete = { [store, weak scene] levelID in
+                guard let scene else {
+                    return
+                }
+                store.complete(levelID, in: LevelCatalog.regions, owner: scene)
+            }
+            scene.onSaveRun = { [store, weak scene] run in
+                guard let scene else {
+                    return
+                }
+                store.saveRun(run, owner: scene)
             }
             scene.onFinish = { [sessionState = $sessionState] steps in
                 sessionState.wrappedValue = .finished(steps: steps)
@@ -292,8 +349,13 @@ struct ContentView: View {
             scene.onDeplete = { [sessionState = $sessionState] in
                 sessionState.wrappedValue = .outOfHealth
             }
-            scene.onTravel = { [progress = $progress] levelID in
-                Self.loadDestination(levelID, progress: progress.wrappedValue)
+            scene.onTravel = { [store, weak scene] levelID in
+                guard let scene, let map = Self.loadDestination(levelID, progress: store.data.progress) else {
+                    return nil
+                }
+                Self.updateMaximumHealth(of: scene, progress: store.data.progress)
+                store.saveRun(SavedRun(levelID: map.id, checkpoint: nil), owner: scene)
+                return map
             }
             gameScene = scene
         }
@@ -347,6 +409,10 @@ struct ContentView: View {
 
         sessionState = .paused
         gameScene?.isRunning = false
+        // Cập nhật thời gian của lượt có mốc.
+        if let gameScene, let run = gameScene.savedRun {
+            store.refreshRun(run, owner: gameScene)
+        }
     }
 
     private func resume(canPlay: Bool) {
@@ -365,22 +431,42 @@ struct ContentView: View {
 
         startErrorMessage = nil
         if newPanel == .map {
-            mapLevelID = progress.suggestedLevelID(in: LevelCatalog.regions)
+            mapLevelID = resumableRun?.levelID ?? progress.suggestedLevelID(in: LevelCatalog.regions)
         }
         panel = newPanel
     }
 
-    /// Vào ải từ Trang chính hoặc Bản đồ. Lỗi thì ở lại menu.
-    private func start(_ levelID: String, canPlay: Bool) {
+    /// Vào từ đầu ải, hỏi trước nếu lượt đã lưu có mốc.
+    private func startFromMap(_ levelID: String, canPlay: Bool) {
+        guard resumableRun?.checkpoint == nil else {
+            startErrorMessage = nil
+            panel = .dropCheckpoint(levelID: levelID)
+            return
+        }
+
+        start(levelID, canPlay: canPlay)
+    }
+
+    private static func updateMaximumHealth(of scene: GameScene, progress: PlayerProgress) {
+        scene.maximumHealth = progress.maximumHealth(healthUpgradeIDs: LevelCatalog.healthUpgradeIDs)
+    }
+
+    /// Vào ải từ Trang chính hoặc Bản đồ, từ `checkpoint` đã lưu hoặc từ đầu ải.
+    /// Lỗi thì ở lại menu và giữ nguyên lượt đã lưu.
+    private func start(_ levelID: String, checkpoint: SavedRun.Checkpoint? = nil, canPlay: Bool) {
         guard canPlay, sessionState == .home, let gameScene else {
             return
         }
         guard let map = Self.loadDestination(levelID, progress: progress) else {
             startErrorMessage = "Không vào được ải \(LevelCatalog.label(for: levelID)). Hãy thử lại."
+            if case .dropCheckpoint = panel {
+                panel = .map
+            }
             return
         }
 
-        gameScene.enter(map)
+        Self.updateMaximumHealth(of: gameScene, progress: progress)
+        gameScene.enter(map, checkpoint: checkpoint)
         runFadingMenu(gameScene)
     }
 
@@ -394,6 +480,7 @@ struct ContentView: View {
         case .home, .playing:
             return
         case .paused, .outOfHealth, .finished:
+            store.clearRun(owner: gameScene)
             gameScene.restart()
             sessionState = .home
             show(.map)
@@ -406,6 +493,7 @@ struct ContentView: View {
             return
         }
 
+        Self.updateMaximumHealth(of: gameScene, progress: progress)
         switch sessionState {
         case .home, .playing:
             return
@@ -427,6 +515,9 @@ struct ContentView: View {
 
     private func run(_ scene: GameScene) {
         scene.isRunning = true
+        if let run = scene.savedRun {
+            store.saveRun(run, owner: scene)
+        }
         sessionState = .playing
         panel = nil
         startErrorMessage = nil
@@ -445,5 +536,5 @@ private struct MenuFade: ViewModifier {
 }
 
 #Preview {
-    ContentView(progress: .constant(PlayerProgress()))
+    ContentView(store: SaveStore(fileURL: URL.temporaryDirectory.appending(path: "preview-save.json")))
 }

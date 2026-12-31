@@ -56,6 +56,10 @@ final class GameScene: SKScene {
     var onDeplete: (() -> Void)?
     /// Gọi khi chạm Tương tác ở cổng. Trả về map đã kiểm tra của ải có ID này, `nil` thì ở lại ải cũ.
     var onTravel: ((String) -> LevelMap?)?
+    /// Gọi ở cuối frame vừa chạm mốc hoặc vừa bắn công tắc khi đã có mốc.
+    var onSaveRun: ((SavedRun) -> Void)?
+    /// HP tối đa theo nâng cấp, áp dụng từ lần vào ải, chơi lại hoặc hồi sinh kế tiếp.
+    var maximumHealth = PlayerHealth.baseMaximum
 
     /// Vùng an toàn của khung chơi, tính theo pt.
     var safeAreaInsets = UIEdgeInsets.zero {
@@ -86,6 +90,11 @@ final class GameScene: SKScene {
     /// Lượt này đã chạm mốc hồi sinh.
     var hasCheckpoint: Bool {
         levelRun.activeCheckpoint != nil
+    }
+
+    /// Phần của lượt cần lưu, `nil` khi đã tới cổng.
+    var savedRun: SavedRun? {
+        levelRun.savedRun
     }
 
     private var map: LevelMap {
@@ -166,6 +175,14 @@ final class GameScene: SKScene {
         renderRoom()
         updateInputDisplay()
 
+        // Trước khi xét hết HP để mốc vừa chạm không bị bỏ sót.
+        if levelRun.needsSave {
+            levelRun.needsSave = false
+            if let savedRun {
+                onSaveRun?(savedRun)
+            }
+        }
+
         if levelRun.playerHealth.isDepleted {
             isRunning = false
             onDeplete?()
@@ -177,7 +194,7 @@ final class GameScene: SKScene {
 
     /// Đưa ải hiện tại về đầu lượt và bỏ mốc. Phòng vẫn dừng tới khi `isRunning` được bật.
     func restart() {
-        levelRun = LevelRun(map: map)
+        levelRun = LevelRun(map: map, maximumHealth: maximumHealth)
         clearPreviousRun()
         // Cập nhật node ngay, không chờ `update(_:)` kế tiếp mới bỏ hình của lượt cũ.
         renderRoom()
@@ -185,7 +202,7 @@ final class GameScene: SKScene {
 
     /// Hồi sinh tại mốc của lượt này, chưa có mốc thì như `restart()`. Phòng vẫn dừng tới khi `isRunning` được bật.
     func respawn() {
-        levelRun.respawn()
+        levelRun.respawn(maximumHealth: maximumHealth)
         clearPreviousRun()
         renderRoom()
     }
@@ -219,10 +236,15 @@ final class GameScene: SKScene {
         enter(nextMap)
     }
 
-    /// Thay ải trong cùng scene và đặt về đầu lượt, không đổi `isRunning`. `newMap` phải là map đã kiểm tra.
-    func enter(_ newMap: LevelMap) {
+    /// Thay ải trong cùng scene, không đổi `isRunning`. `newMap` phải là map đã kiểm tra.
+    /// Bắt đầu từ `checkpoint` đã lưu, `nil` thì từ đầu ải.
+    func enter(_ newMap: LevelMap, checkpoint: SavedRun.Checkpoint? = nil) {
         levelNode.removeFromParent()
-        levelRun = LevelRun(map: newMap)
+        if let checkpoint {
+            levelRun = LevelRun(map: newMap, maximumHealth: maximumHealth, restoring: checkpoint)
+        } else {
+            levelRun = LevelRun(map: newMap, maximumHealth: maximumHealth)
+        }
         nextLevelID = LevelCatalog.nextLevelID(after: newMap.id)
         levelNode = LevelNode(map: newMap)
         addLevelNode()
@@ -324,7 +346,7 @@ final class GameScene: SKScene {
         muzzleFlash.step()
         playerHitFlash.step()
         levelNode.stepEffects()
-        levelRun.switchDoor.step()
+        levelRun.stepSwitchDoor()
         if levelRun.gun.step(isFiring: command.isFiring, firePressed: command.firePressed) {
             fire()
         }
@@ -356,7 +378,7 @@ final class GameScene: SKScene {
         )
         if case .target(let index) = shot.hit {
             if index == 0 {
-                levelRun.switchDoor.activate()
+                levelRun.activateSwitch()
             } else {
                 hitCrawler()
             }
@@ -475,6 +497,7 @@ final class GameScene: SKScene {
         hud.render(
             input: input,
             health: levelRun.playerHealth.current,
+            maximumHealth: levelRun.playerHealth.maximum,
             stepCount: levelRun.stepCount,
             showsTravelError: levelRun.hasTravelFailed
         )

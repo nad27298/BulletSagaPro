@@ -7,14 +7,21 @@
 
 /// Máu và thời gian miễn thương của người chơi. Đếm giờ theo bước mô phỏng nên pause thì giữ nguyên.
 struct PlayerHealth {
-    static let maximum = 5
+    /// HP tối đa khi chưa có nâng cấp.
+    static let baseMaximum = 5
     /// 0,8 giây ở 60 bước/giây.
     private static let invulnerabilitySteps = 48
     /// Nửa nhịp nhấp nháy, 48 bước đủ 3 nhịp.
     private static let blinkSteps = 8
 
-    private(set) var current = maximum
+    let maximum: Int
+    private(set) var current: Int
     private var invulnerabilityRemaining = 0
+
+    init(maximum: Int = baseMaximum) {
+        self.maximum = maximum
+        current = maximum
+    }
 
     var isInvulnerable: Bool {
         invulnerabilityRemaining > 0

@@ -9,20 +9,30 @@ import SwiftUI
 
 @main
 struct BulletSagaProApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     /// Giữ ở App để các cửa sổ trên iPad dùng chung một tiến trình.
-    @State private var progress = Self.initialProgress
+    @State private var store = Self.makeStore()
 
     var body: some Scene {
         WindowGroup {
-            ContentView(progress: $progress)
+            ContentView(store: store)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                store.flush()
+            }
         }
     }
 
-    private static var initialProgress: PlayerProgress {
+    private static func makeStore() -> SaveStore {
         #if DEBUG
-        return SampleLevels.initialProgress
-        #else
-        return PlayerProgress()
+        if SampleLevels.isEnabled {
+            return SaveStore(
+                fileURL: SaveStore.defaultURL(fileName: SampleLevels.saveFileName),
+                initialProgress: SampleLevels.initialProgress
+            )
+        }
         #endif
+        return SaveStore(fileURL: SaveStore.defaultURL(fileName: "save.json"))
     }
 }

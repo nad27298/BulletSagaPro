@@ -26,7 +26,7 @@ Tạo dần dưới [BulletSagaPro/](../BulletSagaPro/) khi có tính năng. Tro
 | `Game/Player/`, `Game/Combat/`, `Game/Enemies/` | Giá trị Swift cho vị trí, vận tốc, HP, thời gian chờ và quy tắc va chạm. Node chỉ thể hiện kết quả |
 | `Game/World/` | `LevelMap` giữ dữ liệu một ải và tự kiểm tra. `LevelCatalog` khai báo khu, thứ tự ải và tìm map theo ID, chỉ trả về map hợp lệ. `PlayerProgress` giữ tiến trình và quy tắc vào ải. Node của vật trong ải |
 | `Resources/`, `Assets.xcassets/` | Âm thanh và atlas đã xuất. Xác minh tài nguyên có trong bundle và tên không trùng |
-| `Save/SaveStore.swift` | Thêm khi cần lưu tiến trình vượt ải. Đọc, kiểm tra phiên bản và tuần tự hóa ghi file |
+| `Save/` | `SaveStore` giữ tiến trình và lượt dở cho mọi cửa sổ, đọc file, kiểm tra schema và ghi tuần tự. `SaveData` là nội dung file |
 
 Trạng thái hiện tại nằm ở [App](../BulletSagaPro/App/BulletSagaProApp.swift), [ContentView](../BulletSagaPro/App/ContentView.swift) và [Persistence](../BulletSagaPro/Legacy/Persistence.swift). Core Data đang lưu `Item.timestamp`. Không có tiến trình game để migrate. Theo [D02](ROADMAP.md#d02--kế-hoạch-triển-khai-khung-chơi), F01 sẽ bỏ giao diện Item và ngắt Core Data mẫu ở cả app lẫn preview. Giữ `Persistence.swift`, model và store trên máy.
 

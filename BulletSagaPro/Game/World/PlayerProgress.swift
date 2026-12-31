@@ -39,11 +39,22 @@ enum LevelStatus: Equatable {
 }
 
 /// Tiến trình vĩnh viễn của người chơi, nằm ngoài lượt chơi nên hồi sinh và chơi lại không đụng tới.
-struct PlayerProgress: Equatable {
+struct PlayerProgress: Codable, Equatable {
     private(set) var completedLevelIDs: Set<String> = []
     /// Quyền đã cấp, giữ nguyên khi danh mục chèn thêm ải.
     private(set) var unlockedLevelIDs: Set<String> = []
     private(set) var upgradeIDs: Set<String> = []
+    private(set) var weaponIDs: Set<String> = []
+
+    /// Tính lại từ nâng cấp đã nhận nên tải save hay nhận lại không cộng dồn.
+    func maximumHealth(healthUpgradeIDs: Set<String>) -> Int {
+        PlayerHealth.baseMaximum + upgradeIDs.intersection(healthUpgradeIDs).count
+    }
+
+    /// Ghi vũ khí ngay khi nhặt, kể cả khi chưa qua ải.
+    mutating func collectWeapon(_ weaponID: String) {
+        weaponIDs.insert(weaponID)
+    }
 
     /// Quy tắc vào ải dùng chung cho bản đồ, cổng và khôi phục save.
     func canEnter(_ levelID: String, in regions: [LevelRegion]) -> Bool {

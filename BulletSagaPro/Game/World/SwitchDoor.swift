@@ -16,6 +16,11 @@ struct SwitchDoor {
     /// `nil` khi công tắc chưa trúng.
     private var age: Int?
 
+    /// `isOpen` để dựng lại cửa đã mở từ save, bỏ qua lúc điện chạy.
+    init(isOpen: Bool = false) {
+        age = isOpen ? Self.openSteps : nil
+    }
+
     var isActivated: Bool {
         age != nil
     }

@@ -18,11 +18,11 @@ struct LevelRun {
 
     let map: LevelMap
     var playerBody: PlayerBody
-    var playerHealth = PlayerHealth()
+    var playerHealth: PlayerHealth
     /// `nil` khi đã bị loại.
     var crawler: Crawler?
     var gun = BasicGun()
-    var switchDoor = SwitchDoor()
+    private(set) var switchDoor = SwitchDoor()
     var cameraFollow: CameraFollow
     /// Số bước của lượt, cũng là thời gian chơi. Hồi sinh thì đếm tiếp, đứng yên khi pause.
     var stepCount = 0
@@ -33,13 +33,29 @@ struct LevelRun {
     var hasTravelFailed = false
     /// Mốc đã chạm ở lượt này, `nil` thì hết HP về đầu ải.
     private(set) var activeCheckpoint: LevelMap.Checkpoint?
+    /// Vừa có thay đổi cần lưu, `GameScene` xóa sau khi báo.
+    var needsSave = false
 
-    init(map: LevelMap) {
-        self.init(map: map, position: map.spawnPoint)
+    init(map: LevelMap, maximumHealth: Int = PlayerHealth.baseMaximum) {
+        self.init(map: map, position: map.spawnPoint, maximumHealth: maximumHealth)
     }
 
-    private init(map: LevelMap, position: CGPoint) {
+    /// Dựng lại lượt từ save. Mốc không còn trong map thì là lượt mới từ đầu ải.
+    init(map: LevelMap, maximumHealth: Int, restoring saved: SavedRun.Checkpoint) {
+        guard let checkpoint = map.checkpoint, checkpoint.id == saved.id else {
+            self.init(map: map, maximumHealth: maximumHealth)
+            return
+        }
+
+        self.init(map: map, position: checkpoint.respawnPoint, maximumHealth: maximumHealth)
+        activeCheckpoint = checkpoint
+        switchDoor = SwitchDoor(isOpen: saved.isSwitchActivated)
+        stepCount = saved.stepCount
+    }
+
+    private init(map: LevelMap, position: CGPoint, maximumHealth: Int) {
         self.map = map
+        playerHealth = PlayerHealth(maximum: maximumHealth)
         playerBody = PlayerBody(position: position)
         cameraFollow = CameraFollow(position: position)
         crawler = Crawler(
@@ -58,15 +74,41 @@ struct LevelRun {
         playerBody.frame.overlaps(map.gate.rect)
     }
 
-    /// Về mốc với đầy HP và quái mới, chưa có mốc thì về đầu lượt mới.
-    /// Chỉ giữ những gì ghi rõ ở đây, còn lại như lúc vào ải.
-    mutating func respawn() {
-        guard let activeCheckpoint else {
-            self = LevelRun(map: map)
+    /// Phần cần lưu để tiếp tục sau khi mở lại app, `nil` khi đã tới cổng vì ải đã xong.
+    var savedRun: SavedRun? {
+        guard !hasReachedGate else {
+            return nil
+        }
+
+        let checkpoint = activeCheckpoint.map {
+            SavedRun.Checkpoint(id: $0.id, isSwitchActivated: switchDoor.isActivated, stepCount: stepCount)
+        }
+        return SavedRun(levelID: map.id, checkpoint: checkpoint)
+    }
+
+    mutating func stepSwitchDoor() {
+        switchDoor.step()
+    }
+
+    /// Chưa có mốc thì không cần lưu, vì mở lại app sẽ về đầu ải.
+    mutating func activateSwitch() {
+        guard !switchDoor.isActivated else {
             return
         }
 
-        var next = LevelRun(map: map, position: activeCheckpoint.respawnPoint)
+        switchDoor.activate()
+        needsSave = activeCheckpoint != nil
+    }
+
+    /// Về mốc với đầy HP và quái mới, chưa có mốc thì về đầu lượt mới.
+    /// Chỉ giữ những gì ghi rõ ở đây, còn lại như lúc vào ải.
+    mutating func respawn(maximumHealth: Int) {
+        guard let activeCheckpoint else {
+            self = LevelRun(map: map, maximumHealth: maximumHealth)
+            return
+        }
+
+        var next = LevelRun(map: map, position: activeCheckpoint.respawnPoint, maximumHealth: maximumHealth)
         next.activeCheckpoint = activeCheckpoint
         next.switchDoor = switchDoor
         next.hasReachedGate = hasReachedGate
@@ -85,6 +127,7 @@ struct LevelRun {
            let checkpoint = map.checkpoint,
            playerBody.frame.overlaps(checkpoint.rect) {
             activeCheckpoint = checkpoint
+            needsSave = true
         }
         // Chờ chạm đất để lượt không kết thúc khi người đang lơ lửng.
         if !hasReachedGate, playerBody.isGrounded, isInGate {

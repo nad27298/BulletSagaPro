@@ -342,7 +342,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 | Q01 | Unit test luật chơi · xong | Target `BulletSagaProTests` chạy đạt cho luật hiện có. Các mã sau thêm test cùng lúc với tính năng |
 | W04 | Bản đồ · xong | Chọn lại ải đã mở, khu bị khóa vẫn hiện, khu chưa phát hành ẩn. Dùng dữ liệu mẫu để kiểm tra đủ ba trạng thái |
 | W05 | Checkpoint · xong | Chết ở ải dài hồi sinh đúng mốc. Chơi lại hoặc đổi ải xóa mốc của lượt cũ. Gom trạng thái một lượt vào một struct theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
-| W06 | Lưu và tiếp tục | Dùng dữ liệu mẫu kiểm tra mở lại app giữ cả vũ khí nhặt giữa ải và nâng cấp, tính đúng HP tối đa. Không lưu node. Bản đồ cảnh báo trước khi bỏ mốc của lượt đã lưu, theo [quyết định W05](#quyết-định-đã-duyệt-cho-w05) |
+| W06 | Lưu và tiếp tục · xong | Dùng dữ liệu mẫu kiểm tra mở lại app giữ cả vũ khí nhặt giữa ải và nâng cấp, tính đúng HP tối đa. Không lưu node. Bản đồ cảnh báo trước khi bỏ mốc của lượt đã lưu, theo [quyết định W05](#quyết-định-đã-duyệt-cho-w05) |
 | W07 | Phục hồi save | File hỏng có đường phục hồi, schema mới hơn không bị ghi đè |
 | FX03 | Hiệu ứng chuyển ải | Mờ vào/ra dùng chung, pause giữa chừng không kẹt cổng |
 | S01 | Âm thanh thao tác | Bắn, trúng đòn và mở cổng có âm thanh phân biệt, tắt được |
@@ -392,6 +392,15 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Đã có mốc thì Thử lại từ Tạm dừng và Hết HP về mốc. Thử lại từ Hoàn thành về đầu ải.
 - Hết HP cùng bước chạm mốc hoặc cổng thì không ghi nhận mốc hoặc cổng đó.
 - W05 cảnh báo mất mốc ở Rời lượt. Cảnh báo trên Bản đồ làm ở W06, vì trước đó tới Bản đồ thì lượt đã bị bỏ hoặc đã xong.
+
+### Quyết định đã duyệt cho W06
+
+- Tới cổng thì xóa lượt đã lưu, nên tắt app ở cổng 1-2 thì lần sau hiện Bắt đầu 1-3. Lượt đang chơi vẫn giữ mốc như W05.
+- File hỏng hoặc schema mới hơn: vẫn cho chơi, báo ở Trang chính và không ghi gì trong phiên đó. W07 thêm phục hồi, bản dự phòng và nút thử lưu lại.
+- Ải dở có mốc hiện hai nút Từ đầu và Tiếp tục trên Bản đồ. Chỉ cảnh báo khi mất mốc, chưa có mốc thì không hỏi.
+- Lượt lưu gồm ID ải và mốc tùy chọn (ID, công tắc, thời gian). Mốc không còn trong map thì về đầu ải.
+- Hai cửa sổ iPad dùng chung một chỗ lưu lượt. Cửa sổ bắt đầu, tiếp tục hoặc chạm mốc gần nhất giữ chỗ đó, chỉ cửa sổ này được xóa lượt.
+- Chưa lưu súng đang chọn. C06 thêm trường này và phải đọc được save cũ.
 
 ### Kết quả xác nhận W01
 
@@ -457,6 +466,17 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - iPad Pro 13-inch (M5) Simulator 26.4: cửa sổ nhỏ, đổi cỡ và xoay lúc Hết HP rồi hồi sinh, toàn màn hình đều đúng camera và HUD.
 - Sửa khi thử: đèn mốc cao bằng đầu người nên lúc hồi sinh trông như cái mũ, nâng cột từ 24 lên 38 đơn vị.
 - Chưa thử: giữ ngón qua lúc hết HP rồi hồi sinh, hai cửa sổ iPad cùng lúc, chơi hết 1-1 sau thay đổi này, VoiceOver, Giảm chuyển động, iOS 18 và máy thật.
+
+### Kết quả xác nhận W06
+
+- `Save/SaveStore.swift` đọc và ghi `save.json`, `Save/SaveData.swift` là nội dung file. HP tối đa tính từ nâng cấp, HUD dựng số vạch theo đó.
+- 90 test đạt trên iPhone 17 Pro Simulator 26.4, gồm các test mới cho mở lại save, ghi lỗi rồi thử lại, file hỏng, schema mới hơn, khôi phục tại mốc và hai chủ lượt.
+- `-sampleLevels` dùng `save-sample.json`. Thêm `-sampleCompleted N` thì ghi đè file mẫu, không có thì đọc file đang có. Qua phòng 1-2 mẫu thì HP tối đa lên 6.
+- Build Debug và Release cho Simulator đạt, không có cảnh báo từ mã. Bản Release bỏ qua `-sampleLevels`, đóng rồi mở lại hiện Tiếp tục · 1-1.
+- iPhone 17 Pro Simulator 26.4, phòng mẫu 1-2: buộc tắt app rồi Tiếp tục đúng khi chưa có mốc, có mốc với cửa đóng và cửa đã mở, luôn đầy HP. Tới cổng thì lần sau hiện Bắt đầu 1-3. Ở lại giữ ải đang xem, Bỏ mốc vào từ đầu ải với 6 vạch HP. Vào ải lỗi 1-3 thì mốc còn nguyên. Vào nền ghi lại thời gian. File hỏng hiện thông báo và không đổi sau khi chơi.
+- iPad Pro 13-inch (M5) Simulator 26.4: cửa sổ B không hiện Tiếp tục khi A đang giữ lượt, đóng A thì B hiện Tiếp tục ngay trong cùng tiến trình. Thanh hai nút trên Bản đồ vừa cửa sổ khoảng 520 pt.
+- Sửa khi rà mã: thay đổi ngay sau khi vào nền, lúc kết quả lần ghi trước chưa về, từng không được ghi cho tới lần đổi kế tiếp. Đã có test.
+- Chưa thử: hai cửa sổ cùng chơi (mới có test cho luật giữ lượt), hết bộ nhớ máy khi ghi, VoiceOver, thao tác trên iOS 18 và máy thật. Vũ khí nhặt giữa ải mới kiểm tra bằng test, C06 thử lại bằng thao tác thật.
 
 ### Kết quả xác nhận Q01
 
