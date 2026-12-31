@@ -304,7 +304,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - **Trả lời** — Mỗi câu ghi “được” hoặc “chưa”, thêm vài chữ nếu chưa. Ví dụ: `1 được, 2 chưa: hay bấm nhầm Bắn`.
 - **Sau khi thử** — Câu “chưa” thành một mã sửa riêng. Với T02, làm trước A01. Chủ dự án có thể chọn bỏ qua, ghi lại lý do.
 
-**T02 · Cảm giác chơi** — khoảng 10–15 phút, trước A01. Làm theo [phiếu T02 từng bước](PHIEU_THU_T02.md), gồm cách cài, cách chơi và 15 câu hỏi. Mục tiêu chủ dự án nêu ngày 31/12/2026: game nhẹ nhàng, dễ chơi, chơi vui. Đã giao phiếu, chờ trả lời.
+**T02 · Cảm giác chơi** — khoảng 10–15 phút, trước A01. Làm theo [phiếu T02 từng bước](PHIEU_THU_T02.md), gồm cách cài, cách chơi và 15 câu hỏi. Mục tiêu chủ dự án nêu ngày 31/12/2026: game nhẹ nhàng, dễ chơi, chơi vui. Đã trả lời, xem [kết quả T02](#kết-quả-t02).
 
 **T04 · Ải 1-1 hoàn chỉnh** — nên thử trước A01-S02.
 
@@ -339,7 +339,9 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 | FX03 | Hiệu ứng chuyển ải · xong | Mờ vào/ra dùng chung, pause giữa chừng không kẹt cổng |
 | S01 | Âm thanh thao tác · xong | Bắn, trúng đòn và mở cổng có âm thanh phân biệt, tắt được |
 | ART01 | Bộ hình mẫu khu 01 · xong | Sàn, bục và nhân vật đứng đủ rõ, đủ nhanh ở lưới 32 px/ô. Phần nhìn trên máy thật xác nhận ở T02. Nguồn hình đã chốt là A3, theo [Hình và tiếng](GAME_DESIGN.md#hình-và-tiếng) |
-| T02 | Thử cảm giác chơi · bạn thử | Trả lời [phiếu T02](PHIEU_THU_T02.md) trên ải 1-1. Đạt rồi mới thiết kế và dựng 5 ải |
+| T02 | Thử cảm giác chơi · xong | Trả lời [phiếu T02](PHIEU_THU_T02.md) trên ải 1-1, xem [kết quả T02](#kết-quả-t02) |
+| C07 | Tăng tốc độ chạy · xong | Chạy 8,5 ô/s, lực nhảy và quái giữ nguyên |
+| D04 | Plan linh kiện và nâng cấp | Chốt số rơi, giá, số cấp của súng và giáp, vật phẩm từng ải, dữ liệu save và màn nâng cấp. Tách thành từng mã nhỏ, xếp chỗ trong bảng khu 01. Làm trước A01 |
 
 ### Quyết định đã duyệt cho D03
 
@@ -543,6 +545,24 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - iPad Pro 13: cửa sổ nhỏ gần vuông, kéo rộng khi đang chơi rồi phóng toàn màn hình đều đúng khung. Mép pixel của sàn nằm trên lưới 5 px ở toàn màn hình, 3 px ở cửa sổ vừa.
 - Chưa thử iPad mini, iPad Pro 11, quay đầu trúng đúng khung đang chớp, iOS 18, máy thật. Chưa đo FPS, số node và draw call.
 
+### Kết quả T02
+
+- Chủ dự án thử ngày 31/12/2026 trên iPhone 16 Pro Max, iOS 27.3. Cả 15 câu đã trả lời, không có câu “chưa”, vui 4/5.
+- Được: nút bấm, trượt Bắn sang Nhảy, tầm nhảy, giữ Bắn từ xa, mất máu khi đứng chồng, độ rõ, độ mượt, tiếng và độ khó.
+- Tốc độ chạy hơi chậm, muốn nhanh hơn chút khi map dài. Né quái được 4/5 lần, cũng thấy chậm.
+- Hỏi về địa hình cao vì hiện chỉ nhảy được một lần trước khi chạm đất.
+- Vui nhất là bắn và nhảy. Chán nhất là mới chỉ có bắn quái mở cổng.
+- Muốn quái rơi vật phẩm để nâng cấp súng, trang phục và đồ dùng. Mỗi ải có vật phẩm khác nhau, chơi lại ải cũ rơi ít hoặc không rơi, boss khó hơn cho vật phẩm lớn hơn. Chủ dự án duyệt đưa bản nhỏ vào [thiết kế MVP](GAME_DESIGN.md#phát-triển-nhân-vật-trong-năm-ải-mvp--đã-duyệt), thay quyết định “chưa cho rơi đồ”. Trang phục, túi đồ và đồ ngẫu nhiên để sau MVP.
+- Thứ tự đã duyệt: C07 → D04 → A01, C08 làm trước A01-S03.
+
+### Kết quả xác nhận C07
+
+- `PlayerBody.runSpeed` từ 7 lên 8,5 ô/s, thời gian ở trên không giữ nguyên nên tầm nhảy từ 5,8 lên 7,1 ô. Không đổi luật nào khác.
+- 114 unit test đạt, không phải sửa test. Build Debug đạt.
+- Chạy riêng `PlayerBody` và `Crawler`: nhảy tại chỗ né quái có cùng khoảng thời gian an toàn như trước. Vừa chạy tới vừa nhảy thì khoảng an toàn còn 23 bước thay vì 25.
+- iPhone 17 Pro Simulator 26.4: chơi từ đầu tới màn Hoàn thành trong 8,4 giây, qua mọi bục, công tắc và cửa, camera theo kịp.
+- Chủ dự án xác nhận tốc độ vừa ngày 31/12/2026. Chưa có số lần né quái ở tốc độ mới, xem lại ở T04. Chưa thử iPad.
+
 ### Kết quả xác nhận Q01
 
 - `BulletSagaProTests` dùng Swift Testing, có 56 test cho di chuyển, HP, súng, quái, công tắc và cửa, input, map và tiến trình. Không sửa mã game, không lộ lỗi mới.
@@ -565,6 +585,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 | T04 | Thử ải 1-1 hoàn chỉnh · bạn thử | Trả lời [phiếu T04](#phiếu-thử-trên-máy-thật). Không chặn, chưa thử thì dồn vào T03 |
 | A01-S02 | Dựng 1-2 | Qua nhóm quái mới mở cửa, quay lại từ bản đồ được |
 | C06 | Mô-đun xung | Nhặt một lần, đổi súng, phá giáp rơ-le. Giữ khi chơi lại |
+| C08 | Nhảy hai lần | Nhận giày khi qua 1-2 lần đầu, nhận một lần, giữ khi mở lại app. Chưa có giày thì nhảy như cũ |
 | A01-S03 | Dựng 1-3 | Tìm mô-đun trên đường nhánh rồi mở lối ra |
 | A01-S04 | Dựng 1-4 | Vượt chướng ngại dưới áp lực chiến đấu, chết hồi sinh đúng checkpoint |
 | ART04 | Quái và vật phẩm khu 01 | Quái đủ dáng tuần tra, báo đòn, tấn công và hồi. Cảnh báo vẫn rõ khi tắt tiếng. Không đổi hành vi |
@@ -582,7 +603,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 
 ## Mở rộng sau MVP
 
-Dùng kết quả T03 để chọn tối đa một thử nghiệm về [tiến trình nhân vật](GAME_DESIGN.md#sau-mvp-mở-rộng-theo-kết-quả-chơi) cho đợt kế nếu có vấn đề cụ thể. Chưa cam kết XP, trang bị hoặc đồ rơi theo lịch phát hành.
+Dùng kết quả T03 để chọn tối đa một thử nghiệm về [tiến trình nhân vật](GAME_DESIGN.md#sau-mvp-mở-rộng-theo-kết-quả-chơi) cho đợt kế nếu có vấn đề cụ thể. Linh kiện và nâng cấp cơ bản đã đưa vào MVP ở D04. Chưa cam kết XP, trang phục, túi đồ hoặc đồ ngẫu nhiên theo lịch phát hành.
 
 Bản 1.0 hướng tới 20 ải trong khu 01. Khi bắt đầu đợt tiếp, tạo một nhóm nhỏ cho 1-6 đến 1-10. Kiểm tra save đã qua 1-5 mở được 1-6. Chỉ mở khu 02 sau boss 1-20 khi khu 02 phát hành.
 

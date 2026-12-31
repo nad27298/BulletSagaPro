@@ -10,8 +10,8 @@ import CoreGraphics
 /// Vị trí và va chạm của người chơi trong tọa độ phòng, gốc dưới trái, trục y hướng lên.
 struct PlayerBody {
     static let size = CGSize(width: 16, height: 26)
-    /// 7 ô/s với 16 đơn vị/ô.
-    static let runSpeed: CGFloat = 7 * 16
+    /// 8,5 ô/s với 16 đơn vị/ô.
+    static let runSpeed: CGFloat = 8.5 * 16
     private static let jumpSpeed: CGFloat = 15 * 16
     private static let gravity: CGFloat = 36 * 16
     /// Thời gian còn được nhảy sau khi rời mép.

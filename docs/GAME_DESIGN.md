@@ -38,12 +38,14 @@ Mỗi ải thường nhắm tới 2–5 phút. Sau MVP, xen kẽ nhiệm vụ, �
 
 ### Phát triển nhân vật trong năm ải MVP · đã duyệt
 
-Giữ phòng thử tập trung vào điều khiển. Trong MVP, kiểm chứng hai thay đổi mà người chơi có thể nhận ra ngay trong trận.
+Giữ phòng thử tập trung vào điều khiển. Trong MVP, kiểm chứng bốn thay đổi mà người chơi có thể nhận ra ngay trong trận. Mục 3 và 4 chủ dự án duyệt ngày 31/12/2026 sau [kết quả T02](ROADMAP.md#kết-quả-t02), số liệu chốt ở D04.
 
 1. **Có thêm cách đánh.** Sau khi lấy xung ở 1-3, người chơi có thể áp sát hạ quái bò 3 HP trong một phát hoặc giữ khoảng cách bắn liên thanh. Ở 1-4, bố trí một cuộc chạm trán có cả hai cách giải. Quan sát lựa chọn khi không có rơ-le bắt buộc dùng xung.
 2. **Nhân vật mạnh lên.** Lần đầu thắng mini boss 1-5, người chơi nhận lõi tăng 1 HP tối đa. Hiện rõ mức tăng từ 5 lên 6 HP ở kết quả. Khi chơi lại 1-2, người chơi có thể thử xung với nhóm quái quen và chịu thêm một lần trúng đòn. Không tăng sức quái theo HP người chơi.
+3. **Nhảy cao hơn.** Qua 1-2 lần đầu thì nhận giày nhảy hai lần, dùng từ 1-3. Cú thứ hai lên 12 ô/s, tổng cao khoảng 5,1 ô. Đường chính ở 1-1 và 1-2 chỉ cần một lần nhảy. Có giày thì quay lại lấy được đồ ở chỗ cao.
+4. **Nhặt linh kiện để nâng cấp.** Quái rơi linh kiện, chạm là nhặt. Mỗi ải có một vật phẩm riêng nhận một lần, boss cho nhiều hơn. Chơi lại ải đã qua chỉ rơi khoảng 20% linh kiện. Qua ải mới cộng vào kho, bỏ giữa chừng thì mất phần nhặt trong lượt. Dùng linh kiện để súng bắn nhanh hơn và giáp thêm máu, mỗi thứ vài cấp.
 
-Quái thường tạo áp lực và mở đường khi hoàn thành mục tiêu. Chưa cho rơi đồ hay XP. Cân cả năm ải ở 5 HP, không yêu cầu lặp ải để tăng sức mạnh. Thử lại 1-5 với 6 HP vẫn cần né đòn. Nếu một súng luôn tốt hơn, chỉnh khoảng cách giao tranh và nhịp địch trước khi thêm chỉ số.
+Quái thường tạo áp lực và mở đường khi hoàn thành mục tiêu. Chưa có XP. Cân cả năm ải ở 5 HP và súng chưa nâng cấp, không yêu cầu lặp ải để tăng sức mạnh. Chơi lại là để mạnh và vui hơn, không bắt buộc. Thử lại 1-5 với 6 HP vẫn cần né đòn. Nếu một súng luôn tốt hơn, chỉnh khoảng cách giao tranh và nhịp địch trước khi thêm chỉ số.
 
 MVP chỉ thử cảm giác mạnh lên và đổi chiến thuật. Lõi nằm cuối bản nên chưa đo được tác động lên hành trình dài. Ghi nhận người chơi tự quay lại đâu và vì sao trước khi đề nghị họ thử lại 1-2.
 
@@ -51,7 +53,7 @@ MVP chỉ thử cảm giác mạnh lên và đổi chiến thuật. Lõi nằm c
 
 - **Khám phá** — Nếu người chơi muốn quay lại nhưng thiếu mục tiêu, thử một hốc thưởng nhìn thấy từ lần đầu ở ải cũ, mở bằng xung. Dùng một phần thưởng cố định, nhận một lần. Giữ đường chính đi được khi bỏ qua hốc.
 - **Lối xây dựng nhân vật** — Khi hai súng đã có vai trò riêng, thử một vị trí gắn nâng cấp có thể đổi, chẳng hạn chọn tăng tầm xung hoặc giảm thời gian chờ. Giữ khả năng phá giáp khi đổi. Chỉ mở rộng sang nhiều ô trang bị khi lựa chọn đầu tiên thực sự làm thay đổi cách đánh.
-- **Vật phẩm từ quái** — Nếu các trận phụ thường bị bỏ qua, thử một vật phẩm hồi máu dùng ngay từ nhóm quái cụ thể. Đánh giá ảnh hưởng tới độ khó và việc lặp checkpoint trước khi cân nhắc vật liệu, túi đồ hoặc đồ rơi ngẫu nhiên.
+- **Vật phẩm từ quái** — Nếu các trận phụ thường bị bỏ qua, thử một vật phẩm hồi máu dùng ngay từ nhóm quái cụ thể. Đánh giá ảnh hưởng tới độ khó và việc lặp checkpoint trước khi cân nhắc trang phục, túi đồ hoặc đồ rơi ngẫu nhiên.
 - **XP và cấp độ** — Nếu các mốc nâng cấp quá thưa trên hành trình dài, thử XP từ lần đầu hoàn thành mục tiêu và cấp tăng nhẹ một chỉ số như HP tối đa. So sánh với trao nâng cấp trực tiếp. Chỉ giữ cấp độ nếu người chơi cảm nhận được tiến bộ mà không cần cày, không khóa ải theo cấp. Hoãn cây kỹ năng và chế tạo.
 
 ## Phòng thử đầu tiên
@@ -100,8 +102,8 @@ Chủ dự án duyệt [bộ mockup U08](design/U08/README.md) gồm HUD, [12 m�
 
 | Thành phần | Giá trị thử | Mục đích |
 |---|---|---|
-| Chạy và nhảy | 7 ô/s, vận tốc lên 15 ô/s, trọng lực 36 ô/s² | Đỉnh khoảng 3,1 ô, tầm ngang lý tưởng 5,8 ô khi chạy đều. Chừa sai số cho tay người chơi |
-| Dung sai | Cho nhảy tới 90 ms sau rời mép, nhớ lệnh nhảy sớm 110 ms trước tiếp đất | Mỗi lần chạm chỉ nhảy một lần, không nhảy kép |
+| Chạy và nhảy | 8,5 ô/s, vận tốc lên 15 ô/s, trọng lực 36 ô/s² | Đỉnh khoảng 3,1 ô, tầm ngang lý tưởng 7,1 ô khi chạy đều. Chừa sai số cho tay người chơi |
+| Dung sai | Cho nhảy tới 90 ms sau rời mép, nhớ lệnh nhảy sớm 110 ms trước tiếp đất | Mỗi lần chạm chỉ nhảy một lần. Nhảy hai lần chỉ có sau khi nhận giày, làm ở C08 |
 | Người chơi | 5 HP, mất 1 HP/lần, miễn thương 0,8 s. Lõi cộng 1 HP tối đa một lần | Có thời gian thoát va chạm |
 | Súng cơ bản | 1 sát thương mỗi 0,2 s, tầm 11 ô | Đạn tức thời, vô hạn, không nạp đạn |
 | Xung ở MVP | 3 sát thương mỗi 0,8 s, tầm 7 ô, phá giáp | Mạnh ở phát đầu, sát thương duy trì thấp hơn súng cơ bản |
