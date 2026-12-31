@@ -344,7 +344,7 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 | W05 | Checkpoint · xong | Chết ở ải dài hồi sinh đúng mốc. Chơi lại hoặc đổi ải xóa mốc của lượt cũ. Gom trạng thái một lượt vào một struct theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
 | W06 | Lưu và tiếp tục · xong | Dùng dữ liệu mẫu kiểm tra mở lại app giữ cả vũ khí nhặt giữa ải và nâng cấp, tính đúng HP tối đa. Không lưu node. Bản đồ cảnh báo trước khi bỏ mốc của lượt đã lưu, theo [quyết định W05](#quyết-định-đã-duyệt-cho-w05) |
 | W07 | Phục hồi save · xong | File hỏng có đường phục hồi, schema mới hơn không bị ghi đè |
-| FX03 | Hiệu ứng chuyển ải | Mờ vào/ra dùng chung, pause giữa chừng không kẹt cổng |
+| FX03 | Hiệu ứng chuyển ải · xong | Mờ vào/ra dùng chung, pause giữa chừng không kẹt cổng |
 | S01 | Âm thanh thao tác | Bắn, trúng đòn và mở cổng có âm thanh phân biệt, tắt được |
 | ART01 | Bộ hình mẫu khu 01 | Một đoạn sàn và nhân vật đứng đủ rõ, đủ nhanh ở lưới 32 px/ô. Phần nhìn trên máy thật xác nhận ở T02. Nguồn hình đã chốt là A3, theo [Hình và tiếng](GAME_DESIGN.md#hình-và-tiếng). Nếu thay hình nhân vật ở mã này, tách `PlayerNode` theo [quyết định D03](#quyết-định-đã-duyệt-cho-d03) |
 | T02 | Thử cảm giác chơi · bạn thử | Trả lời [phiếu T02](#phiếu-thử-trên-máy-thật) trên phòng thử. Đạt rồi mới thiết kế và dựng 5 ải |
@@ -409,6 +409,14 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - Không còn bản nào đọc được thì hiện màn phục hồi với Đọc lại và Chơi mới, không cho chơi tạm. Chơi mới phải xác nhận, và nếu lúc đó còn bản đọc lại được thì dùng bản đó.
 - Schema mới hơn vẫn cho chơi tạm, không ghi và không có Chơi mới.
 - Ghi lỗi thì Trang chính có Thử lưu lại. Rời lượt khi ải đã qua hoặc thưởng chưa ghi được thì hỏi trước, vẫn cho rời. Cổng sang ải kế không bị chặn.
+
+### Quyết định đã duyệt cho FX03
+
+- Vào ải từ cổng, Trang chính và Bản đồ dùng chung một hiệu ứng: mờ ra đen 0,15 giây, đổi ải lúc đen hẳn, mờ vào 0,2 giây. Thử lại, Hồi sinh và Tiếp tục không dùng.
+- Mô phỏng đứng yên suốt hiệu ứng. Ngón đặt xuống trong lúc mờ có tác dụng ngay khi vào ải, ngón giữ từ ải cũ phải chạm lại. Tương tác ẩn từ lúc bắt đầu mờ.
+- Dừng giữa chừng thì vào hẳn ải mới, vì lượt đã lưu là của ải đó. Tiếp tục thì chơi ngay, không mờ lại.
+- Quyền và map đích kiểm tra trước khi mờ. Đích lỗi thì báo ngay, không có hiệu ứng.
+- Giảm chuyển động vẫn giữ mờ vì không có gì di chuyển.
 
 ### Kết quả xác nhận W01
 
@@ -495,6 +503,17 @@ Chủ dự án duyệt thứ tự này ngày 30/12/2026. Có bốn mốc thử t
 - iPad Pro 13-inch (M5) Simulator 26.4: hai cửa sổ cùng ở màn xác nhận, một bên Chơi mới thì bên kia về Trang chính ngay.
 - Sửa khi rà mã: Chơi mới từng gạt cả bản dự phòng còn tốt khi bản chính chỉ lỗi đọc đĩa. Đã có test. Sửa khi thử: thông báo hai dòng làm nút Thử lưu lại bị cắt trên iPhone.
 - Chưa thử: đầy bộ nhớ thật, bốn hàng nút Trang chính trên iPhone thấp hơn, VoiceOver, iOS 18 và máy thật.
+
+### Kết quả xác nhận FX03
+
+- `LevelTransition.swift` giữ lượt sắp vào và độ mờ. `GameScene.enter` bắt đầu hiệu ứng, tấm đen nằm dưới HUD.
+- 101 test đạt trên iPhone 17 Pro Simulator 26.4, gồm 4 test mới. Build Debug và Release cho Simulator đạt, không có cảnh báo từ mã.
+- Phần lớn thử bằng bản sao tạm kéo mỗi pha lên 5 giây và đặt điểm xuất hiện gần cổng.
+- iPhone 17 Pro Simulator 26.4: giữ Phải khi qua cổng thì đứng yên ở ải mới. Cổng 1-2 và Bản đồ có đích lỗi thì báo, không mờ. Chạm hai lần vào nút vào ải chỉ vào một lần. Tạm dừng ở cả hai pha và về màn hình chính lúc mờ ra đều chờ ở ải mới, save đúng ải.
+- iPad Pro 13-inch (M5) Simulator 26.4: xoay dọc lúc mờ ra thì chờ ở Tạm dừng, đổi cỡ cửa sổ giữa hiệu ứng thì tấm đen vẫn phủ kín.
+- Bản thật trên iPhone, bật Giảm chuyển động, quay video lúc vào 1-2 từ Bản đồ: không lóe phòng cũ.
+- Sửa sau khi thử: ngón đặt xuống trong lúc mờ ra từng bị bỏ qua tới khi chạm lại. Đã thử lại giữ Phải ngay sau khi bấm Bắt đầu, giữ Phải qua cổng và chạm Tương tác ba lần liên tiếp.
+- Chưa thử: hai cửa sổ cùng chuyển ải, VoiceOver, 30 fps, iOS 18 và máy thật.
 
 ### Kết quả xác nhận Q01
 

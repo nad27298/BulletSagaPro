@@ -236,7 +236,7 @@ struct GameSceneTests {
 
         activateCheckpoint(in: scene)
         let otherMap = makeRunMap(id: "other", spawnX: 4)
-        scene.enter(otherMap)
+        enterAndStop(otherMap, in: scene)
         #expect(!scene.hasCheckpoint)
         #expect(scene.levelID == "other")
         #expect(scene.levelRun.playerBody.position == otherMap.spawnPoint)
@@ -269,16 +269,73 @@ struct GameSceneTests {
         let scene = GameScene(map: makeRunMap(id: "other"))
         scene.maximumHealth = 6
         let map = makeRunMap()
-        scene.enter(map, checkpoint: .init(id: "checkpoint", isSwitchActivated: true, stepCount: 90))
+        enterAndStop(
+            map,
+            checkpoint: .init(id: "checkpoint", isSwitchActivated: true, stepCount: 90),
+            in: scene
+        )
         #expect(scene.levelID == "test")
         #expect(scene.hasCheckpoint)
         #expect(scene.levelRun.switchDoor.isOpen)
         #expect(scene.levelRun.playerHealth.current == 6)
 
-        scene.enter(map)
+        enterAndStop(map, in: scene)
         #expect(!scene.hasCheckpoint)
         #expect(scene.levelRun.playerBody.position == map.spawnPoint)
         #expect(scene.levelRun.playerHealth.current == 6)
+    }
+
+    @Test("Vào ải: mờ ra vẫn ở ải cũ, mô phỏng đứng yên tới khi mờ vào xong")
+    func enterFadesBeforeSimulating() throws {
+        let scene = GameScene(map: makeRunMap(id: "old"))
+        scene.enter(makeRunMap())
+        scene.isRunning = true
+        #expect(scene.savedRun == SavedRun(levelID: "test", checkpoint: nil))
+
+        var time: TimeInterval = 100
+        scene.update(time)
+        #expect(scene.levelID == "old")
+
+        var swapTime: TimeInterval?
+        var startTime: TimeInterval?
+        for _ in 0..<60 where startTime == nil {
+            time += GameScene.fixedStep
+            scene.update(time)
+            if swapTime == nil, scene.levelID == "test" {
+                swapTime = time
+            }
+            if scene.levelRun.stepCount > 0 {
+                startTime = time
+            }
+        }
+        let swap = try #require(swapTime)
+        let start = try #require(startTime)
+        #expect(swap - 100 >= LevelTransition.fadeOutDuration - 0.001)
+        #expect(start - swap >= LevelTransition.fadeInDuration - 0.001)
+        #expect(scene.levelID == "test")
+        #expect(scene.isRunning)
+    }
+
+    @Test("Dừng lúc mờ ra hoặc mờ vào đều ở ải mới, tiếp tục thì chơi ngay", arguments: [3, 15])
+    func stoppingFinishesTransition(frames: Int) {
+        let scene = GameScene(map: makeRunMap(id: "old"))
+        scene.enter(makeRunMap())
+        scene.isRunning = true
+        for frame in 0..<frames {
+            scene.update(100 + Double(frame) * GameScene.fixedStep)
+        }
+        #expect(scene.levelID == (frames == 3 ? "old" : "test"))
+        #expect(scene.levelRun.stepCount == 0)
+
+        scene.isRunning = false
+        #expect(scene.levelID == "test")
+        #expect(scene.savedRun == SavedRun(levelID: "test", checkpoint: nil))
+
+        scene.isRunning = true
+        scene.update(200)
+        scene.update(200 + GameScene.fixedStep)
+        #expect(scene.levelID == "test")
+        #expect(scene.levelRun.stepCount == 1)
     }
 
     @Test("Tạm dừng rồi tiếp tục giữ mốc và vị trí")
@@ -329,6 +386,13 @@ struct GameSceneTests {
         }
         #expect(!scene.isRunning)
         return time
+    }
+
+    /// Dừng ngay sau khi vào để đổi ải mà không cần chạy hết hiệu ứng.
+    private func enterAndStop(_ map: LevelMap, checkpoint: SavedRun.Checkpoint? = nil, in scene: GameScene) {
+        scene.enter(map, checkpoint: checkpoint)
+        scene.isRunning = true
+        scene.isRunning = false
     }
 
     /// Dùng với map xuất hiện ngay trong vùng mốc, xong thì scene đang dừng.

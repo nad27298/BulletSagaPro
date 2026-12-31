@@ -530,7 +530,8 @@ struct ContentView: View {
 
         Self.updateMaximumHealth(of: gameScene, progress: progress)
         gameScene.enter(map, checkpoint: checkpoint)
-        runFadingMenu(gameScene)
+        // Chờ phòng cũ đen hẳn để nó không lộ ra sau menu.
+        runFadingMenu(gameScene, delay: LevelTransition.fadeOutDuration)
     }
 
     private func retrySave() {
@@ -601,8 +602,8 @@ struct ContentView: View {
     }
 
     /// Menu mờ dần để che khung cũ: SpriteKit hiện phòng mới chậm hơn SwiftUI một khung.
-    private func runFadingMenu(_ scene: GameScene) {
-        withAnimation(.easeOut(duration: 0.15)) {
+    private func runFadingMenu(_ scene: GameScene, delay: TimeInterval = 0) {
+        withAnimation(.easeOut(duration: 0.15).delay(delay)) {
             run(scene)
         }
     }

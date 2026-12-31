@@ -32,7 +32,7 @@ Trạng thái hiện tại nằm ở [App](../BulletSagaPro/App/BulletSagaProApp
 
 ## Vòng đời và hiển thị
 
-- Dùng [scenePhase](https://developer.apple.com/documentation/swiftui/scenephase) tại view chứa game. Trạng thái phiên gồm đang chơi, tạm dừng, chuyển ải và kết thúc. Giữ lý do ứng dụng không hoạt động riêng để khi active lại không tự bỏ pause của người chơi.
+- Dùng [scenePhase](https://developer.apple.com/documentation/swiftui/scenephase) tại view chứa game. Trạng thái phiên gồm đang chơi, tạm dừng và kết thúc. Hiệu ứng chuyển ải do `GameScene` giữ trong `LevelTransition`: mô phỏng đứng yên, ải chỉ đổi lúc màn đen hẳn hoặc khi scene dừng. Giữ lý do ứng dụng không hoạt động riêng để khi active lại không tự bỏ pause của người chơi.
 - iPhone chỉ hỗ trợ ngang trái/phải. iPad giữ bốn hướng. Khi cửa sổ vuông hoặc dọc, chặn chơi và hướng dẫn xoay máy hoặc mở rộng cửa sổ.
 - Mở app vào Trang chính, lượt mới chỉ bắt đầu khi người chơi chọn. Menu phủ lên cùng một `GameScene` đang dừng, không gỡ hoặc tạo lại scene. Màn nền và lớp mở trên nó là hai giá trị riêng, đóng lớp là về đúng nơi mở. Khi hết HP, scene tự dừng và chờ chọn. Khi đang chơi mà mất active, mất khung hợp lệ hoặc người chơi bấm Tạm dừng, xóa input, dừng mô phỏng, âm thanh và hiệu ứng. Khi active và khung hợp lệ trở lại, chờ người chơi bấm Tiếp tục. Khi tiếp tục, đặt lại mốc thời gian và phần dư. Nút tiếp tục thuộc SwiftUI để vẫn nhận được chạm khi SpriteView dừng.
 - Bật [đa chạm](https://developer.apple.com/documentation/uikit/uiview/ismultipletouchenabled) trên SKView lúc scene gắn vào view. Theo dõi từng touch, xử lý cả ended và cancelled. Nút chơi thuộc cùng scene, không để lớp SwiftUI trong suốt chặn input. Giữ HUD tần suất cao trong SpriteKit.

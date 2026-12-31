@@ -30,6 +30,10 @@ final class GameScene: SKScene {
     private var nextLevelID: String?
     /// Hình của ải hiện tại, thay cả node khi đổi ải.
     private var levelNode: LevelNode
+    /// Hiệu ứng vào ải đang chạy. Mô phỏng đứng yên tới khi xong.
+    private var transition: LevelTransition?
+    /// Tấm đen của hiệu ứng, che phòng nhưng nằm dưới HUD.
+    private let transitionCover = SKSpriteNode(color: .black, size: .zero)
     private let world = SKNode()
     private let roomCamera = SKCameraNode()
     private let playerNode = SKNode()
@@ -72,6 +76,9 @@ final class GameScene: SKScene {
     // SpriteView(isPaused:) chỉ có tác dụng lúc tạo SKView, nên scene tự giữ trạng thái dừng.
     var isRunning = false {
         didSet {
+            if !isRunning {
+                finishTransition()
+            }
             lastUpdateTime = nil
             frameDelta = 0
             accumulatedTime = 0
@@ -92,9 +99,9 @@ final class GameScene: SKScene {
         levelRun.activeCheckpoint != nil
     }
 
-    /// Phần của lượt cần lưu, `nil` khi đã tới cổng.
+    /// Phần của lượt cần lưu, `nil` khi đã tới cổng. Đang mờ ra thì là lượt sắp vào.
     var savedRun: SavedRun? {
-        levelRun.savedRun
+        (transition?.destination ?? levelRun).savedRun
     }
 
     private var map: LevelMap {
@@ -169,6 +176,11 @@ final class GameScene: SKScene {
         // Frame đầu sau khi bắt đầu hoặc tiếp tục chỉ đặt mốc.
         frameDelta = lastUpdateTime.map { currentTime - $0 } ?? 0
         lastUpdateTime = currentTime
+        if transition != nil {
+            advanceTransition()
+            return
+        }
+
         // Trừ trước khi mô phỏng để tia của phát mới luôn hiện ít nhất một frame.
         updateTracer(by: frameDelta)
         advanceSimulation(by: frameDelta)
@@ -225,7 +237,7 @@ final class GameScene: SKScene {
         }
     }
 
-    /// Sang ải kế ngay trong frame này. Đích lỗi thì giữ nguyên ải cũ và lượt đang chơi.
+    /// Bắt đầu sang ải kế. Đích lỗi thì giữ nguyên ải cũ và lượt đang chơi.
     private func travel() {
         guard let nextLevelID, let nextMap = onTravel?(nextLevelID) else {
             levelRun.hasTravelFailed = true
@@ -236,20 +248,61 @@ final class GameScene: SKScene {
         enter(nextMap)
     }
 
-    /// Thay ải trong cùng scene, không đổi `isRunning`. `newMap` phải là map đã kiểm tra.
-    /// Bắt đầu từ `checkpoint` đã lưu, `nil` thì từ đầu ải.
+    /// Mờ sang ải mới trong cùng scene, không đổi `isRunning`. `newMap` phải là map đã kiểm tra.
+    /// Bắt đầu từ `checkpoint` đã lưu, `nil` thì từ đầu ải. Ải chỉ đổi khi màn đen hẳn hoặc khi scene dừng.
     func enter(_ newMap: LevelMap, checkpoint: SavedRun.Checkpoint? = nil) {
-        levelNode.removeFromParent()
+        let destination: LevelRun
         if let checkpoint {
-            levelRun = LevelRun(map: newMap, maximumHealth: maximumHealth, restoring: checkpoint)
+            destination = LevelRun(map: newMap, maximumHealth: maximumHealth, restoring: checkpoint)
         } else {
-            levelRun = LevelRun(map: newMap, maximumHealth: maximumHealth)
+            destination = LevelRun(map: newMap, maximumHealth: maximumHealth)
         }
-        nextLevelID = LevelCatalog.nextLevelID(after: newMap.id)
-        levelNode = LevelNode(map: newMap)
+        transition = LevelTransition(destination: destination)
+        clearInputAndEffects()
+        renderTransition()
+        updateInputDisplay()
+    }
+
+    private func advanceTransition() {
+        // Giới hạn như mô phỏng để giật hình không nuốt mất hiệu ứng.
+        let delta = min(frameDelta, Double(Self.maxStepsPerFrame) * Self.fixedStep)
+        if let destination = transition?.advance(by: delta) {
+            install(destination)
+        }
+        if transition?.isFinished == true {
+            transition = nil
+        }
+        renderTransition()
+        updateInputDisplay()
+    }
+
+    /// Dừng giữa chừng thì vào hẳn ải mới, vì lượt đã lưu là của ải đó.
+    private func finishTransition() {
+        guard let transition else {
+            return
+        }
+
+        self.transition = nil
+        if let destination = transition.destination {
+            install(destination)
+        }
+        renderTransition()
+    }
+
+    private func renderTransition() {
+        transitionCover.alpha = transition?.opacity ?? 0
+        transitionCover.isHidden = transition == nil
+    }
+
+    private func install(_ newRun: LevelRun) {
+        levelNode.removeFromParent()
+        levelRun = newRun
+        nextLevelID = LevelCatalog.nextLevelID(after: map.id)
+        levelNode = LevelNode(map: map)
         addLevelNode()
 
-        clearPreviousRun()
+        // Không xóa input: `enter` đã bỏ ngón của ải cũ, ngón đặt xuống lúc mờ ra dùng cho ải mới.
+        playerHitFlash.stop()
         // Frame kế chỉ đặt mốc để thời gian dựng ải không tính vào lượt mới.
         lastUpdateTime = nil
         accumulatedTime = 0
@@ -318,9 +371,9 @@ final class GameScene: SKScene {
         muzzleFlash.stop()
     }
 
-    /// Đã tới cổng, còn ải kế và đang đứng trong vùng cổng.
+    /// Đã tới cổng, còn ải kế, đang đứng trong vùng cổng và chưa bắt đầu sang ải.
     private var canTravel: Bool {
-        levelRun.hasReachedGate && nextLevelID != nil && levelRun.isInGate
+        transition == nil && levelRun.hasReachedGate && nextLevelID != nil && levelRun.isInGate
     }
 
     private func step() {
@@ -484,6 +537,7 @@ final class GameScene: SKScene {
             return
         }
 
+        transitionCover.size = size
         input.setLayout(hud.layout(size: size, safeAreaInsets: safeAreaInsets))
     }
 
@@ -504,6 +558,9 @@ final class GameScene: SKScene {
     }
 
     private func buildControls() {
+        transitionCover.zPosition = 5
+        roomCamera.addChild(transitionCover)
+        renderTransition()
         hud.zPosition = 10
         roomCamera.addChild(hud)
         updateInputDisplay()
